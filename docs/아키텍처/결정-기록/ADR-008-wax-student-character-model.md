@@ -48,7 +48,7 @@ WTH-76은 첨부된 캐릭터 시트 6장(정면·측면·후면 렌더, 부드�
 
 ## 구현 요약 (작업 브랜치의 작업 트리)
 
-- `src/lib/minigame/clayMesh.ts`: 타원체·캡슐·가늘어지는 캡슐(`lock`)·토러스·둥근 상자·원뿔대를 부드러운 합집합으로 녹여 붙인 거리장(SDF)을 Naive Surface Nets로 폴리곤화한다. 평면(`keep`)으로 도형 일부만 남길 수 있다. 지금은 머리카락에만 쓴다.
+- `src/lib/minigame/clayMesh.ts`: 타원체와 가늘어지는 캡슐(`lock`)을 부드러운 합집합으로 녹여 붙인 거리장(SDF)을 Naive Surface Nets로 폴리곤화한다. 평면(`keep`)으로 도형 일부만 남길 수 있다. 지금은 머리카락에만 쓴다.
 - `src/lib/minigame/waxStudentModel.ts`: 뼈마다 도형을 모아 정점 색을 넣고 하나의 인덱스 도형으로 합친다(뼈당 그리기 1회). 머리는 목 기준으로 1.14배 키운다.
 - `src/constants/wax.ts`: `WAX_STUDENT_LOOKS` 5종과 `waxStudentLookIndex(playerId)`. 플레이어 id 해시로 시트를 고르며, 모든 클라이언트에서 같은 결과가 나온다. 시트 5번(곱슬머리)은 검토 후 제외했다.
 - `WaxCharacter.tsx`: `look`이 넘어오면 Kenney 메시를 떼고 학생 도형을 뼈에 붙인다. 도형이 모두 닫혀 있어 재질은 단면이다. 교수님은 그대로다.
@@ -81,7 +81,7 @@ WTH-76은 첨부된 캐릭터 시트 6장(정면·측면·후면 렌더, 부드�
 
 ## 재개 시 주의
 
-- 생성은 메인 스레드에서 동기로 돈다. 모바일에서 첫 등장 때 끊김이 보이면 Web Worker로 옮기거나 격자를 더 키운다.
+- 생성은 메인 스레드에서 동기로 돈다. 게임 중 첫 등장 때 멈추지 않도록 `preloadWaxCharacters`가 입장 화면에서 학생 5종·교수님 3종을 모두 미리 만들고(시트마다 브라우저에 양보), 끝나야 시작 버튼이 켜진다. 모바일에서 입장 대기가 길면 Web Worker로 옮기거나 격자를 더 키운다.
 - jsdom(Jest)에서는 시트당 수 초가 걸려 `waxStudentModel.test.ts`에 긴 타임아웃을 두었다.
 
 - 교체 GLB는 위 애니메이션 이름 12개와 `arm-left`·`arm-right` 뼈 이름을 맞추거나, `WaxCharacter`에 동작 이름 매핑을 추가해야 한다.

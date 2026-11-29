@@ -98,9 +98,23 @@ function loadCharacter(character: string) {
   return promise;
 }
 
-/** 게임에 쓰는 캐릭터 GLB를 미리 받는다. 시작 버튼은 이 준비가 끝난 뒤 활성화한다. */
-export function preloadWaxCharacters() {
-  return Promise.all(WAX_CHARACTERS.map(loadCharacter));
+/**
+ * 게임에 쓰는 캐릭터 GLB를 미리 받고, 학생·교수님 클레이 도형도 모두 만들어 둔다.
+ * 시작 버튼은 이 준비가 끝난 뒤 활성화한다. 도형 생성은 메인 스레드에서 시트당 0.1~0.3초 걸려,
+ * 게임 중(다른 플레이어가 처음 들어올 때 등)에 만들면 화면이 멈춘다. 그래서 입장 화면에서 만들고,
+ * 시트 하나마다 브라우저에 양보해 로딩 화면이 굳지 않게 한다.
+ */
+export async function preloadWaxCharacters() {
+  const [first] = await Promise.all(WAX_CHARACTERS.map(loadCharacter));
+  const model = cloneSkinned(first.scene);
+  const looks: ClayLook[] = [
+    ...WAX_STUDENT_LOOKS.map((_, index) => ({ kind: 'student' as const, index })),
+    ...WAX_PROFESSOR_LOOKS.map((_, index) => ({ kind: 'professor' as const, index })),
+  ];
+  for (const look of looks) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    clayParts(look, model);
+  }
 }
 
 /**
