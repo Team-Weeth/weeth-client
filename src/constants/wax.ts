@@ -1,4 +1,4 @@
-import type { WaxEmoteKind } from '@/types/wax';
+import type { WaxEmoteKind, WaxProfessorMode } from '@/types/wax';
 
 /**
  * 3D 공간 재질 색상. UI 토큰이 아니라 교실 소품의 물리적 색이므로 장면 전용 상수로 둔다.
@@ -202,6 +202,41 @@ export function waxStudentLookIndex(playerId: string) {
   return (hash >>> 0) % WAX_STUDENT_LOOKS.length;
 }
 export const WAX_PROFESSOR_HEIGHT = 1.5;
+
+/**
+ * 교수님 캐릭터 시트(WTH-77) 3종. 학생처럼 Kenney 뼈대·애니메이션을 그대로 쓰고 겉모습만 바꾼다
+ * (`lib/minigame/waxProfessorModel.ts`). 순서가 곧 시트 번호다.
+ * - beard: 대머리·큰 수염, 산호색 티셔츠·청바지
+ * - glasses: M자 앞머리·흰 안경, 흰 셔츠·멜빵 바지·검은 장갑
+ * - suit: 생강색 바가지 머리, 검은 정장·주황 넥타이
+ */
+export const WAX_PROFESSOR_LOOKS = ['beard', 'glasses', 'suit'] as const;
+export type WaxProfessorLook = (typeof WAX_PROFESSOR_LOOKS)[number];
+
+/**
+ * 강의실(room.id)마다 맡은 교수님 시트. 서버의 professorCharacter는 Kenney 모델 이름이라 시트와 짝이 없어,
+ * 강의실 분위기(WAX_ROOM_THEMES)에 맞춰 정한다: 과학실 = 안경, 미술실 = 수염, 음악실 = 정장.
+ */
+const WAX_ROOM_PROFESSOR: Record<number, number> = { 1: 1, 2: 0, 3: 2 };
+
+export function waxProfessorLookIndex(roomId: number) {
+  return WAX_ROOM_PROFESSOR[roomId] ?? Math.abs(roomId) % WAX_PROFESSOR_LOOKS.length;
+}
+
+/** 교수님 시트의 표정 세 가지(기본·주의·걸림). */
+export type WaxProfessorFace = 'default' | 'warning' | 'caught';
+
+/**
+ * 교수님 상태에 맞는 표정. 화면 알림(WaxHud) 색과 같은 기준이다.
+ * - 기본: 판서·돌아봄(노란 알림)·교단으로 돌아감
+ * - 주의: 보고 있음(빨간 알림)
+ * - 걸림: 걸린 학생에게 다가가 때릴 때
+ */
+export function waxProfessorFace(mode: WaxProfessorMode): WaxProfessorFace {
+  if (mode === 'watching') return 'warning';
+  if (mode === 'chasing' || mode === 'whacking') return 'caught';
+  return 'default';
+}
 
 export type WaxRoomProp = 'lab' | 'art' | 'music';
 

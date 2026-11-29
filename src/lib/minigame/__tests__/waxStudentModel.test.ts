@@ -1,10 +1,11 @@
 import { Vector3 } from 'three';
 import { WAX_STUDENT_LOOKS, waxStudentLookIndex } from '@/constants/wax';
-import { buildWaxStudentGeometries, WAX_STUDENT_BONES } from '@/lib/minigame/waxStudentModel';
-import type { WaxStudentBone } from '@/lib/minigame/waxStudentModel';
+import { WAX_CHARACTER_BONES } from '@/lib/minigame/waxCharacterParts';
+import { buildWaxStudentGeometries } from '@/lib/minigame/waxStudentModel';
+import type { WaxCharacterBone } from '@/lib/minigame/waxCharacterParts';
 
 /** Kenney Mini Characters 학생 모델의 바인드 자세 뼈 위치 */
-function kenneyOrigins(): Record<WaxStudentBone, Vector3> {
+function kenneyOrigins(): Record<WaxCharacterBone, Vector3> {
   return {
     torso: new Vector3(0, 0.176, -0.029),
     head: new Vector3(0, 0.343, -0.003),
@@ -24,7 +25,7 @@ describe('buildWaxStudentGeometries', () => {
     (_, look) => {
       const parts = buildWaxStudentGeometries(look, kenneyOrigins());
 
-      expect([...parts.keys()].sort()).toEqual([...WAX_STUDENT_BONES].sort());
+      expect([...parts.keys()].sort()).toEqual([...WAX_CHARACTER_BONES].sort());
       for (const geometry of parts.values()) {
         const count = geometry.getAttribute('position').count;
         expect(count).toBeGreaterThan(0);
