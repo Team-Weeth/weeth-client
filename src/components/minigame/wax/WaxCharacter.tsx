@@ -12,12 +12,18 @@ import {
   MathUtils,
   Mesh,
   MeshLambertMaterial,
+  MeshStandardMaterial,
   Sprite,
   Vector3,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { roundGeometry } from '@/lib/minigame/waxRounding';
+import {
+  buildWaxStudentGeometries,
+  WAX_STUDENT_BONES,
+  WAX_STUDENT_MODEL_HEIGHT,
+} from '@/lib/minigame/waxStudentModel';
 import { useWaxNameTag } from '@/components/minigame/wax/WaxNameTags';
 import { bubbleTexture, reactionBubbleTexture } from '@/components/minigame/wax/waxTextures';
 import {
@@ -26,11 +32,13 @@ import {
   WAX_EMOTES,
   WAX_SCENE,
   WAX_STUDENT_HEIGHT,
+  WAX_STUDENT_LOOKS,
   waxCharacterUrl,
 } from '@/constants/wax';
 import type { RefObject } from 'react';
-import type { AnimationAction, AnimationClip, Object3D, Texture } from 'three';
+import type { AnimationAction, AnimationClip, BufferGeometry, Object3D, Texture } from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import type { WaxStudentBone } from '@/lib/minigame/waxStudentModel';
 import type { WaxEmoteKind } from '@/types/wax';
 
 export type WaxAnimation =
@@ -88,9 +96,56 @@ export function preloadWaxCharacters() {
   return Promise.all(WAX_CHARACTERS.map(loadCharacter));
 }
 
-/** Kenney Mini Characters는 스킨드 메시라 뼈대까지 복제해야 인스턴스마다 따로 움직인다. */
-function prepare(gltf: GLTF, height: number) {
+/** 클레이 학생 도형은 시트마다 한 벌만 만들어 모든 인스턴스가 함께 쓴다. */
+const studentGeometries = new Map<number, Map<WaxStudentBone, BufferGeometry>>();
+let studentMaterial: MeshStandardMaterial | null = null;
+
+function studentParts(look: number, model: Object3D) {
+  let parts = studentGeometries.get(look);
+  if (!parts) {
+    // 뼈에는 회전이 없어 바인드 자세의 모델 공간 위치만 알면 된다.
+    model.updateMatrixWorld(true);
+    const origins = Object.fromEntries(
+      WAX_STUDENT_BONES.map((bone) => {
+        const node = model.getObjectByName(bone);
+        return [bone, node ? node.getWorldPosition(new Vector3()) : new Vector3()];
+      }),
+    ) as Record<WaxStudentBone, Vector3>;
+    parts = buildWaxStudentGeometries(WAX_STUDENT_LOOKS[look], origins);
+    studentGeometries.set(look, parts);
+  }
+  // 시트의 무광 클레이 질감
+  studentMaterial ??= new MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.82,
+    metalness: 0,
+  });
+  return { parts, material: studentMaterial };
+}
+
+/**
+ * Kenney Mini Characters는 스킨드 메시라 뼈대까지 복제해야 인스턴스마다 따로 움직인다.
+ * look이 있으면 원래 메시를 떼어 내고 시트 모양의 클레이 도형을 뼈마다 붙인다(애니메이션은 그대로).
+ */
+function prepare(gltf: GLTF, height: number, look: number | undefined) {
   const model = cloneSkinned(gltf.scene);
+  if (look != null) {
+    const skinned: Object3D[] = [];
+    model.traverse((child) => {
+      if ((child as Mesh).isMesh) skinned.push(child);
+    });
+    for (const mesh of skinned) mesh.removeFromParent();
+    const { parts, material } = studentParts(look, model);
+    for (const [bone, geometry] of parts) {
+      const part = new Mesh(geometry, material);
+      part.castShadow = true;
+      part.frustumCulled = false;
+      model.getObjectByName(bone)?.add(part);
+    }
+    const scale = height / WAX_STUDENT_MODEL_HEIGHT;
+    model.scale.setScalar(scale);
+    return { model, scale };
+  }
   model.traverse((child) => {
     if ((child as Mesh).isMesh) {
       const mesh = child as Mesh;
@@ -174,9 +229,13 @@ function Bubble({ group, height }: { group: RefObject<Sprite | null>; height: nu
   );
 }
 
-/** 둥근 치비 캐릭터(Kenney Mini Characters). 위치는 매 프레임 pose()에서 읽는다. */
+/**
+ * 둥근 치비 캐릭터(Kenney Mini Characters). 위치는 매 프레임 pose()에서 읽는다.
+ * 학생은 look(시트 번호)을 넘겨 클레이 캐릭터로 그리고, 교수님은 Kenney 모델 그대로 둔다.
+ */
 export function WaxCharacter({
   character,
+  look,
   name,
   own = false,
   height = WAX_STUDENT_HEIGHT,
@@ -186,6 +245,8 @@ export function WaxCharacter({
   npc = false,
 }: {
   character: string;
+  /** WAX_STUDENT_LOOKS 번호. 없으면 Kenney 모델을 그대로 그린다. */
+  look?: number;
   name?: string;
   own?: boolean;
   height?: number;
@@ -213,7 +274,7 @@ export function WaxCharacter({
     let cleanup: (() => void) | undefined;
     void loadCharacter(character).then((gltf) => {
       if (disposed) return;
-      const { model, scale } = prepare(gltf, height);
+      const { model, scale } = prepare(gltf, height, look);
       const mixer = new AnimationMixer(model);
       const actions = new Map(
         gltf.animations.map((clip: AnimationClip) => [clip.name, mixer.clipAction(clip)]),
@@ -229,7 +290,7 @@ export function WaxCharacter({
       disposed = true;
       cleanup?.();
     };
-  }, [character, height]);
+  }, [character, height, look]);
 
   useFrame((_, delta) => {
     const group = root.current;
@@ -270,8 +331,8 @@ export function WaxCharacter({
     if (ball.current) {
       ball.current.visible = next.holding != null;
       if (next.holding != null) {
-        const look = WAX_BALL_LOOKS[next.holding % WAX_BALL_LOOKS.length];
-        (ball.current.material as MeshLambertMaterial).color.set(look.layers[0]);
+        const ballLook = WAX_BALL_LOOKS[next.holding % WAX_BALL_LOOKS.length];
+        (ball.current.material as MeshLambertMaterial).color.set(ballLook.layers[0]);
       }
     }
     if (bubble.current) {
