@@ -25,7 +25,7 @@
 - [[ADR-005-admin-shared-components]] — 어드민 공용 컴포넌트 승격 기준 + 의도적으로 남긴 중복 2건
 - [[ADR-006-penalty-member-list-server-driven]] — 페널티 멤버 리스트 전체 fetch → 서버 검색·정렬·페이지네이션, 페널티 정렬 잠정 제거
 - [[ADR-007-product-tour-react-joyride]] — react-joyride v3 기반 공통 투어 인프라, seen 상태 로컬 우선
-- [[ADR-008-wax-student-character-model]] — 왁뿌볼 학생 캐릭터 시트 적용: 부위별 매끈한 도형 + 머리카락만 SDF 클레이(A + 부분 A+)
+- [[ADR-008-wax-student-character-model]] — 왁뿌볼 학생·교수님 캐릭터 시트 적용: 부위별 매끈한 도형 + 머리카락·수염만 SDF 클레이, 교수님 표정 3종
 
 ## ADR 후보 (작성 대기)
 
