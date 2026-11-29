@@ -1,6 +1,7 @@
 import type { LoginMethod } from '@/lib/analytics/authEvents';
 import type { FeedbackVariant } from '@/lib/analytics/feedbackEvents';
 import type { TourScope } from '@/tours/types';
+import type { BoardType } from '@/types/board';
 import type { FeedbackChannel } from '@/types/feedback';
 import type { FailureReason, Origin } from 'react-joyride';
 
@@ -27,6 +28,11 @@ export interface AnalyticsEventParams {
   sign_up_submit: SignUpEventParams;
   sign_up_complete: SignUpEventParams;
   login: { method: LoginMethod };
+
+  // 게시판 (src/lib/analytics/boardEvents.ts)
+  post_create: PostEventParams;
+  comment_create: PostEventParams & { is_reply: boolean };
+  post_view: PostEventParams;
 }
 
 export type AnalyticsEventName = keyof AnalyticsEventParams;
@@ -49,4 +55,12 @@ interface FeedbackEventParams {
 interface SignUpEventParams {
   intent: string | null;
   club_id: string | null;
+}
+
+/** 게시판 이벤트 공통 파라미터. board_type은 게시판 목록 로딩 전이면 null. */
+interface PostEventParams {
+  club_id: string;
+  board_id: number;
+  board_type: BoardType | null;
+  post_id: number;
 }
