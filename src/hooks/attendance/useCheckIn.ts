@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useProfileStatusQuery } from '@/hooks/home/useProfileStatusQuery';
+import { trackAttendanceCheck, trackAttendanceFail } from '@/lib/analytics/attendanceEvents';
 import { attendanceApi } from '@/lib/apis/attendance';
 import { ATTENDANCE_ERROR_MESSAGE } from '@/constants/attendance';
 import { useClubId } from '@/stores/useClubStore';
@@ -56,6 +57,7 @@ export function useCheckIn(options?: UseCheckInOptions) {
       await attendanceApi.checkIn(clubId, sessionId, Number(code));
     } catch (error) {
       const errorCode = getApiErrorCode(error);
+      trackAttendanceFail({ clubId, sessionId, errorCode });
       const message =
         getApiErrorMessage(error)?.trim() ||
         (errorCode ? ATTENDANCE_ERROR_MESSAGE[errorCode] : undefined);
@@ -68,6 +70,7 @@ export function useCheckIn(options?: UseCheckInOptions) {
       return;
     }
 
+    trackAttendanceCheck({ clubId, sessionId });
     setCheckedSessionId(sessionId);
     setCodeModalOpen(false);
     options?.onSuccess?.();

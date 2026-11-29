@@ -33,6 +33,11 @@ export interface AnalyticsEventParams {
   post_create: PostEventParams;
   comment_create: PostEventParams & { is_reply: boolean };
   post_view: PostEventParams;
+
+  // 출석·마이페이지 (src/lib/analytics/attendanceEvents.ts)
+  attendance_check: AttendanceEventParams;
+  attendance_fail: AttendanceEventParams & { error_code: number | null };
+  profile_edit: { club_id: string };
 }
 
 export type AnalyticsEventName = keyof AnalyticsEventParams;
@@ -63,4 +68,10 @@ interface PostEventParams {
   board_id: number;
   board_type: BoardType | null;
   post_id: number;
+}
+
+/** 출석 이벤트 공통 파라미터. */
+interface AttendanceEventParams {
+  club_id: string;
+  session_id: number;
 }
