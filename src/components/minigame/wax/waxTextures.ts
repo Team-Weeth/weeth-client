@@ -281,11 +281,19 @@ export function bubbleTexture(text: string, color: string) {
   context.fillStyle = '#ffffff';
   context.strokeStyle = color;
   context.lineWidth = 12;
+  // 네모와 꼬리를 한 윤곽선으로 그려, 꼬리가 붙는 자리에 네모 아랫변 테두리가 지나가지 않게 한다.
+  const [left, top, right, bottom, radius] = [20, 20, 236, 190, 48];
+  context.lineJoin = 'round';
   context.beginPath();
-  context.roundRect(20, 20, 216, 170, 48);
-  context.moveTo(110, 188);
+  context.moveTo(left + radius, top);
+  context.arcTo(right, top, right, bottom, radius);
+  context.arcTo(right, bottom, left, bottom, radius);
+  context.lineTo(150, bottom);
   context.lineTo(128, 236);
-  context.lineTo(150, 188);
+  context.lineTo(110, bottom);
+  context.arcTo(left, bottom, left, top, radius);
+  context.arcTo(left, top, right, top, radius);
+  context.closePath();
   context.fill();
   context.stroke();
   context.fillStyle = color;
