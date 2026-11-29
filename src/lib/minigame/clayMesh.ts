@@ -30,7 +30,6 @@ interface ClayShapeBase {
 export type ClayShape = ClayShapeBase &
   (
     | { kind: 'ellipsoid'; center: Vec3; radii: Vec3; rotation?: Vec3 }
-    | { kind: 'capsule'; from: Vec3; to: Vec3; radius: number }
     | {
         /** 굵기가 from → to로 가늘어지는 캡슐. 머리카락 가닥에 쓴다. */
         kind: 'lock';
@@ -38,23 +37,6 @@ export type ClayShape = ClayShapeBase &
         to: Vec3;
         radius: number;
         tip: number;
-      }
-    | { kind: 'torus'; center: Vec3; major: number; minor: number; scale?: Vec3 }
-    | {
-        kind: 'roundBox';
-        center: Vec3;
-        half: Vec3;
-        radius: number;
-      }
-    | {
-        /** y축 원뿔대. bottom·top 반지름이 같으면 원기둥이다. */
-        kind: 'cone';
-        center: Vec3;
-        height: number;
-        bottom: number;
-        top: number;
-        rounding: number;
-        scale?: Vec3;
       }
   );
 
@@ -68,9 +50,6 @@ interface Compiled {
   reach: number;
   /** 회전한 타원체의 역회전 행렬(열 우선 3x3) */
   inverse?: number[];
-  /** torus·cone의 축별 배율과 그 최솟값(거리 보정용) */
-  scale: Vec3;
-  minScale: number;
   keep?: { normal: Vec3; offset: number }[][];
 }
 
@@ -120,50 +99,6 @@ function lock(x: number, y: number, z: number, a: Vec3, b: Vec3, r1: number, r2:
   return (Math.sqrt(x2 * a2 * il2) + py * rr) * il2 - r1;
 }
 
-function capsule(x: number, y: number, z: number, a: Vec3, b: Vec3, r: number) {
-  const px = x - a[0];
-  const py = y - a[1];
-  const pz = z - a[2];
-  const bx = b[0] - a[0];
-  const by = b[1] - a[1];
-  const bz = b[2] - a[2];
-  const t = Math.min(1, Math.max(0, (px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz)));
-  return length3(px - bx * t, py - by * t, pz - bz * t) - r;
-}
-
-function roundBox(x: number, y: number, z: number, half: Vec3, r: number) {
-  const qx = Math.abs(x) - half[0] + r;
-  const qy = Math.abs(y) - half[1] + r;
-  const qz = Math.abs(z) - half[2] + r;
-  return (
-    length3(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) +
-    Math.min(Math.max(qx, qy, qz), 0) -
-    r
-  );
-}
-
-/** 둥근 원뿔대(Inigo Quilez의 sdCappedCone에 모서리 둥글림을 더함). 원점은 높이 가운데다. */
-function cone(x: number, y: number, z: number, h: number, r1: number, r2: number, round: number) {
-  const hh = h / 2 - round;
-  const a = r1 - round;
-  const b = r2 - round;
-  const qx = Math.sqrt(x * x + z * z);
-  const k1x = b;
-  const k1y = hh;
-  const k2x = b - a;
-  const k2y = 2 * hh;
-  const cax = qx - Math.min(qx, y < 0 ? a : b);
-  const cay = Math.abs(y) - hh;
-  const t = Math.min(
-    1,
-    Math.max(0, ((k1x - qx) * k2x + (k1y - y) * k2y) / (k2x * k2x + k2y * k2y)),
-  );
-  const cbx = qx - k1x + k2x * t;
-  const cby = y - k1y + k2y * t;
-  const s = cbx < 0 && cay < 0 ? -1 : 1;
-  return s * Math.sqrt(Math.min(cax * cax + cay * cay, cbx * cbx + cby * cby)) - round;
-}
-
 function compile(shape: ClayShape, cell: number): Compiled {
   let reach: Vec3;
   let center: Vec3;
@@ -180,34 +115,15 @@ function compile(shape: ClayShape, cell: number): Compiled {
       }
       break;
     }
-    case 'capsule':
     case 'lock': {
       const { from: a, to: b } = shape;
-      const r = shape.kind === 'lock' ? Math.max(shape.radius, shape.tip) : shape.radius;
+      const r = Math.max(shape.radius, shape.tip);
       center = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
       reach = [
         Math.abs(a[0] - b[0]) / 2 + r,
         Math.abs(a[1] - b[1]) / 2 + r,
         Math.abs(a[2] - b[2]) / 2 + r,
       ];
-      break;
-    }
-    case 'torus': {
-      const s = shape.scale ?? [1, 1, 1];
-      center = shape.center;
-      const r = shape.major + shape.minor;
-      reach = [r * s[0], shape.minor * s[1], r * s[2]];
-      break;
-    }
-    case 'roundBox':
-      center = shape.center;
-      reach = shape.half;
-      break;
-    case 'cone': {
-      const s = shape.scale ?? [1, 1, 1];
-      center = shape.center;
-      const r = Math.max(shape.bottom, shape.top);
-      reach = [r * s[0], (shape.height / 2) * s[1], r * s[2]];
       break;
     }
   }
@@ -218,8 +134,6 @@ function compile(shape: ClayShape, cell: number): Compiled {
     max: [0, 1, 2].map((i) => center[i] + reach[i]) as Vec3,
     reach: (shape.blend ?? 0) + cell * 3,
     inverse,
-    scale: 'scale' in shape && shape.scale ? shape.scale : [1, 1, 1],
-    minScale: 'scale' in shape && shape.scale ? Math.min(...shape.scale) : 1,
     keep: shape.keep?.map((group) =>
       group.map(({ normal, offset }) => {
         const n = new Vector3(...normal);
@@ -250,46 +164,9 @@ function distance(c: Compiled, x: number, y: number, z: number) {
       d = ellipsoid(px, py, pz, shape.radii);
       break;
     }
-    case 'capsule':
-      d = capsule(x, y, z, shape.from, shape.to, shape.radius);
-      break;
     case 'lock':
       d = lock(x, y, z, shape.from, shape.to, shape.radius, shape.tip);
       break;
-    case 'torus': {
-      const s = c.scale;
-      const min = c.minScale;
-      const px = (x - shape.center[0]) / s[0];
-      const py = (y - shape.center[1]) / s[1];
-      const pz = (z - shape.center[2]) / s[2];
-      const q = Math.sqrt(px * px + pz * pz) - shape.major;
-      d = (Math.sqrt(q * q + py * py) - shape.minor) * min;
-      break;
-    }
-    case 'roundBox':
-      d = roundBox(
-        x - shape.center[0],
-        y - shape.center[1],
-        z - shape.center[2],
-        shape.half,
-        shape.radius,
-      );
-      break;
-    case 'cone': {
-      const s = c.scale;
-      const min = c.minScale;
-      d =
-        cone(
-          (x - shape.center[0]) / s[0],
-          (y - shape.center[1]) / s[1],
-          (z - shape.center[2]) / s[2],
-          shape.height,
-          shape.bottom,
-          shape.top,
-          shape.rounding,
-        ) * min;
-      break;
-    }
   }
   if (c.keep) {
     let region = Infinity;
