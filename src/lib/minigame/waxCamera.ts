@@ -14,6 +14,12 @@ export interface WaxCameraBounds {
 const MIN_HORIZONTAL = 0.05;
 
 /**
+ * 캐릭터와 카메라 사이의 최소 거리(기존 동작과 같다). 천장이 낮고 뒤가 막힌 곳에서도 머리 위에 바짝 붙지 않게,
+ * 이보다 가까워지면 같은 방향으로 이 거리까지 물러난다(벽·천장을 조금 넘더라도 가까이 붙는 것보다 낫다).
+ */
+const MIN_DISTANCE = 1.2;
+
+/**
  * 3인칭 카메라 위치를 정한다. target에서 yaw 방향 뒤쪽, pitch만큼 올려다본 곳에 distance만큼 둔다.
  *
  * 카메라는 건물 밖(외벽·창밖 나무)으로 나가면 캐릭터가 가려져 안쪽에 둔다. 예전에는 뒤쪽 공간이 모자라면
@@ -51,6 +57,13 @@ export function fitWaxCamera(
     const kept = Math.hypot(horizontal, vertical);
     horizontal = room;
     vertical = Math.min(headroom, Math.sqrt(Math.max(0, kept * kept - room * room)));
+  }
+  const fitted = Math.hypot(horizontal, vertical);
+  if (fitted < MIN_DISTANCE) {
+    if (fitted > 1e-6) {
+      horizontal *= MIN_DISTANCE / fitted;
+      vertical *= MIN_DISTANCE / fitted;
+    } else horizontal = MIN_DISTANCE;
   }
   return {
     x: target.x + dirX * horizontal,

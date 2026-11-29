@@ -44,6 +44,16 @@ describe('fitWaxCamera', () => {
     expect(camera.z).toBeGreaterThan(BOUNDS.maxZ);
   });
 
+  it('천장이 낮고 뒤가 막혀도 최소 거리(1.2m)보다 가까워지지 않는다', () => {
+    const low = { ...BOUNDS, maxY: 2 };
+    const target = { x: 0, y: 1.05, z: BOUNDS.maxZ };
+    const camera = fitWaxCamera(target, 0, PITCH, DISTANCE, low);
+
+    expect(Math.hypot(camera.x - target.x, camera.y - target.y, camera.z - target.z)).toBeCloseTo(
+      1.2,
+    );
+  });
+
   it('천장에 닿으면 고른 각을 유지한 채 거리를 줄인다', () => {
     const target = { x: 0, y: 1.05, z: -8 };
     const camera = fitWaxCamera(target, 0, 1.3, 13, BOUNDS);
