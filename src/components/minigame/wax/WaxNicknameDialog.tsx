@@ -152,7 +152,7 @@ export function WaxNicknameDialog({
           */}
           <button
             type="button"
-            className="typo-sub3 text-text-normal -mb-[11px] flex h-[40px] items-center gap-100 self-start px-100"
+            className="typo-sub3 text-text-normal -mb-[11px] flex h-[40px] cursor-pointer items-center gap-100 self-start px-100"
             onClick={fillRandom}
           >
             <Icon src={DiceIcon} size={20} className="text-text-normal" />
@@ -162,7 +162,7 @@ export function WaxNicknameDialog({
             tone="primary"
             label="출석하기"
             // margin 토큰은 spacing과 단계가 달라 mt-400이 24px이다.
-            className="mt-400 w-full"
+            className="mt-400 w-full cursor-pointer"
             // requestSubmit은 Safari 16 미만에 없어 제출 함수를 바로 부른다(엔터는 form onSubmit).
             onClick={submit}
           />
