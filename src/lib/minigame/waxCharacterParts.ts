@@ -519,7 +519,8 @@ export function strapAround(x: number, back: number, front: number, lift: number
     const length = Math.hypot(1, dz);
     const normalY = (face * -dz) / length;
     const normalZ = face / length;
-    return new Vector3(x, y + normalY * lift * face, z + normalZ * lift);
+    // normalY·normalZ는 이미 face 방향을 반영한 바깥 법선이다.
+    return new Vector3(x, y + normalY * lift, z + normalZ * lift);
   };
   const points: Vector3[] = [];
   const STEPS = 12;
