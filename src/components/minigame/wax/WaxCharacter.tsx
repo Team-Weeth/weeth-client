@@ -103,7 +103,11 @@ export function preloadWaxCharacters() {
   return Promise.all(WAX_CHARACTERS.map(loadCharacter));
 }
 
-/** 클레이 도형은 시트마다 한 벌만 만들어 같은 시트의 모든 인스턴스가 함께 쓴다. */
+/**
+ * 클레이 도형은 시트마다 한 벌만 만들어 같은 시트의 모든 인스턴스가 함께 쓴다.
+ * 처음 불러온 Kenney 모델의 뼈 위치로 만들지만, 8종의 바인드 자세 뼈 위치는 같아(female-c·male-d의
+ * leg-right만 0.0013 차이) 다른 캐릭터 모델에 붙여도 어긋나지 않는다. 뼈가 다른 모델을 추가하면 키에 캐릭터를 넣는다.
+ */
 const studentGeometries = new Map<number, Map<WaxCharacterBone, BufferGeometry>>();
 const professorGeometries = new Map<
   number,
@@ -278,7 +282,8 @@ function Bubble({ group, height }: { group: RefObject<Sprite | null>; height: nu
 
 /**
  * 둥근 치비 캐릭터(Kenney Mini Characters). 위치는 매 프레임 pose()에서 읽는다.
- * 학생은 look(시트 번호)을 넘겨 클레이 캐릭터로 그리고, 교수님은 Kenney 모델 그대로 둔다.
+ * 학생은 look, 교수님은 professor(시트 번호)를 넘겨 클레이 캐릭터로 그린다. 교수님 표정은 pose().face로 바꾼다.
+ * 둘 다 없으면 Kenney 모델을 그대로 그린다.
  */
 export function WaxCharacter({
   character,
