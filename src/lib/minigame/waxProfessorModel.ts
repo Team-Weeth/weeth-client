@@ -13,6 +13,7 @@ import {
   BODY,
   BODY_PROFILE,
   bodyCushion,
+  bodyRadius,
   bump,
   chestZ,
   collarFlap,
@@ -297,6 +298,8 @@ const OVERALLS = '#f4e7ad';
 const GLASSES_FRAME = '#8a80c9';
 /** 안경다리(측면에서 보이는 진한 남색) */
 const GLASSES_TEMPLE = '#4a4769';
+/** 멜빵 바지 허리선 높이(모델 단위) */
+const OVERALLS_TOP = 0.25;
 /** 렌즈 반지름과, 얼굴 곡면을 따라 바깥쪽으로 돌린 각도 */
 const LENS_RADIUS = 0.046;
 const LENS_TURN = 0.3;
@@ -408,31 +411,19 @@ const glasses: ProfessorDesign = {
   body: (b) => {
     trunk(b, '#f7f6f2', OVERALLS);
     for (const side of SIDES) b.add('torso', collarFlap(side), '#ffffff');
-    // 멜빵 바지: 허리 아래를 덮는 바지 + 가슴 앞판 + 어깨를 넘는 멜빵
+    // 멜빵 바지: 허리 아래를 덮는 바지 + 어깨를 넘어 바지 허리선까지 곧게 내려오는 멜빵 두 줄(앞판 없음)
     b.lathe(
       'torso',
-      BODY_PROFILE.filter(([, y]) => y <= 0.25)
+      BODY_PROFILE.filter(([, y]) => y <= OVERALLS_TOP)
+        .concat([[bodyRadius(OVERALLS_TOP), OVERALLS_TOP]])
         .map(([r, y]) => [r * 1.03, y] as [number, number])
-        .concat([[0, 0.25]]),
+        .concat([[0, OVERALLS_TOP]]),
       OVERALLS,
       { position: BODY.center, scale: [1, 1, BODY.depth] },
     );
-    b.add(
-      'torso',
-      bodyCushion(
-        [
-          new Vector2(-0.062, 0.245),
-          new Vector2(0.062, 0.245),
-          new Vector2(0.058, 0.33),
-          new Vector2(-0.058, 0.33),
-        ],
-        { thickness: 0.006 },
-      ),
-      OVERALLS,
-    );
     for (const side of SIDES) {
-      const points = strapAround(side * 0.068, 0.235, 0.325, 0.006);
-      b.add('torso', new TubeGeometry(new CatmullRomCurve3(points), 40, 0.012, 8, false), OVERALLS);
+      const points = strapAround(side * 0.07, OVERALLS_TOP - 0.01, OVERALLS_TOP - 0.01, 0.006);
+      b.add('torso', new TubeGeometry(new CatmullRomCurve3(points), 40, 0.013, 8, false), OVERALLS);
     }
     arms(b, { sleeve: '#f7f6f2', hand: '#3d3b42' });
     legs(b, { pants: OVERALLS, shoe: '#3d3b42', sole: '#7d70d1' });
