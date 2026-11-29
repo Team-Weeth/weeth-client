@@ -638,15 +638,16 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
       {/* 내가 맞았을 때 */}
       {caught && (
         <div className="bg-state-error/10 pointer-events-none absolute inset-0 grid place-items-center">
-          <div className="text-center">
+          <div className="flex flex-col items-center">
             <p className="text-state-error animate-bounce text-[120px] leading-none font-black drop-shadow-lg">
               딱!
             </p>
-            <p
-              className={cn(glass, 'typo-sub3 text-text-strong mt-400 inline-block px-500 py-300')}
-            >
-              교수님한테 걸려서 복도로 쫓겨났어요
-            </p>
+            {/* 장면 위에서도 분홍 톤이 유지되도록 불투명 배경 위에 에러색 틴트를 겹친다. */}
+            <div className="bg-container-neutral mt-400 max-w-[calc(100vw-32px)] rounded-lg">
+              <p className="typo-sub2 border-state-error bg-state-error/15 text-state-error rounded-lg border-[3px] px-500 py-300 text-center font-bold">
+                교수님한테 걸려서 복도로 쫓겨났어요
+              </p>
+            </div>
           </div>
         </div>
       )}
