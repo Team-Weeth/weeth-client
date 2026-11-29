@@ -46,8 +46,13 @@ interface Compiled {
   /** 도형을 감싸는 상자 */
   min: Vec3;
   max: Vec3;
-  /** 상자에서 이보다 멀면 정확한 거리를 재지 않는다. 녹여 붙이는 반경보다 커야 표면이 상자 면으로 부풀지 않는다. */
+  /** 격자를 도형 상자 밖으로 넓히는 여유(녹여 붙인 부분이 상자 밖으로 차오를 수 있다) */
   reach: number;
+  /**
+   * 거리값이 실제 거리보다 최대 몇 배까지 커지거나 작아질 수 있는지. 타원체 근사식은 가장 긴 반지름 ÷
+   * 가장 짧은 반지름 배까지 어긋나고, lock(sdRoundCone)은 정확하다. 상자 거리·블록 생략 판정을 이만큼 보수적으로 한다.
+   */
+  stretch: number;
   /** 회전한 타원체의 역회전 행렬(열 우선 3x3) */
   inverse?: number[];
   keep?: { normal: Vec3; offset: number }[][];
@@ -103,9 +108,11 @@ function compile(shape: ClayShape, cell: number): Compiled {
   let reach: Vec3;
   let center: Vec3;
   let inverse: number[] | undefined;
+  let stretch = 1;
   switch (shape.kind) {
     case 'ellipsoid': {
       center = shape.center;
+      stretch = Math.max(...shape.radii) / Math.min(...shape.radii);
       const r = Math.max(...shape.radii);
       reach = shape.rotation ? [r, r, r] : shape.radii;
       if (shape.rotation) {
@@ -133,6 +140,7 @@ function compile(shape: ClayShape, cell: number): Compiled {
     min: [0, 1, 2].map((i) => center[i] - reach[i]) as Vec3,
     max: [0, 1, 2].map((i) => center[i] + reach[i]) as Vec3,
     reach: (shape.blend ?? 0) + cell * 3,
+    stretch,
     inverse,
     keep: shape.keep?.map((group) =>
       group.map(({ normal, offset }) => {
@@ -189,14 +197,18 @@ function field(shapes: Compiled[], x: number, y: number, z: number) {
   let d = Infinity;
   for (let i = 0; i < shapes.length; i += 1) {
     const c = shapes[i];
-    // 상자에서 충분히 멀면 상자까지의 거리로 대신한다. 실제 거리보다 작지만 녹여 붙이는 반경보다 커서
-    // 표면 모양에는 영향이 없고, 부호만 맞으면 되는 먼 격자점 값으로는 충분하다.
-    const ox = Math.max(c.min[0] - x, 0, x - c.max[0]);
-    const oy = Math.max(c.min[1] - y, 0, y - c.max[1]);
-    const oz = Math.max(c.min[2] - z, 0, z - c.max[2]);
-    const box = length3(ox, oy, oz);
-    const di = box > c.reach ? box : distance(c, x, y, z);
-    d = i === 0 ? di : smin(d, di, c.shape.blend ?? 0);
+    const k = c.shape.blend ?? 0;
+    if (i > 0) {
+      // smin(d, v, k)는 v ≥ d + k이면 정확히 d다. 도형 상자까지의 거리(÷ stretch)는 이 도형 거리값의
+      // 하한이므로, 하한이 d + k 이상이면 정확한 거리를 재지 않아도 결과가 같다. 하한을 거리값 대신
+      // 쓰지는 않는다(뒤 도형과 녹여 붙일 때 부호가 바뀔 수 있다).
+      const ox = Math.max(c.min[0] - x, 0, x - c.max[0]);
+      const oy = Math.max(c.min[1] - y, 0, y - c.max[1]);
+      const oz = Math.max(c.min[2] - z, 0, z - c.max[2]);
+      if (length3(ox, oy, oz) / c.stretch >= d + k) continue;
+    }
+    const di = distance(c, x, y, z);
+    d = i === 0 ? di : smin(d, di, k);
   }
   return d;
 }
@@ -229,21 +241,20 @@ export function clayField(shapes: ClayShape[], cell: number) {
 }
 
 /**
- * 도형들을 녹여 붙인 표면을 cell 간격 격자로 폴리곤화한다(Naive Surface Nets).
- * 결과는 position·normal·color가 있는 인덱스 도형이다.
+ * 도형들을 감싸는 격자의 점마다 거리값을 잰다. 폴리곤화는 점 사이의 부호 변화만 보므로 부호가 맞아야 한다.
+ * 격자를 BLOCK 칸 묶음으로 나눠 가운데 거리만 먼저 잰다. 거리장의 기울기는 stretch를 넘지 않으므로,
+ * 가운데 값이 (묶음 반대각선 × stretch)보다 크면 묶음 안에 표면이 없어 모든 점의 부호가 같다.
+ * 그때만 가운데 값으로 채우고 점마다 재지 않는다.
  */
-export function buildClayGeometry(shapes: ClayShape[], cell: number) {
-  const compiled = shapes.map((shape) => compile(shape, cell));
+function sampleGrid(compiled: Compiled[], cell: number) {
   const pad = Math.max(...compiled.map((c) => c.reach));
   const min = [0, 1, 2].map((i) => Math.min(...compiled.map((c) => c.min[i])) - pad);
   const max = [0, 1, 2].map((i) => Math.max(...compiled.map((c) => c.max[i])) + pad);
   const [nx, ny, nz] = [0, 1, 2].map((i) => Math.ceil((max[i] - min[i]) / cell) + 1);
   const at = (i: number, j: number, k: number) => i + nx * (j + ny * k);
-
-  // 격자를 BLOCK 칸 묶음으로 나눠 가운데 거리만 먼저 잰다. 표면이 묶음 밖에 있으면
-  // 묶음 전체의 부호가 같으므로 가운데 값으로 채우고 칸마다 재지 않는다.
   const values = new Float32Array(nx * ny * nz);
-  const skip = BLOCK * cell * Math.sqrt(3) * 0.75;
+  const stretch = Math.max(...compiled.map((c) => c.stretch));
+  const skip = (BLOCK / 2) * cell * Math.sqrt(3) * stretch * 1.01;
   for (let bk = 0; bk < nz; bk += BLOCK)
     for (let bj = 0; bj < ny; bj += BLOCK)
       for (let bi = 0; bi < nx; bi += BLOCK) {
@@ -264,6 +275,34 @@ export function buildClayGeometry(shapes: ClayShape[], cell: number) {
                 ? center
                 : field(compiled, min[0] + i * cell, min[1] + j * cell, min[2] + k * cell);
       }
+  return { values, min, nx, ny, nz };
+}
+
+/** 테스트용: 격자 점마다 저장한 거리값과 그 점의 정확한 거리값을 돌려준다. */
+export function sampleClayGrid(shapes: ClayShape[], cell: number) {
+  const compiled = shapes.map((shape) => compile(shape, cell));
+  const { values, min, nx, ny, nz } = sampleGrid(compiled, cell);
+  const exact = new Float32Array(values.length);
+  for (let k = 0; k < nz; k += 1)
+    for (let j = 0; j < ny; j += 1)
+      for (let i = 0; i < nx; i += 1)
+        exact[i + nx * (j + ny * k)] = field(
+          compiled,
+          min[0] + i * cell,
+          min[1] + j * cell,
+          min[2] + k * cell,
+        );
+  return { values, exact };
+}
+
+/**
+ * 도형들을 녹여 붙인 표면을 cell 간격 격자로 폴리곤화한다(Naive Surface Nets).
+ * 결과는 position·normal·color가 있는 인덱스 도형이다.
+ */
+export function buildClayGeometry(shapes: ClayShape[], cell: number) {
+  const compiled = shapes.map((shape) => compile(shape, cell));
+  const { values, min, nx, ny, nz } = sampleGrid(compiled, cell);
+  const at = (i: number, j: number, k: number) => i + nx * (j + ny * k);
 
   const cellVertex = new Int32Array(nx * ny * nz).fill(-1);
   const positions: number[] = [];
