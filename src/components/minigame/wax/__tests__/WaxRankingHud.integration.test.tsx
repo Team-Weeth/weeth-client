@@ -95,6 +95,26 @@ describe('WaxRankingHud (integration)', () => {
     expect(params!.token).toBeTruthy();
   });
 
+  it('이미 깬 기록이 있어도 열자마자 한 번만 요청하고, 열린 동안 깨면 다시 요청한다', async () => {
+    const requested = jest.fn();
+    server.use(
+      http.get(RANKINGS_URL, () => {
+        requested();
+        return HttpResponse.json({ code: 200, message: 'ok', data: ranking([]) });
+      }),
+    );
+    const user = userEvent.setup();
+    const { rerender } = render(<WaxRankingHud brokenNow={3} />);
+
+    await user.click(screen.getByRole('button', { name: '오늘 랭킹 열기' }));
+    expect(await screen.findByText(/아직 기록이 없어요/, {}, { timeout: 500 })).toBeInTheDocument();
+    expect(requested).toHaveBeenCalledTimes(1);
+
+    rerender(<WaxRankingHud brokenNow={4} />);
+
+    await waitFor(() => expect(requested).toHaveBeenCalledTimes(2));
+  });
+
   it('이번 판에 깬 개수를 내가 몰래 깬 왁뿌볼로 보여준다', async () => {
     useRankingResponse(ranking([]));
 

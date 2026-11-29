@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { waxRankingApi } from '@/lib/apis/waxRanking';
 import { waxDeviceToken } from '@/lib/minigame/waxIdentity';
@@ -84,25 +84,47 @@ export function WaxRankingHud({ brokenNow, className }: { brokenNow: number; cla
   const [ranking, setRanking] = useState<WaxRanking | null>(null);
   const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
-    if (!open) return;
-    let cancelled = false;
-    const load = () =>
+  /** 마지막으로 반영한 깬 개수. 모달이 열려 있는 동안 늘어났을 때만 다시 받기 위해 둔다. */
+  const seenBroken = useRef(brokenNow);
+
+  function fetchRanking(isCancelled: () => boolean) {
+    return (
       waxRankingApi
         .get('DAILY', waxDeviceToken())
         .then((response) => {
-          if (cancelled) return;
+          if (isCancelled()) return;
           setRanking(response.data.data);
           setFailed(false);
         })
         // 이미 받은 값이 있으면 그대로 둔다.
-        .catch(() => !cancelled && setFailed(true));
-    const first = setTimeout(() => void load(), brokenNow > 0 ? AFTER_BREAK_MS : 0);
-    const timer = setInterval(() => void load(), REFRESH_MS);
+        .catch(() => !isCancelled() && setFailed(true))
+    );
+  }
+
+  // 열 때 바로 받고, 열려 있는 동안 30초마다 다시 받는다.
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    void fetchRanking(() => cancelled);
+    const timer = setInterval(() => void fetchRanking(() => cancelled), REFRESH_MS);
     return () => {
       cancelled = true;
-      clearTimeout(first);
       clearInterval(timer);
+    };
+  }, [open]);
+
+  // 열려 있는 동안 내가 깼을 때만 서버가 기록할 틈을 두고 다시 받는다.
+  useEffect(() => {
+    if (!open || brokenNow === seenBroken.current) {
+      seenBroken.current = brokenNow;
+      return;
+    }
+    seenBroken.current = brokenNow;
+    let cancelled = false;
+    const timer = setTimeout(() => void fetchRanking(() => cancelled), AFTER_BREAK_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
     };
   }, [open, brokenNow]);
 
@@ -176,7 +198,8 @@ export function WaxRankingHud({ brokenNow, className }: { brokenNow: number; cla
 
           <hr className="bg-line my-[14px] h-px border-0" />
 
-          <p className="bg-container-primary text-text-inverse flex h-[66px] items-center justify-between gap-300 rounded-[14px] px-400">
+          <p className="bg-container-primary flex h-[66px] items-center justify-between gap-300 rounded-[14px] px-400 text-[#ffffff]">
+            {/* 다크 모드에서도 민트 배경 위 글자는 흰색으로 고정한다(text-inverse는 다크에서 검정이 된다). */}
             <span className="text-[16px] leading-[20px] font-semibold">내가 몰래 깬 왁뿌볼</span>
             <span className="text-[28px] leading-[36px] font-bold whitespace-nowrap tabular-nums">
               {brokenNow} <small className="text-[14px] leading-[22px] font-[470]">개</small>
