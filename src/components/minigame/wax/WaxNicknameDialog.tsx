@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useRef, useState, useSyncExternalStore } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import DeleteIcon from '@/assets/icons/delete.svg';
 import DiceIcon from '@/assets/icons/minigame/wax/dice.svg';
@@ -8,44 +8,9 @@ import { DepthButton } from '@/components/minigame/wax/WaxHud';
 import { Dialog, DialogClose, DialogContent } from '@/components/ui/dialog';
 import { Icon } from '@/components/ui/Icon';
 import { Input } from '@/components/ui/Input';
+import { useVisibleViewportCenter } from '@/hooks/useVisibleViewportCenter';
 import { cn } from '@/lib/cn';
 import { randomWaxNickname, savedWaxNickname, waxNicknameError } from '@/lib/minigame/waxIdentity';
-import type { CSSProperties } from 'react';
-
-/** 화면 가장자리와 모달 사이에 남기는 여백(위아래 합). 시안의 좌우 16px 여백과 같다. */
-const VIEWPORT_MARGIN = 32;
-
-function subscribeViewport(onChange: () => void) {
-  const viewport = window.visualViewport;
-  viewport?.addEventListener('resize', onChange);
-  viewport?.addEventListener('scroll', onChange);
-  window.addEventListener('resize', onChange);
-  return () => {
-    viewport?.removeEventListener('resize', onChange);
-    viewport?.removeEventListener('scroll', onChange);
-    window.removeEventListener('resize', onChange);
-  };
-}
-
-/** 키보드를 뺀 실제로 보이는 영역. 같은 값이면 같은 문자열이라 다시 그리지 않는다. */
-function viewportSnapshot() {
-  const viewport = window.visualViewport;
-  return viewport ? `${viewport.offsetTop}:${viewport.height}` : '';
-}
-
-/**
- * 모바일 키보드가 올라오면 남은 영역 가운데로 모달을 옮기고, 그래도 높이가 모자라면 모달 안을 스크롤한다.
- * 키보드를 내리면 보이는 영역이 화면 전체로 돌아와 원래 가운데 자리로 돌아간다.
- */
-function useVisibleViewportStyle(): CSSProperties | undefined {
-  const snapshot = useSyncExternalStore(subscribeViewport, viewportSnapshot, () => '');
-  if (!snapshot) return undefined;
-  const [offsetTop, height] = snapshot.split(':').map(Number);
-  return {
-    top: offsetTop + height / 2,
-    maxHeight: Math.max(0, height - VIEWPORT_MARGIN),
-  };
-}
 
 /**
  * 입장 전 닉네임 결정 모달. 비워 두고 출석하면 서버가 추천한 랜덤 닉네임으로 들어간다.
@@ -72,9 +37,9 @@ export function WaxNicknameDialog({
   const [offeredSuggestion, setOfferedSuggestion] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  const form = useRef<HTMLFormElement>(null);
   const errorId = useId();
-  const viewportStyle = useVisibleViewportStyle();
+  // 모바일 키보드가 올라오면 남은 영역 가운데로 옮긴다. 여백 32px은 시안의 좌우 16px 여백과 같다.
+  const viewportStyle = useVisibleViewportCenter(32);
 
   // 서버가 거절한 이름은 입력칸에서 지우고 거절 문구를 보여준다. 입장할 때마다 부모가 문구를 비우므로
   // 같은 문구로 다시 거절돼도 다시 지운다. effect 대신 렌더 중에 이전 값과 비교한다.
@@ -130,7 +95,6 @@ export function WaxNicknameDialog({
         className="border-container-primary max-h-[calc(100dvh-32px)] w-[min(340px,calc(100%-32px))] max-w-none gap-0 overflow-y-auto rounded-[20px] px-500 pt-450 pb-500 shadow-none sm:max-w-none"
       >
         <form
-          ref={form}
           noValidate
           className="flex flex-col"
           onSubmit={(event) => {
@@ -199,7 +163,8 @@ export function WaxNicknameDialog({
             label="출석하기"
             // margin 토큰은 spacing과 단계가 달라 mt-400이 24px이다.
             className="mt-400 w-full"
-            onClick={() => form.current?.requestSubmit()}
+            // requestSubmit은 Safari 16 미만에 없어 제출 함수를 바로 부른다(엔터는 form onSubmit).
+            onClick={submit}
           />
         </form>
       </DialogContent>
