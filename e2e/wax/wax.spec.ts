@@ -11,8 +11,8 @@ async function game(page: Page) {
 async function enter(page: Page, url = '/play/wax') {
   await page.goto(url);
   await page.getByRole('button', { name: '소리 켜고 입장하기' }).click();
-  // 닉네임 결정 모달에서 서버가 추천한 이름 그대로 입장한다.
-  await page.getByRole('button', { name: '이 이름으로 입장' }).click();
+  // 닉네임을 비워 두고 출석하면 서버가 추천한 랜덤 닉네임으로 입장한다.
+  await page.getByRole('button', { name: '출석하기' }).click();
   await expect(page.getByTestId('wax-game')).toHaveAttribute('data-ready', 'true', {
     timeout: 20000,
   });
@@ -56,12 +56,12 @@ test('닉네임을 직접 입력하는 동안 게임 단축키(Q·E·숫자)가 
 }) => {
   await page.goto('/play/wax');
   await page.getByRole('button', { name: '소리 켜고 입장하기' }).click();
-  const input = page.getByRole('textbox', { name: '닉네임 직접 입력' });
+  const input = page.getByRole('textbox', { name: '닉네임' });
   await input.click();
   // 한글 ㅂ·ㄷ은 물리 키 Q·E다. 숫자는 감정 표현 단축키다.
   await page.keyboard.type('qe12ab');
   await expect(input).toHaveValue('qe12ab');
-  await page.getByRole('button', { name: '직접 입력한 이름으로 입장' }).click();
+  await page.getByRole('button', { name: '출석하기' }).click();
   await expect(page.getByTestId('wax-game')).toHaveAttribute('data-ready', 'true', {
     timeout: 20000,
   });
