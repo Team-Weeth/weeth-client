@@ -259,6 +259,8 @@ export function WaxLocalController({
       if (event.metaKey || event.ctrlKey) return;
       if (event.target instanceof HTMLElement && event.target.closest('input,textarea,select'))
         return;
+      // 랭킹·나가기·도움말 같은 모달이 열려 있으면 캐릭터를 움직이지 않는다(WaxGame 단축키와 같은 기준).
+      if (document.querySelector('dialog[open], [role=alertdialog], [role=dialog]')) return;
       if (movement.includes(event.code)) {
         event.preventDefault();
         keys.current.add(event.code);
