@@ -62,8 +62,8 @@ interface ProfessorDesign {
 }
 
 /** 얼굴·목·귀. 시트의 교수님들은 코가 없다. 표정은 따로 붙인다. */
-function headBase(b: PartBuilder) {
-  b.ellipsoid('head', FACE.center, FACE.radii, SKIN, undefined, 22);
+function headBase(b: PartBuilder, smoothFace = true) {
+  if (smoothFace) b.ellipsoid('head', FACE.center, FACE.radii, SKIN, undefined, 22);
   b.capsule('head', [0, 0.32, -0.015], [0, 0.4, -0.015], 0.05, SKIN);
   for (const side of SIDES) {
     b.ellipsoid(
@@ -236,7 +236,7 @@ function legs(b: PartBuilder, { pants, shoe, sole, cuff, round }: LegStyle) {
 
 /** 수염 교수님: 대머리, 코·콧수염·입을 덮는 구름 모양 큰 수염, 산호색 티셔츠, 접어 올린 청바지 */
 const BEARD = '#d97f56';
-const beard: ProfessorDesign = {
+const BEARD_DESIGN: ProfessorDesign = {
   clay: [
     {
       color: BEARD,
@@ -328,7 +328,7 @@ function templePath(side: 1 | -1, y: number) {
   }
   return points;
 }
-const glasses: ProfessorDesign = {
+const GLASSES_DESIGN: ProfessorDesign = {
   clay: [
     {
       color: GLASSES_HAIR,
@@ -424,6 +424,10 @@ const glasses: ProfessorDesign = {
     for (const side of SIDES) {
       const points = strapAround(side * 0.07, OVERALLS_TOP - 0.01, OVERALLS_TOP - 0.01, 0.006);
       b.add('torso', new TubeGeometry(new CatmullRomCurve3(points), 40, 0.013, 8, false), OVERALLS);
+      // 관 양끝이 비어 보이지 않게 둥글게 닫는다.
+      for (const end of [points[0], points[points.length - 1]]) {
+        b.ellipsoid('torso', end.toArray() as Vec3, [0.013, 0.013, 0.013], OVERALLS, undefined, 8);
+      }
     }
     arms(b, { sleeve: '#f7f6f2', hand: '#3d3b42' });
     legs(b, { pants: OVERALLS, shoe: '#3d3b42', sole: '#7d70d1' });
@@ -437,7 +441,7 @@ const glasses: ProfessorDesign = {
 
 /** 정장 교수님: 생강색 바가지 머리, 검은 정장, 흰 셔츠 카라와 소매, 주황 넥타이 */
 const SUIT = '#4b4752';
-const suit: ProfessorDesign = {
+const SUIT_DESIGN: ProfessorDesign = {
   clay: [
     {
       color: '#f0a466',
@@ -513,7 +517,11 @@ const suit: ProfessorDesign = {
   },
 };
 
-const DESIGNS: Record<WaxProfessorLook, ProfessorDesign> = { beard, glasses, suit };
+const DESIGNS: Record<WaxProfessorLook, ProfessorDesign> = {
+  beard: BEARD_DESIGN,
+  glasses: GLASSES_DESIGN,
+  suit: SUIT_DESIGN,
+};
 
 /** 머리 앞에서 뒤로 훑어 덩어리(머리카락·수염)에 처음 닿는 z. 없으면 얼굴 표면이다. */
 function frontOf(shapes: ClayShape[]) {
@@ -534,7 +542,8 @@ export function buildWaxProfessorGeometries(
 ) {
   const design = DESIGNS[look];
   const builder = new PartBuilder();
-  headBase(builder);
+  // 대머리는 얼굴까지 녹여 붙인 덩어리로 만들므로 매끈한 얼굴을 겹치지 않는다(겹치면 깜빡인다).
+  headBase(builder, look !== 'beard');
   // 머리카락이 없으면 작은 얼굴만 남으므로, 시트처럼 위가 넓은 달걀형 민머리를 얹는다.
   // 얼굴과 따로 겹치면 이마에 들쭉날쭉한 경계선이 보여, 얼굴과 녹여 붙인 한 덩어리로 만든다.
   if (look === 'beard') {
