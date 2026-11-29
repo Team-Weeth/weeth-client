@@ -1,8 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 import { agreeTermsAction } from '@/lib/actions/auth';
+import {
+  trackSignUpComplete,
+  trackSignUpStart,
+  trackSignUpSubmit,
+} from '@/lib/analytics/authEvents';
 import { APPLE_PENDING_STATE_KEY } from '@/constants/apple';
 import { encodeOAuthState } from '@/lib/auth/oauthState';
 import { toastError } from '@/stores/useToastStore';
@@ -32,6 +38,12 @@ function LoginPageClient({
 }: LoginPageClientProps) {
   const [termsOpen, setTermsOpen] = useState(defaultTermsOpen);
   const [isLoading, setIsLoading] = useState(false);
+  const router = useRouter();
+
+  // terms=true는 OAuth route가 신규 회원(registered=false)에게만 붙인다.
+  useEffect(() => {
+    if (defaultTermsOpen) trackSignUpStart({ intent, clubId });
+  }, [defaultTermsOpen, intent, clubId]);
 
   useEffect(() => {
     const handlePageShow = (event: PageTransitionEvent) => {
@@ -99,8 +111,14 @@ function LoginPageClient({
         open={termsOpen}
         onOpenChange={setTermsOpen}
         onAgree={async () => {
+          trackSignUpSubmit({ intent, clubId });
           const result = await agreeTermsAction(intent, clubId, code, redirectPath);
-          if (result?.error) toastError(result.error);
+          if ('error' in result) {
+            toastError(result.error);
+            return;
+          }
+          trackSignUpComplete({ intent, clubId });
+          router.push(result.redirectUrl);
         }}
       />
     </div>
