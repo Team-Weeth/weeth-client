@@ -78,6 +78,17 @@ describe('WaxNicknameDialog', () => {
     expect(input).not.toHaveAttribute('aria-invalid');
   });
 
+  it('앞뒤 공백은 지우고 입장한다', async () => {
+    const user = userEvent.setup();
+    const { props } = renderDialog();
+
+    await user.type(screen.getByRole('textbox', { name: '닉네임' }), ' 왁뿌볼고수 ');
+    await user.click(screen.getByRole('button', { name: '출석하기' }));
+
+    expect(props.onEnter).toHaveBeenCalledWith('왁뿌볼고수');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('직접 입력한 이름은 엔터로도 출석한다', async () => {
     const user = userEvent.setup();
     const { props } = renderDialog();

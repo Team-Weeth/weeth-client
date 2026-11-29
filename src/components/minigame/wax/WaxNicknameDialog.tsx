@@ -100,21 +100,23 @@ export function WaxNicknameDialog({
   }
 
   function submit() {
-    if (!value.trim()) {
+    // 모바일 키보드의 추천 단어는 끝에 공백을 붙인다. 앞뒤 공백은 지우고 검사·입장한다.
+    const name = value.trim();
+    if (!name) {
       onEnter(suggestion ?? randomWaxNickname(''));
       return;
     }
-    if (value === generated) {
-      onEnter(value);
+    if (name === generated) {
+      onEnter(name);
       return;
     }
-    const invalid = waxNicknameError(value);
+    const invalid = waxNicknameError(name);
     if (invalid) {
       setError(invalid);
       input.current?.focus();
       return;
     }
-    onEnter(value);
+    onEnter(name);
   }
 
   return (
