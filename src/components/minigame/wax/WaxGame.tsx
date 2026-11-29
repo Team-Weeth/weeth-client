@@ -24,7 +24,7 @@ import { lockPointer } from '@/lib/minigame/pointerLock';
 import { WaxAudio } from '@/lib/minigame/waxAudio';
 import { WAX_EMOTES } from '@/constants/wax';
 import { cn } from '@/lib/cn';
-import type { PointerEvent, RefObject } from 'react';
+import type { CSSProperties, PointerEvent, RefObject } from 'react';
 import type { WaxControls, WaxNearSeat, WaxView } from '@/components/minigame/wax/WaxScene';
 import type { WaxHeldBallInput } from '@/components/minigame/wax/WaxHeldBall';
 import type { WaxState } from '@/types/wax';
@@ -133,6 +133,17 @@ interface WaxGameProps {
   /** 나가기를 눌렀을 때 할 일. 없으면 이전 페이지로 돌아간다. */
   onLeave?: () => void;
 }
+
+/** PC 소리 게이지: 왁뿌볼 오른쪽 40px, 아래끝을 공 아래끝에 맞춘다. 변수는 WaxHeldBall이 매 프레임 갱신한다. */
+const NOISE_BESIDE_BALL: CSSProperties = {
+  left: 'calc(var(--wax-ball-right, 60%) + 40px)',
+  bottom: 'calc(100% - var(--wax-ball-bottom, 85%))',
+};
+
+/** PC 소리 게이지 높이 = 공 높이. 변수가 아직 없으면 0px이라 최소 높이(120px)가 쓰인다. */
+const NOISE_BAR_BALL_HEIGHT: CSSProperties = {
+  height: 'max(120px, calc(var(--wax-ball-bottom, 0px) - var(--wax-ball-top, 0px)))',
+};
 
 export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
   const game = useWaxConnection();
@@ -556,29 +567,21 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
               style={{ top: 'calc(var(--wax-ball-top, 55%) - 38px)' }}
             />
           )}
-          {touch ? (
-            // 문구가 게이지(18px)보다 넓어 함께 가운데 정렬된다. 게이지가 오른쪽 28px 근처에 오도록 맞춘 값
-            <NoiseIndicator
-              noise={you.noise}
-              count={you.layer}
-              className="pointer-events-none absolute right-[24.5px] bottom-[118px]"
-            />
-          ) : (
-            // 왁뿌볼 오른쪽 40px에 공 높이만큼 세운다. 공의 화면 위치는 장면이 CSS 변수로 알려준다.
-            <NoiseIndicator
-              noise={you.noise}
-              count={you.layer}
-              pc
-              className="pointer-events-none absolute -translate-x-1/2"
-              style={{
-                left: 'calc(var(--wax-ball-right, 60%) + 40px)',
-                bottom: 'calc(100% - var(--wax-ball-bottom, 85%))',
-              }}
-              barStyle={{
-                height: 'max(120px, calc(var(--wax-ball-bottom, 85%) - var(--wax-ball-top, 55%)))',
-              }}
-            />
-          )}
+          {/*
+            모바일: 문구가 게이지(18px)보다 넓어 함께 가운데 정렬된다. 게이지가 오른쪽 28px 근처에 오도록 맞춘 값.
+            PC: 왁뿌볼 오른쪽 40px에 공 높이만큼 세운다. 공의 화면 위치는 장면이 CSS 변수로 알려준다.
+          */}
+          <NoiseIndicator
+            noise={you.noise}
+            count={you.layer}
+            pc={!touch}
+            className={cn(
+              'pointer-events-none absolute',
+              touch ? 'right-[24.5px] bottom-[118px]' : '-translate-x-1/2',
+            )}
+            style={touch ? undefined : NOISE_BESIDE_BALL}
+            barStyle={touch ? undefined : NOISE_BAR_BALL_HEIGHT}
+          />
           <DepthButton
             tone="neutral"
             label={you.status === 'seated' ? '일어나기' : '들켰다…!'}
