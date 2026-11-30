@@ -1,4 +1,4 @@
-import type { WaxEmoteKind } from '@/types/wax';
+import type { WaxEmoteKind, WaxProfessorMode } from '@/types/wax';
 
 /**
  * 3D 공간 재질 색상. UI 토큰이 아니라 교실 소품의 물리적 색이므로 장면 전용 상수로 둔다.
@@ -89,7 +89,154 @@ export const WAX_CHARACTERS = [
 ] as const;
 export const waxCharacterUrl = (character: string) => `/models/wax/mini/character-${character}.glb`;
 export const WAX_STUDENT_HEIGHT = 1.3;
+
+export type WaxHairStyle = 'messy' | 'bob' | 'wavy' | 'long' | 'bun';
+
+/**
+ * 학생 캐릭터 시트(WTH-76) 5종. 뼈대·애니메이션은 Kenney 모델 것을 그대로 쓰고, 겉모습은 이 값으로
+ * 클레이 덩어리를 만든다(`lib/minigame/waxStudentModel.ts`). 순서가 곧 시트 번호다.
+ */
+export interface WaxStudentLook {
+  hairStyle: WaxHairStyle;
+  hair: string;
+  /** 상의 */
+  top: string;
+  /** 상의 소매 길이. short면 팔뚝 아래로 살이 보인다. */
+  sleeve: 'long' | 'short';
+  /** hoodie는 후드·끈·주머니, collar는 accent 색 삼각 카라, jacket은 가방색 삼각 카라·소매/밑단 줄무늬를 붙인다. */
+  topKind: 'hoodie' | 'collar' | 'jacket';
+  /** 카라·재킷 줄무늬 색 */
+  accent?: string;
+  bottom: string;
+  bottomKind: 'pants' | 'skirt';
+  shoe: string;
+  bag: { kind: 'backpack' | 'crossbody'; color: string } | null;
+  brows: boolean;
+}
+
+export const WAX_STUDENT_LOOKS: WaxStudentLook[] = [
+  {
+    hairStyle: 'messy',
+    hair: '#2e2321',
+    top: '#2f5640',
+    sleeve: 'long',
+    topKind: 'hoodie',
+    bottom: '#eadcc6',
+    bottomKind: 'pants',
+    shoe: '#2f5640',
+    bag: { kind: 'backpack', color: '#efe2cd' },
+    brows: true,
+  },
+  {
+    hairStyle: 'bob',
+    hair: '#8d5d48',
+    top: '#9c88b8',
+    sleeve: 'long',
+    topKind: 'collar',
+    accent: '#faf6ef',
+    bottom: '#eee2cf',
+    bottomKind: 'pants',
+    shoe: '#77649a',
+    bag: null,
+    brows: false,
+  },
+  {
+    hairStyle: 'wavy',
+    hair: '#2e2224',
+    top: '#f2e6d3',
+    sleeve: 'long',
+    topKind: 'jacket',
+    accent: '#3d3147',
+    bottom: '#3d3147',
+    bottomKind: 'pants',
+    shoe: '#3d3147',
+    bag: { kind: 'crossbody', color: '#3d3147' },
+    brows: true,
+  },
+  {
+    hairStyle: 'long',
+    hair: '#6e3f35',
+    top: '#f3e8d4',
+    sleeve: 'long',
+    topKind: 'collar',
+    accent: '#2f5640',
+    bottom: '#2f5640',
+    bottomKind: 'skirt',
+    shoe: '#2f5640',
+    bag: { kind: 'backpack', color: '#efe2cd' },
+    brows: false,
+  },
+  {
+    hairStyle: 'bun',
+    hair: '#74463b',
+    top: '#5e3f8f',
+    sleeve: 'short',
+    topKind: 'hoodie',
+    bottom: '#2a2626',
+    bottomKind: 'skirt',
+    shoe: '#5e3f8f',
+    bag: { kind: 'backpack', color: '#efe2cd' },
+    brows: true,
+  },
+];
+
+/** 클레이 캐릭터 얼굴·손 색. 시트의 살구빛 피부다. */
+export const WAX_STUDENT_SKIN = '#f8cbad';
+export const WAX_STUDENT_FACE = {
+  eye: '#1c1a1a',
+  mouth: '#d9342b',
+  sock: '#fbfaf6',
+  sole: '#fbfaf6',
+};
+
+/**
+ * 플레이어 id로 시트를 고른다. 모든 클라이언트가 같은 id를 받으므로 서로 같은 모습으로 보인다.
+ * 서버가 고르는 Kenney 캐릭터(5종)는 시트와 짝이 정해져 있지 않아, 시트 구성이 바뀌어도 그대로 쓰도록 id 해시로 고른다.
+ */
+export function waxStudentLookIndex(playerId: string) {
+  let hash = 2166136261;
+  for (let i = 0; i < playerId.length; i += 1) {
+    hash ^= playerId.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0) % WAX_STUDENT_LOOKS.length;
+}
 export const WAX_PROFESSOR_HEIGHT = 1.5;
+
+/**
+ * 교수님 캐릭터 시트(WTH-77) 3종. 학생처럼 Kenney 뼈대·애니메이션을 그대로 쓰고 겉모습만 바꾼다
+ * (`lib/minigame/waxProfessorModel.ts`). 순서가 곧 시트 번호다.
+ * - beard: 대머리·큰 수염, 산호색 티셔츠·청바지
+ * - glasses: M자 앞머리·흰 안경, 흰 셔츠·멜빵 바지·검은 장갑
+ * - suit: 생강색 바가지 머리, 검은 정장·주황 넥타이
+ */
+export const WAX_PROFESSOR_LOOKS = ['beard', 'glasses', 'suit'] as const;
+export type WaxProfessorLook = (typeof WAX_PROFESSOR_LOOKS)[number];
+
+/**
+ * 강의실(room.id)마다 맡은 교수님 시트. 서버의 professorCharacter는 Kenney 모델 이름이라 시트와 짝이 없어,
+ * 강의실 분위기(WAX_ROOM_THEMES)에 맞춰 정한다: 과학실 = 안경, 미술실 = 수염, 음악실 = 정장.
+ */
+const WAX_ROOM_PROFESSOR: Record<number, number> = { 1: 1, 2: 0, 3: 2 };
+
+export function waxProfessorLookIndex(roomId: number) {
+  return WAX_ROOM_PROFESSOR[roomId] ?? Math.abs(roomId) % WAX_PROFESSOR_LOOKS.length;
+}
+
+/** 교수님 시트의 표정 세 가지(기본·주의·걸림). */
+export type WaxProfessorFace = 'default' | 'warning' | 'caught';
+
+/**
+ * 교수님 상태에 맞는 표정. 화면 알림(WaxHud) 색과 같은 기준이다.
+ * - 기본: 판서·돌아봄(노란 알림)·교단으로 돌아감
+ * - 주의: 보고 있음(빨간 알림)
+ * - 걸림: 걸린 학생에게 다가가 때릴 때
+ */
+export function waxProfessorFace(mode: WaxProfessorMode): WaxProfessorFace {
+  if (mode === 'watching') return 'warning';
+  if (mode === 'chasing' || mode === 'whacking') return 'caught';
+  return 'default';
+}
 
 export type WaxRoomProp = 'lab' | 'art' | 'music';
 
