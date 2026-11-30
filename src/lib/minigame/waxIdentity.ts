@@ -55,5 +55,49 @@ export function saveWaxNickname(name: string) {
 
 /** 직접 입력한 닉네임이 규칙에 맞지 않으면 안내 문구를, 맞으면 null을 돌려준다. */
 export function waxNicknameError(name: string) {
-  return WAX_NICKNAME_PATTERN.test(name) ? null : '2~8자의 한글·영문·숫자로 정해주세요.';
+  if (WAX_NICKNAME_PATTERN.test(name)) return null;
+  // 시안의 오류 문구. 글자 수·자모만 입력처럼 다른 이유는 규칙 전체를 안내한다.
+  if (/[^\p{L}\p{N}]/u.test(name)) return '띄어쓰기와 특수문자는 쓸 수 없어요.';
+  return '2~8자의 한글·영문·숫자로 정해주세요.';
+}
+
+/**
+ * '랜덤 닉네임 받기'로 고르는 이름. 서버 추천 닉네임과 같은 형식(꾸밈말 + 학생)이다.
+ * 띄어쓰기가 있어 직접 입력 규칙 검사는 하지 않는다. 받아줄지는 서버가 정하고, 거절하면 모달에 문구가 뜬다.
+ */
+export const WAX_RANDOM_NICKNAMES = [
+  '졸고 있는 새내기',
+  '당당한 지각생',
+  '수상한 복학생',
+  '용감한 청강생',
+  '배고픈 대학원생',
+  '억울한 재수강생',
+  '딴짓하는 장학생',
+  '조용한 수강생',
+  '뻔뻔한 지각생',
+  '은밀한 지각생',
+  '대담한 새내기',
+  '들킬 뻔한 복학생',
+  '긴장한 장학생',
+  '수상한 뒷자리생',
+  '눈치 빠른 신입생',
+  '몰래 노는 과대표',
+  '겁 없는 재수강생',
+  '학점 잃은 새내기',
+  '출석만 하는 복학생',
+  '과제 밀린 복학생',
+  '종강 찾는 대학생',
+  '학식 먹는 지각생',
+  '출튀하는 복학생',
+  '밤샌 대학원생',
+  '학점 줍는 재수강생',
+  '은밀한 복학생',
+  '수상한 새내기',
+  '대담한 지각생',
+];
+
+/** 지금 이름과 다른 랜덤 닉네임 하나 */
+export function randomWaxNickname(current: string, random: () => number = Math.random) {
+  const choices = WAX_RANDOM_NICKNAMES.filter((name) => name !== current);
+  return choices[Math.floor(random() * choices.length)];
 }

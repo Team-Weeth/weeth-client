@@ -24,7 +24,7 @@ import { lockPointer } from '@/lib/minigame/pointerLock';
 import { WaxAudio } from '@/lib/minigame/waxAudio';
 import { WAX_EMOTES } from '@/constants/wax';
 import { cn } from '@/lib/cn';
-import type { PointerEvent, RefObject } from 'react';
+import type { CSSProperties, PointerEvent, RefObject } from 'react';
 import type { WaxControls, WaxNearSeat, WaxView } from '@/components/minigame/wax/WaxScene';
 import type { WaxHeldBallInput } from '@/components/minigame/wax/WaxHeldBall';
 import type { WaxState } from '@/types/wax';
@@ -133,6 +133,17 @@ interface WaxGameProps {
   /** 나가기를 눌렀을 때 할 일. 없으면 이전 페이지로 돌아간다. */
   onLeave?: () => void;
 }
+
+/** PC 소리 게이지: 왁뿌볼 오른쪽 40px, 아래끝을 공 아래끝에 맞춘다. 변수는 WaxHeldBall이 매 프레임 갱신한다. */
+const NOISE_BESIDE_BALL: CSSProperties = {
+  left: 'calc(var(--wax-ball-right, 60%) + 40px)',
+  bottom: 'calc(100% - var(--wax-ball-bottom, 85%))',
+};
+
+/** PC 소리 게이지 높이 = 공 높이. 변수가 아직 없으면 0px이라 최소 높이(120px)가 쓰인다. */
+const NOISE_BAR_BALL_HEIGHT: CSSProperties = {
+  height: 'max(120px, calc(var(--wax-ball-bottom, 0px) - var(--wax-ball-top, 0px)))',
+};
 
 export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
   const game = useWaxConnection();
@@ -526,18 +537,26 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
         </div>
       )}
 
-      {/* 앉기: 조이스틱 오른쪽, 조이스틱 바닥보다 21px 위. 좁은 화면에서는 조이스틱(왼쪽 24px + 105px)과 12px 띄운다. */}
+      {/*
+        앉기. 모바일: 조이스틱 오른쪽, 조이스틱 바닥보다 21px 위. 좁은 화면에서는 조이스틱(왼쪽 24px + 105px)과 12px 띄운다.
+        PC: 키 안내 문구 위 가운데.
+      */}
       {started && near && you?.status === 'walking' && layout && (
         <DepthButton
           tone="primary"
           label="앉아서 왁뿌볼 깨기"
           shortcut={touch ? undefined : 'E'}
-          className="absolute right-[14px] bottom-[45px] w-[240px] max-w-[calc(100%-155px)]"
+          className={cn(
+            'absolute bottom-[45px] w-[240px]',
+            touch
+              ? 'right-[14px] max-w-[calc(100%-155px)]'
+              : 'left-1/2 max-w-[calc(100%-20px)] -translate-x-1/2',
+          )}
           onClick={() => (controls.current.sitRequest = true)}
         />
       )}
 
-      {/* 착석: 교수님 상태는 왁뿌볼 바로 위, 소리 게이지는 오른쪽, 일어나기는 아래. 표현 패널은 숨긴다. */}
+      {/* 착석: 교수님 상태는 왁뿌볼 바로 위, 소리 게이지는 오른쪽(PC는 왁뿌볼 옆), 일어나기는 아래. 표현 패널은 숨긴다. */}
       {started && seatedVariant !== null && you && (
         <>
           {professor && (
@@ -548,10 +567,20 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
               style={{ top: 'calc(var(--wax-ball-top, 55%) - 38px)' }}
             />
           )}
-          {/* "소리" 글자(21px)가 게이지(14px)보다 넓어 함께 가운데 정렬된다. 게이지가 오른쪽 28px에 오도록 맞춘 값 */}
+          {/*
+            모바일: 문구가 게이지(18px)보다 넓어 함께 가운데 정렬된다. 게이지가 오른쪽 28px 근처에 오도록 맞춘 값.
+            PC: 왁뿌볼 오른쪽 40px에 공 높이만큼 세운다. 공의 화면 위치는 장면이 CSS 변수로 알려준다.
+          */}
           <NoiseIndicator
             noise={you.noise}
-            className="pointer-events-none absolute right-[24.5px] bottom-[118px]"
+            count={you.layer}
+            pc={!touch}
+            className={cn(
+              'pointer-events-none absolute',
+              touch ? 'right-[24.5px] bottom-[118px]' : '-translate-x-1/2',
+            )}
+            style={touch ? undefined : NOISE_BESIDE_BALL}
+            barStyle={touch ? undefined : NOISE_BAR_BALL_HEIGHT}
           />
           <DepthButton
             tone="neutral"

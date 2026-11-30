@@ -5,6 +5,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { Box3, Layers, MathUtils, Vector3 } from 'three';
 import { WaxNameTagContext } from '@/components/minigame/wax/WaxNameTags';
 import { WAX_BLOCK_LAYER } from '@/components/minigame/wax/WaxSchool';
+import { fitWaxCamera } from '@/lib/minigame/waxCamera';
 import { buildObstacles, nearestSeat, slide, WAX_WALL_HEIGHT } from '@/lib/minigame/waxCollision';
 import type { RefObject } from 'react';
 import type { Mesh, MeshStandardMaterial, Object3D, PerspectiveCamera, Scene } from 'three';
@@ -136,6 +137,13 @@ function segmentHitsRect(x0: number, z0: number, x1: number, z1: number, rect: W
   }
   // 캐릭터 바로 옆 벽까지 지우지 않도록 끝 0.6 구간은 제외한다.
   return t0 < 1 - 0.6 / Math.max(0.6, Math.hypot(dx, dz));
+}
+
+/** 점에서 사각형까지의 바닥 평면 거리(안에 있으면 0). */
+function distanceToRect(x: number, z: number, rect: WaxRect) {
+  const dx = Math.max(rect.minX - x, 0, x - rect.maxX);
+  const dz = Math.max(rect.minZ - z, 0, z - rect.maxZ);
+  return Math.hypot(dx, dz);
 }
 
 /** 벽 재질을 반투명으로 바꾸거나 원래 투명도(창유리, 투명 배경 표지판 등)로 되돌린다. */
@@ -463,30 +471,28 @@ export function WaxLocalController({
       cam.fov = MathUtils.damp(cam.fov, 70, 6, delta);
     } else {
       const target = new Vector3(me.x, 1.05, me.z);
-      const pitch = MathUtils.clamp(rig.pitch + 0.35, 0.08, 1.35);
-      const direction = new Vector3(
-        Math.sin(rig.yaw) * Math.cos(pitch),
-        Math.sin(pitch),
-        Math.cos(rig.yaw) * Math.cos(pitch),
+      // 카메라는 건물 안에 머문다. 뒤가 막히면 거리를 줄이는 대신 벽을 따라 위로 올라간다(WTH-79).
+      const fitted = fitWaxCamera(
+        target,
+        rig.yaw,
+        MathUtils.clamp(rig.pitch + 0.35, 0.08, 1.35),
+        rig.distance,
+        interior.current,
       );
-      // 카메라는 건물 안(벽·천장 안쪽)에 머물도록 거리를 줄인다.
-      const limits = [rig.distance];
-      const room = interior.current;
-      if (direction.x > 1e-4) limits.push((room.maxX - target.x) / direction.x);
-      if (direction.x < -1e-4) limits.push((room.minX - target.x) / direction.x);
-      if (direction.z > 1e-4) limits.push((room.maxZ - target.z) / direction.z);
-      if (direction.z < -1e-4) limits.push((room.minZ - target.z) / direction.z);
-      if (direction.y > 1e-4) limits.push((room.maxY - target.y) / direction.y);
-      const distance = Math.max(1.2, Math.min(...limits));
-      const desired = target.clone().addScaledVector(direction, distance);
+      const desired = new Vector3(fitted.x, fitted.y, fitted.z);
       cam.position.lerp(desired, 1 - Math.exp(-delta * 14));
       // 카메라와 캐릭터 사이의 벽은 지우지 않고 반투명하게 만든다.
       // 바닥 평면에서 카메라→캐릭터 선분(벽은 좌우 0.9m 여유 포함)이 바닥면을 지나면 가린다고 본다.
       // 홀로 선 가구는 여유 없이 판정한다. 옆을 지나기만 해도 흐려지면 물체가 깜빡이는 것처럼 보인다.
+      // 카메라가 벽에 붙어 위에서 내려다볼 때는 등 뒤 벽이 화면 아래쪽을 덮으므로 카메라 바로 옆 벽도 흐린다.
       if (!walls.current.length) walls.current = collectWalls(scene);
       const hits = new Set<FadeTarget>();
-      const side = new Vector3(-direction.z, 0, direction.x).normalize().multiplyScalar(0.9);
+      const side = new Vector3(-Math.cos(rig.yaw), 0, Math.sin(rig.yaw)).multiplyScalar(0.9);
       for (const wall of walls.current) {
+        if (wall.margin && distanceToRect(cam.position.x, cam.position.z, wall.footprint) < 1) {
+          hits.add(wall);
+          continue;
+        }
         for (const offset of wall.margin ? [0, 1, -1] : [0])
           if (
             segmentHitsRect(
