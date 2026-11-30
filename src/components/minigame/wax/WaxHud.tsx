@@ -378,16 +378,44 @@ export function ProfessorAlert({
   );
 }
 
-/** 오른쪽 세로 소리 게이지. 아래에서 위로 채우고, 판정 기준(40·70)에 맞춰 색을 바꾼다. */
-export function NoiseIndicator({ noise, className }: { noise: number; className?: string }) {
+/**
+ * 세로 소리 게이지. 아래에서 위로 채우고, 판정 기준(40·70)에 맞춰 색을 바꾼다.
+ * 위 문구는 지금 왁뿌볼에서 벗겨 낸 겹 수다. PC는 공 옆에 두고 문구를 키운다(16px).
+ */
+export function NoiseIndicator({
+  noise,
+  count,
+  pc = false,
+  className,
+  style,
+  barStyle,
+}: {
+  noise: number;
+  /** 벗겨 낸 왁스 겹 수 */
+  count: number;
+  pc?: boolean;
+  className?: string;
+  style?: CSSProperties;
+  /** 게이지 높이를 바꿀 때 쓴다. 없으면 화면 높이에 맞춘 기본 높이 */
+  barStyle?: CSSProperties;
+}) {
   const value = Math.min(100, Math.max(0, noise));
   return (
     <div
       className={cn('flex flex-col items-center gap-[6px]', className)}
-      aria-label={`소리 ${Math.round(value)}`}
+      style={style}
+      aria-label={`소리 ${Math.round(value)}, ${count}개 깸`}
     >
-      <span className="typo-caption1 text-text-normal">소리</span>
-      <div className="border-line bg-container-neutral relative h-[min(286px,calc(100dvh-220px))] w-[14px] overflow-hidden rounded-full border">
+      <span
+        className={cn('text-text-normal whitespace-nowrap', pc ? 'typo-sub3' : 'typo-caption1')}
+      >
+        {count}개
+      </span>
+      {/* 테두리 색은 시안에서 토큰에 연결되지 않은 고정 색이다. */}
+      <div
+        className="bg-container-neutral relative h-[min(286px,calc(100dvh-220px))] w-[18px] overflow-hidden rounded-full border-2 border-[#d9d5d2]"
+        style={barStyle}
+      >
         <div
           className={cn(
             'absolute bottom-0 left-0 w-full rounded-full transition-[height] duration-100',
