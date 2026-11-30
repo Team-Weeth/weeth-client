@@ -86,6 +86,8 @@ export function WaxRankingHud({ brokenNow, className }: { brokenNow: number; cla
 
   /** 마지막으로 반영한 깬 개수. 모달이 열려 있는 동안 늘어났을 때만 다시 받기 위해 둔다. */
   const seenBroken = useRef(brokenNow);
+  /** 열기 버튼은 Dialog 밖(DialogTrigger 아님)이라 Radix가 닫을 때 돌아갈 곳을 모른다. 직접 돌려보낸다. */
+  const trigger = useRef<HTMLButtonElement>(null);
 
   function fetchRanking(isCancelled: () => boolean) {
     return (
@@ -140,6 +142,7 @@ export function WaxRankingHud({ brokenNow, className }: { brokenNow: number; cla
       >
         <Img src={MedalIcon} size={24} />
         <button
+          ref={trigger}
           type="button"
           aria-label="오늘 랭킹 열기"
           aria-haspopup="dialog"
@@ -158,6 +161,10 @@ export function WaxRankingHud({ brokenNow, className }: { brokenNow: number; cla
         <DialogContent
           showCloseButton={false}
           overlayClassName="bg-black/70"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            trigger.current?.focus();
+          }}
           className="block max-h-[calc(100dvh-32px)] w-[min(340px,calc(100%-32px))] max-w-none overflow-y-auto rounded-[24px] border-0 px-500 pt-450 pb-500"
         >
           <div className="mb-300 flex h-[40px] items-center justify-between">

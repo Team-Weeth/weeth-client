@@ -158,6 +158,17 @@ describe('WaxRankingHud (integration)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
+  it('닫으면 포커스가 랭킹 열기 버튼으로 돌아온다', async () => {
+    useRankingResponse(ranking([]));
+
+    const { user, dialog } = await openModal();
+    await user.click(within(dialog).getByRole('button', { name: '닫기' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '오늘 랭킹 열기' })).toHaveFocus(),
+    );
+  });
+
   it('ESC로도 모달이 닫힌다', async () => {
     useRankingResponse(ranking([]));
 
