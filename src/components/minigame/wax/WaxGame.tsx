@@ -474,16 +474,23 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
       {/* 상단 바: 가장자리에서 10px. 공유는 브라우저 기능으로 충분해 뺐고 도움말은 아래로 옮겼다. */}
       {started && (
         <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-200 px-[10px] pt-400">
-          <ClassroomBadge
-            label={room ? `${room.name} ${room.subject}` : '복도'}
-            shortLabel={room ? room.name : '복도'}
-            href={WEETH_URL}
-          />
           {/*
-            오른쪽 열: 방 버튼 아래 16px에 같은 폭으로 오늘 랭킹을 붙인다. 고정 좌표로 두면 브라우저(Safari 상단 여백·글자 크기)에 따라
-            버튼이 더 아래 그려져 랭킹이 버튼을 덮는다. 버튼 묶음 기준으로 놓아 버튼 높이가 어떻든 항상 그 아래에 온다.
-            랭킹은 absolute라 헤더 폭 계산에 끼지 않는다(끼면 왼쪽 교실 배지가 잘린다).
+            왼쪽 열: 교실 배지 아래 10px에 랭킹 배지를 왼쪽 정렬로 붙인다.
+            위 가운데 안내는 가장 긴 문구가 약 440px라 폭 1024px 미만에서 랭킹 배지와 겹친다. 안내가 떠 있는 동안만 숨긴다.
           */}
+          <div className="flex min-w-0 flex-col items-start gap-[10px]">
+            <ClassroomBadge
+              label={room ? `${room.name} ${room.subject}` : '복도'}
+              shortLabel={room ? room.name : '복도'}
+              href={WEETH_URL}
+            />
+            {sceneReady && layout && you && (
+              <WaxRankingHud
+                brokenNow={you.bigCracks}
+                className={cn(topNotice && 'max-[1023px]:hidden')}
+              />
+            )}
+          </div>
           <div className="relative min-w-0">
             <RoomControls
               players={state?.players.length ?? 0}
@@ -500,22 +507,6 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
                 setExitOpen(true);
               }}
             />
-            {/*
-            걷는 중·앉은 중 모두 보여 깨는 동안 이번 판 수가 오른다.
-            랭킹은 가장 클 때(상위 3명 + 내 순위 + 이번 판) 위 74px~310px이다. 세로 가운데의 감정 표현 패널(높이 244px)이
-            그 아래 12px보다 위로 오는 높이 888px 미만에서는 패널 열(오른쪽 10px, 폭 56px) 왼쪽으로 비킨다.
-            위 가운데 안내는 가장 긴 문구(내보내기 경고)가 약 440px라 폭 1024px 미만에서 랭킹과 겹친다. 안내가 떠 있는 동안만 숨긴다.
-          */}
-            {sceneReady && layout && you && (
-              <WaxRankingHud
-                brokenNow={you.bigCracks}
-                className={cn(
-                  // 폭은 바로 위 방 버튼 묶음과 같게(좌우 0) 둔다. 비킬 때도 같은 폭으로 옮긴다.
-                  'absolute inset-x-0 top-full mt-[16px] [@media(max-height:887px)]:right-[66px] [@media(max-height:887px)]:left-[-66px]',
-                  topNotice && 'max-[1023px]:hidden',
-                )}
-              />
-            )}
           </div>
         </header>
       )}
@@ -638,15 +629,16 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
       {/* 내가 맞았을 때 */}
       {caught && (
         <div className="bg-state-error/10 pointer-events-none absolute inset-0 grid place-items-center">
-          <div className="text-center">
+          <div className="flex flex-col items-center">
             <p className="text-state-error animate-bounce text-[120px] leading-none font-black drop-shadow-lg">
               딱!
             </p>
-            <p
-              className={cn(glass, 'typo-sub3 text-text-strong mt-400 inline-block px-500 py-300')}
-            >
-              교수님한테 걸려서 복도로 쫓겨났어요
-            </p>
+            {/* 장면 위에서도 분홍 톤이 유지되도록 불투명 배경 위에 에러색 틴트를 겹친다. */}
+            <div className="bg-container-neutral mt-400 max-w-[calc(100vw-32px)] rounded-lg">
+              <p className="typo-sub2 border-state-error bg-state-error/15 text-state-error rounded-lg border-[3px] px-500 py-300 text-center font-bold">
+                교수님한테 걸려서 복도로 쫓겨났어요
+              </p>
+            </div>
           </div>
         </div>
       )}

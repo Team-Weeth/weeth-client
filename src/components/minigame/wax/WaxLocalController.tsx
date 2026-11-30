@@ -51,6 +51,11 @@ export function seatOf(layout: WaxLayout, room: number, seat: number | null) {
   return layout.rooms.find((candidate) => candidate.id === room)?.seats[seat] ?? null;
 }
 
+/** 랭킹·나가기·도움말 같은 모달이 열려 있는지(WaxGame 단축키와 같은 기준). 열려 있으면 키보드로 움직이지 않는다. */
+function isModalOpen() {
+  return document.querySelector('dialog[open], [role=alertdialog], [role=dialog]') !== null;
+}
+
 /** 함께 흐려지는 메시 묶음. 벽 조각 하나이거나 fadeUnit 그룹(사물함 한 줄, 게시판 등) 전체다. */
 interface FadeTarget {
   meshes: Mesh[];
@@ -259,6 +264,7 @@ export function WaxLocalController({
       if (event.metaKey || event.ctrlKey) return;
       if (event.target instanceof HTMLElement && event.target.closest('input,textarea,select'))
         return;
+      if (isModalOpen()) return;
       if (movement.includes(event.code)) {
         event.preventDefault();
         keys.current.add(event.code);
@@ -318,6 +324,9 @@ export function WaxLocalController({
       rig.tracking = false;
       let forward = 0;
       let side = 0;
+      // 키를 누른 채 마우스로 모달을 열면 keydown 차단만으로는 이미 눌린 키가 남는다(blur도 오지 않는다).
+      // 모달이 열린 동안은 눌린 키를 비우고 키보드 이동을 빼고 계산한다. 서버 동기화와 카메라는 그대로 돈다.
+      if (isModalOpen()) keys.current.clear();
       const k = keys.current;
       forward +=
         Number(k.has('KeyW') || k.has('ArrowUp')) - Number(k.has('KeyS') || k.has('ArrowDown'));

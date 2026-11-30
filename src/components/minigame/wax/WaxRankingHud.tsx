@@ -1,101 +1,219 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { waxRankingApi } from '@/lib/apis/waxRanking';
 import { waxDeviceToken } from '@/lib/minigame/waxIdentity';
 import { cn } from '@/lib/cn';
+import ArrowDownIcon from '@/assets/icons/arrow_down.svg';
+import DeleteIcon from '@/assets/icons/delete.svg';
+import MedalIcon from '@/assets/icons/minigame/wax/icon_medal.svg';
+import RankCrown1Icon from '@/assets/icons/minigame/wax/rank_crown_1.svg';
+import RankCrown2Icon from '@/assets/icons/minigame/wax/rank_crown_2.svg';
+import RankCrown3Icon from '@/assets/icons/minigame/wax/rank_crown_3.svg';
+import type { StaticImageData } from 'next/image';
 import type { WaxRanking, WaxRankingEntry } from '@/types/wax';
 
-/** 다른 사람의 기록은 이 간격으로 새로 받는다. */
+/** 모달이 열려 있는 동안 다른 사람의 기록은 이 간격으로 새로 받는다. */
 const REFRESH_MS = 30_000;
 /** 내가 깬 직후에는 서버가 기록을 쓸 틈을 두고 다시 받는다. */
 const AFTER_BREAK_MS = 800;
-/** 인원과 상관없이 줄 수를 고정해 높이가 늘지 않게 한다(상위 3명 + 내 순위 1줄). */
 const TOP = 3;
 
-function Row({ entry, mine }: { entry: WaxRankingEntry; mine: boolean }) {
+/** 1등은 크게(34px), 2·3등은 작게(26px) 그린다. */
+const CROWNS: Record<number, { src: StaticImageData; size: number }> = {
+  1: { src: RankCrown1Icon, size: 34 },
+  2: { src: RankCrown2Icon, size: 26 },
+  3: { src: RankCrown3Icon, size: 26 },
+};
+
+function Img({ src, size, className }: { src: StaticImageData; size: number; className?: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src.src}
+      alt=""
+      width={size}
+      height={size}
+      draggable={false}
+      className={cn('block shrink-0', className)}
+    />
+  );
+}
+
+function Row({ entry }: { entry: WaxRankingEntry }) {
+  const first = entry.rank === 1;
+  const crown = CROWNS[entry.rank];
   return (
     <li
       className={cn(
-        'typo-button2 text-text-normal flex items-center gap-[8px] rounded-[6px] px-[8px] py-[5px] tabular-nums',
-        mine && 'bg-button-primary-subtle text-brand-primary',
+        'flex min-h-[64px] items-center gap-[10px] rounded-[14px] py-300 pr-[14px] pl-300',
+        first ? 'bg-state-caution/12 ring-state-caution ring-1 ring-inset' : 'bg-background',
       )}
     >
+      <span className="grid size-[35px] shrink-0 place-items-center">
+        {crown ? (
+          <Img src={crown.src} size={crown.size} />
+        ) : (
+          <span className="typo-button2 text-text-alternative">{entry.rank}</span>
+        )}
+      </span>
+      <span className="text-text-normal min-w-0 text-[14px] leading-[18px] font-semibold [overflow-wrap:anywhere]">
+        {entry.name}
+      </span>
       <span
         className={cn(
-          'w-[24px] shrink-0 text-right',
-          entry.rank <= 3 ? 'text-brand-primary' : 'text-text-alternative',
+          'ml-auto shrink-0 font-semibold whitespace-nowrap tabular-nums',
+          first
+            ? 'text-state-caution text-[18px] leading-[22px]'
+            : 'text-text-alternative text-[16px] leading-[20px]',
         )}
       >
-        {entry.rank}
+        {entry.brokenWaxes}개
       </span>
-      <span className="min-w-0 flex-1 truncate">{entry.name}</span>
-      <span className={cn('shrink-0', !mine && 'text-text-alternative')}>{entry.brokenWaxes}</span>
     </li>
   );
 }
 
 /**
- * 게임 중 오른쪽 위에 고정한 오늘 랭킹(slither.io·agar.io식 리더보드). 누르는 단계 없이 바로 보이고 입력을 받지 않는다.
- * 바로 위 방 버튼 묶음·교실 배지와 같은 흰 바탕(container-neutral)·10px 모서리로 맞춘다.
+ * 게임 중 왼쪽 위 교실 배지 아래 랭킹 배지. 아래 화살표를 누르면 오늘 랭킹 모달을 연다.
+ * 랭킹은 모달이 열려 있는 동안만 불러온다(열 때, 30초마다, 내가 깰 때마다).
  */
 export function WaxRankingHud({ brokenNow, className }: { brokenNow: number; className?: string }) {
+  const [open, setOpen] = useState(false);
   const [ranking, setRanking] = useState<WaxRanking | null>(null);
+  const [failed, setFailed] = useState(false);
 
-  // 처음 한 번, 이후 30초마다, 그리고 내가 왁뿌볼을 깰 때마다(서버가 깰 때마다 기록한다) 새로 받는다.
-  useEffect(() => {
-    let cancelled = false;
-    const load = () =>
+  /** 마지막으로 반영한 깬 개수. 모달이 열려 있는 동안 늘어났을 때만 다시 받기 위해 둔다. */
+  const seenBroken = useRef(brokenNow);
+  /** 열기 버튼은 Dialog 밖(DialogTrigger 아님)이라 Radix가 닫을 때 돌아갈 곳을 모른다. 직접 돌려보낸다. */
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  function fetchRanking(isCancelled: () => boolean) {
+    return (
       waxRankingApi
         .get('DAILY', waxDeviceToken())
-        .then((response) => !cancelled && setRanking(response.data.data))
-        // 불러오지 못해도 게임에는 영향이 없다. 이전 값을 그대로 둔다.
-        .catch(() => undefined);
-    const first = setTimeout(() => void load(), brokenNow > 0 ? AFTER_BREAK_MS : 0);
-    const timer = setInterval(() => void load(), REFRESH_MS);
+        .then((response) => {
+          if (isCancelled()) return;
+          setRanking(response.data.data);
+          setFailed(false);
+        })
+        // 이미 받은 값이 있으면 그대로 둔다.
+        .catch(() => !isCancelled() && setFailed(true))
+    );
+  }
+
+  // 열 때 바로 받고, 열려 있는 동안 30초마다 다시 받는다.
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    void fetchRanking(() => cancelled);
+    const timer = setInterval(() => void fetchRanking(() => cancelled), REFRESH_MS);
     return () => {
       cancelled = true;
-      clearTimeout(first);
       clearInterval(timer);
     };
-  }, [brokenNow]);
+  }, [open]);
+
+  // 열려 있는 동안 내가 깼을 때만 서버가 기록할 틈을 두고 다시 받는다.
+  useEffect(() => {
+    if (!open || brokenNow === seenBroken.current) {
+      seenBroken.current = brokenNow;
+      return;
+    }
+    seenBroken.current = brokenNow;
+    let cancelled = false;
+    const timer = setTimeout(() => void fetchRanking(() => cancelled), AFTER_BREAK_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [open, brokenNow]);
 
   const top = ranking?.rankings.slice(0, TOP) ?? [];
-  const me = ranking?.me ?? null;
-  const meInTop = me !== null && top.some((entry) => entry.rank === me.rank);
 
   return (
-    <section
-      aria-label="오늘 랭킹"
-      className={cn(
-        'bg-container-neutral pointer-events-none flex flex-col gap-[8px] rounded-[10px] px-[12px] py-[14px]',
-        className,
-      )}
-    >
-      <p className="typo-button2 text-text-strong px-[8px]">오늘 랭킹</p>
-      {ranking && top.length === 0 ? (
-        <p className="typo-caption1 text-text-alternative px-[8px] break-keep">
-          첫 기록의 주인공이 되어보세요!
-        </p>
-      ) : (
-        <ol className="flex flex-col">
-          {top.map((entry) => (
-            <Row key={entry.rank} entry={entry} mine={entry.rank === me?.rank} />
-          ))}
-        </ol>
-      )}
-      {me && !meInTop && (
-        <ul className="border-line border-t pt-[8px]">
-          <Row entry={me} mine />
-        </ul>
-      )}
-      <p className="border-line flex items-baseline justify-between border-t px-[8px] pt-[10px]">
-        <span className="typo-button2 text-text-normal">이번 판</span>
-        <span className="text-brand-primary text-[22px] leading-none font-bold tabular-nums">
-          {brokenNow}
-          <span className="typo-button2 ml-[2px]">개</span>
-        </span>
-      </p>
-    </section>
+    <>
+      <div
+        className={cn(
+          'bg-container-neutral pointer-events-auto flex h-[40px] w-[78px] items-center justify-between rounded-[10px] pl-200',
+          className,
+        )}
+      >
+        <Img src={MedalIcon} size={24} />
+        <button
+          ref={trigger}
+          type="button"
+          aria-label="오늘 랭킹 열기"
+          aria-haspopup="dialog"
+          className="grid h-[40px] w-[32px] cursor-pointer place-items-center rounded-sm"
+          onClick={() => {
+            // 1인칭 시점에서는 포인터가 잠겨 있으니 모달을 누를 수 있게 풀어 준다.
+            if (document.pointerLockElement) document.exitPointerLock();
+            setOpen(true);
+          }}
+        >
+          <Img src={ArrowDownIcon} size={24} />
+        </button>
+      </div>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent
+          showCloseButton={false}
+          overlayClassName="bg-black/70"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            trigger.current?.focus();
+          }}
+          className="block max-h-[calc(100dvh-32px)] w-[min(340px,calc(100%-32px))] max-w-none overflow-y-auto rounded-[24px] border-0 px-500 pt-450 pb-500"
+        >
+          <div className="mb-300 flex h-[40px] items-center justify-between">
+            <DialogTitle className="text-text-strong text-[22px] leading-[28px] font-semibold">
+              오늘 랭킹
+            </DialogTitle>
+            <button
+              type="button"
+              aria-label="닫기"
+              className="grid size-[40px] cursor-pointer place-items-center"
+              onClick={() => setOpen(false)}
+            >
+              <Img src={DeleteIcon} size={24} />
+            </button>
+          </div>
+
+          {!ranking ? (
+            <p
+              className={cn(
+                'typo-body2 py-600 text-center',
+                failed ? 'text-state-error' : 'text-text-alternative',
+              )}
+            >
+              {failed ? '랭킹을 불러오지 못했어요.' : '불러오는 중…'}
+            </p>
+          ) : top.length === 0 ? (
+            <p className="typo-body2 text-text-alternative py-600 text-center break-keep">
+              아직 기록이 없어요.
+              <br />첫 기록의 주인공이 되어보세요!
+            </p>
+          ) : (
+            <ol aria-label="오늘 랭킹 상위 3명" className="grid gap-200">
+              {top.map((entry) => (
+                <Row key={entry.rank} entry={entry} />
+              ))}
+            </ol>
+          )}
+
+          <hr className="bg-line my-[14px] h-px border-0" />
+
+          <p className="bg-container-primary flex h-[66px] items-center justify-between gap-300 rounded-[14px] px-400 text-[#ffffff]">
+            {/* 다크 모드에서도 민트 배경 위 글자는 흰색으로 고정한다(text-inverse는 다크에서 검정이 된다). */}
+            <span className="text-[16px] leading-[20px] font-semibold">내가 몰래 깬 왁뿌볼</span>
+            <span className="text-[28px] leading-[36px] font-bold whitespace-nowrap tabular-nums">
+              {brokenNow} <small className="text-[14px] leading-[22px] font-[470]">개</small>
+            </span>
+          </p>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
