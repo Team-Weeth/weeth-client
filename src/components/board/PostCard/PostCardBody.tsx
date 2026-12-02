@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import DOMPurify from 'isomorphic-dompurify';
 import { cn } from '@/lib/cn';
+import { stripUuidPrefix } from '@/lib/board';
 import { useLineClamp } from '@/hooks/useLineClamp';
 import type { FullscreenImageViewerImage } from '@/components/ui/FullscreenImageViewer';
 
@@ -67,6 +68,35 @@ function PostCardBody({
     ref.current.querySelectorAll<HTMLImageElement>('img[src]').forEach((img) => {
       img.setAttribute('tabindex', '0');
       img.setAttribute('role', 'button');
+    });
+  }, [sanitized, ref]);
+
+  // Tiptap FileAttachment 노드는 빈 <div data-file-attachment>로 직렬화된다.
+  // 에디터 밖(읽기 모드)에서는 NodeView가 동작하지 않으므로, DOM에서 직접 다운로드 링크로 채운다.
+  useEffect(() => {
+    if (!ref.current) return;
+    ref.current.querySelectorAll<HTMLDivElement>('div[data-file-attachment]').forEach((el) => {
+      if (el.children.length > 0) return;
+      const src = el.getAttribute('data-src');
+      const fileName = el.getAttribute('data-file-name') ?? '';
+      if (!src) return;
+
+      const link = document.createElement('a');
+      link.href = src;
+      link.download = stripUuidPrefix(fileName);
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.className =
+        'inline-flex items-center gap-400 rounded-sm border border-line bg-container-neutral px-200 py-200 transition-colors hover:bg-container-neutral-interaction cursor-pointer';
+
+      link.innerHTML =
+        `<span class="flex items-center gap-200">` +
+        `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-icon-alternative shrink-0"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>` +
+        `<span class="text-text-normal typo-button2 min-w-0 truncate">${stripUuidPrefix(fileName).replace(/</g, '&lt;')}</span>` +
+        `</span>` +
+        `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-icon-normal shrink-0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
+
+      el.appendChild(link);
     });
   }, [sanitized, ref]);
 

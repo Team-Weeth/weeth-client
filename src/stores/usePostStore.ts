@@ -2,7 +2,10 @@ import { create } from 'zustand';
 import { combine, devtools } from 'zustand/middleware';
 
 import type { PostDetail } from '@/types/board';
-import { isFileReferencedInContent } from '@/lib/board/getUnreferencedFiles';
+import {
+  isFileReferencedInContent,
+  isAttachmentNodeInContent,
+} from '@/lib/board/getUnreferencedFiles';
 
 export interface UploadFileItem {
   id: string;
@@ -138,7 +141,12 @@ export const usePostStore = create(
           title: state.title,
           content: state.content,
           files: state.files
-            .filter((f) => f.uploaded && isFileReferencedInContent(f, state.content))
+            .filter(
+              (f) =>
+                f.uploaded &&
+                (isFileReferencedInContent(f, state.content) ||
+                  isAttachmentNodeInContent(f, state.content)),
+            )
             .map((f) => ({
               fileName: f.fileName,
               storageKey: f.storageKey,
