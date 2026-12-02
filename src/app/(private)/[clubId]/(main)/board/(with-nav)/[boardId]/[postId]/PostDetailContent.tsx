@@ -10,7 +10,10 @@ import { PostActionMenu } from '@/components/board/PostActionMenu';
 import { FileList } from '@/components/board/FileList';
 import { formatShortDateTime } from '@/lib/formatTime';
 import { toDisplayFile, isImageFileByType, buildBoardPath } from '@/lib/board';
-import { isFileReferencedInContent } from '@/lib/board/getUnreferencedFiles';
+import {
+  isFileReferencedInContent,
+  isAttachmentNodeInContent,
+} from '@/lib/board/getUnreferencedFiles';
 import { usePostDetailQuery } from '@/hooks/board/usePostDetailQuery';
 import { useSetActiveBoardId, useBoardTypeMap } from '@/stores/useBoardNavStore';
 import { useClubId } from '@/stores/useClubStore';
@@ -116,7 +119,9 @@ function PostDetailContent({ initialData }: PostDetailContentProps) {
   const nonImageFiles = currentPost.fileUrls
     .filter(
       (f) =>
-        !isImageFileByType(f.contentType) && !isFileReferencedInContent(f, currentPost.content),
+        !isImageFileByType(f.contentType) &&
+        !isFileReferencedInContent(f, currentPost.content) &&
+        !isAttachmentNodeInContent(f, currentPost.content),
     )
     .map(toDisplayFile);
 
