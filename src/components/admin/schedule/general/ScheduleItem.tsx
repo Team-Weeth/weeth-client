@@ -63,7 +63,7 @@ function ScheduleItem({
             </Button>
           }
           scheduleType={schedule.type}
-          inProgress={schedule.type === 'SESSION' && isSessionInProgress(schedule.start)}
+          inProgress={schedule.type === 'SESSION' && isSessionInProgress(schedule.start, schedule.end)}
           onConfirm={() => onDelete?.()}
         />
       </div>

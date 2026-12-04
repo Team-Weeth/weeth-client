@@ -292,7 +292,7 @@ function ScheduleManagementContent() {
         // 지금은 클라이언트 날짜 추정으로만 막고 있어 우회·오판이 가능하다. 코드가 정해지면 삭제 onError에서
         // 이 안내(inProgress)를 띄우도록 useSessionMutations의 force-confirm 처리와 같은 방식으로 연결한다.
         inProgress={
-          deleteConfirmTarget?.type === 'SESSION' && isSessionInProgress(deleteConfirmTarget.start)
+          deleteConfirmTarget?.type === 'SESSION' && isSessionInProgress(deleteConfirmTarget.start, deleteConfirmTarget.end)
         }
         onConfirm={handleDeleteConfirm}
       />
