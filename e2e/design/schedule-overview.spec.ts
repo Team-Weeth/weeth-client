@@ -57,6 +57,41 @@ test.describe('일정 모아보기 — 데스크톱', () => {
   });
 });
 
+test.describe('일정 모아보기 — 태블릿 최소 폭', () => {
+  test.use({
+    viewport: { width: 696, height: 1024 },
+    flagOverrides: { adminScheduleV2Enabled: true },
+  });
+
+  test('검색창이 줄어들어 생성 버튼 전체가 카드 안에 보인다', async ({ page }) => {
+    await page.goto(`/${clubId}/admin/schedule/overview`);
+    const createButton = page.getByRole('button', { name: '일정 생성' });
+    await createButton.waitFor();
+
+    const { button, card } = await createButton.evaluate((el) => {
+      // 버튼 → 검색·버튼 행 → 메인 카드(overflow-hidden)
+      const cardEl = el.parentElement?.parentElement as HTMLElement;
+      const b = el.getBoundingClientRect();
+      const c = cardEl.getBoundingClientRect();
+      return {
+        button: {
+          left: Math.round(b.left),
+          right: Math.round(b.right),
+          scrollW: el.scrollWidth,
+          clientW: el.clientWidth,
+        },
+        card: {
+          left: Math.round(c.left),
+          right: Math.round(c.right),
+          paddingRight: parseFloat(getComputedStyle(cardEl).paddingRight),
+        },
+      };
+    });
+    expect(button.right).toBeLessThanOrEqual(card.right - card.paddingRight);
+    expect(button.scrollW).toBeLessThanOrEqual(button.clientW);
+  });
+});
+
 test.describe('일정 모아보기 — 모바일 → 데스크톱 전환', () => {
   test.use({ ...FIGMA_VIEWPORTS.mobile, flagOverrides: { adminScheduleV2Enabled: true } });
 

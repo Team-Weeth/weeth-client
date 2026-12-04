@@ -57,11 +57,29 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 - **선택 표시**: 활성 칩 배경을 하나의 인디케이터로 두고 `transform: translateX()`로 옮긴다(`transition-transform duration-200 ease-out`).
   `left`·`width` 전환은 레이아웃을 다시 계산하므로 칸 너비가 같으면 transform을 쓴다. 칸 너비가 다르면 기존 방식(`transition-[left,width]`)을 유지한다.
 - **내용 교체**: 바뀌는 영역에 `key={activeTab}`을 주고 `animate-in fade-in duration-200`으로 들어오게 한다. 나가는 쪽 애니메이션은 넣지 않는다(두 내용이 겹쳐 보인다).
+  첫 렌더에는 걸지 않는다. 사용자가 탭을 바꾼 뒤에만 클래스를 붙인다:
+
+  ```tsx
+  const [hasSwitchedTab, setHasSwitchedTab] = useState(false);
+  const changeTab = (next: Tab) => {
+    if (next === activeTab) return;
+    setHasSwitchedTab(true);
+    setActiveTab(next);
+  };
+
+  <div
+    key={activeTab}
+    className={cn(hasSwitchedTab && 'animate-in fade-in duration-200 motion-reduce:animate-none')}
+  />
+  ```
+
+  `key`를 바꾸면 그 영역이 다시 마운트되어 **안쪽 로컬 상태(입력값, 펼침 상태 등)가 초기화된다.** 탭을 오가도 유지해야 하는 상태가 있으면 상위로 올리거나, `key` 대신 두 패널을 모두 마운트해 두고 `hidden`으로 전환한다.
 - 탭 사이 방향이 의미 있을 때만(단계형 흐름) `slide-in-from-right-4` / `slide-in-from-left-4`를 쓴다. 단순 필터 탭은 페이드만.
 
 ### P3. 같은 자리 교체 (헤더 ↔ 검색 바, 버튼 라벨)
 
 `key`로 교체하고 들어오는 쪽만 `animate-in fade-in duration-150`. 높이가 같은 컨테이너 안에서 바꿔 아래 내용이 흔들리지 않게 한다.
+P2와 같이 첫 렌더에는 걸지 않고, 사용자 조작으로 바뀐 뒤에만 클래스를 붙인다.
 
 ### P4. 오버레이 (Dialog, Popover, Dropdown, Sheet)
 

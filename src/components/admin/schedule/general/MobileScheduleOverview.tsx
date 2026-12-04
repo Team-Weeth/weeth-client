@@ -88,7 +88,12 @@ function MobileSessionCardList({
     <div className="flex flex-col gap-300">
       {sessions.map((group, index) => (
         <MobileSessionGroupCard
-          key={group.groupId ?? group.sessions[0]?.id ?? index}
+          // 반복 그룹 id와 단일 세션 id는 서로 다른 번호 체계라 같은 숫자가 나올 수 있어 접두사로 구분한다.
+          key={
+            group.groupId !== null
+              ? `group-${group.groupId}`
+              : `single-${group.sessions[0]?.id ?? index}`
+          }
           group={group}
           expanded={expandedGroups.has(group.groupId)}
           onToggle={() => toggle(group.groupId)}

@@ -56,7 +56,8 @@ function createSessionGroup(overrides: Partial<AdminSessionGroup> = {}): AdminSe
     groupId: 1,
     title: '정기 세션',
     recurrenceType: 'WEEKLY',
-    recurrenceDescription: '매주 목요일',
+    // 실제 서버 응답처럼 시각이 들어 있다. 카드는 이 문구를 쓰지 않아 시간이 한 번만 보여야 한다.
+    recurrenceDescription: '매주 목요일 19시',
     startDate: '2026-06-01',
     endDate: '2026-06-30',
     completedCount: 2,
@@ -286,6 +287,35 @@ describe('MobileScheduleOverview', () => {
         'true',
       );
       expect(within(card).getByText('1회차')).toBeInTheDocument();
+    });
+
+    it('서버 반복 설명에 시각이 있어도 카드에는 시간이 한 번만 보인다', () => {
+      renderMobile({ activeFilter: 'SESSION' });
+
+      const card = screen.getByRole('article');
+      expect(within(card).getByText('매주 금 · 19:00 - 21:00')).toBeInTheDocument();
+      expect(within(card).queryByText(/19시/)).not.toBeInTheDocument();
+    });
+
+    it('반복 그룹 id와 단일 세션 id가 같아도 카드를 모두 보여준다', () => {
+      const group = createSessionGroup();
+      const single = createSessionGroup({
+        groupId: null,
+        title: '단일 세션',
+        recurrenceType: 'NONE',
+        recurrenceDescription: null,
+        sessions: [{ ...group.sessions[0], id: group.groupId as number, title: '단일 세션' }],
+      });
+      const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+      renderMobile({ activeFilter: 'SESSION', sessionGroups: [group, single] });
+
+      expect(screen.getAllByRole('article')).toHaveLength(2);
+      const duplicateKeyWarnings = consoleError.mock.calls.filter((args) =>
+        args.some((arg) => String(arg).includes('same key')),
+      );
+      expect(duplicateKeyWarnings).toHaveLength(0);
+      consoleError.mockRestore();
     });
 
     it('회차 접기를 누르면 회차 목록을 숨긴다', async () => {
