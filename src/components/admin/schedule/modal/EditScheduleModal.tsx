@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 import { Button } from '@/components/ui/Button';
 import {
@@ -14,23 +14,11 @@ import AdminMeatballIcon from '@/assets/icons/admin/ic_admin_meatball.svg';
 import { ModalIconButton } from '@/components/admin/modal/ModalIconButton';
 import { ScheduleDeleteAlertDialog } from '@/components/admin/schedule/modal/ScheduleDeleteAlertDialog';
 import type { Schedule } from '@/types/admin/schedule';
-import {
-  useAdminScheduleDetail,
-  useUpdateSchedule,
-} from '@/hooks/queries/admin/useAdminScheduleQueries';
-import {
-  isFormChanged,
-  isScheduleContentValid,
-  isScheduleLocationValid,
-  isScheduleTitleValid,
-  toInitialScheduleForm,
-} from '@/utils/admin/scheduleFormUtils';
+import { useEditScheduleForm } from '@/hooks/admin/useEditScheduleForm';
 import { SCHEDULE_MODAL_FOOTER_CLASS } from './constants';
 import { DiscardConfirmArea } from './DiscardConfirmArea';
 import { EditModalShell } from './EditModalShell';
 import { ScheduleFormBody } from './ScheduleFormBody';
-import { isDateRangeValid } from './types';
-import type { ScheduleFormState } from './types';
 import { Skeleton } from '@/components/ui';
 
 interface EditScheduleModalProps {
@@ -114,75 +102,30 @@ function EditScheduleModalContent({
   hasChangesRef,
   requestCloseRef,
 }: EditScheduleModalContentProps) {
-  const { data: detail } = useAdminScheduleDetail(scheduleId);
-
-  const [initialForm] = useState<ScheduleFormState>(() => toInitialScheduleForm(detail));
-  const [form, setForm] = useState<ScheduleFormState>(initialForm);
-  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
-  const [discardSource, setDiscardSource] = useState<'close' | 'cancel' | null>(null);
-
-  const { mutate, isPending } = useUpdateSchedule();
-
-  const hasChanges = isFormChanged(form, initialForm);
-
-  const isValid =
-    isScheduleTitleValid(form.title) &&
-    isScheduleLocationValid(form.location) &&
-    isScheduleContentValid(form.content) &&
-    isDateRangeValid(form);
-
-  const updateForm = (patch: Partial<ScheduleFormState>) => {
-    setForm((prev) => ({ ...prev, ...patch }));
-  };
-
-  const handleTryClose = (source: 'close' | 'cancel') => {
-    if (hasChanges) setDiscardSource(source);
-    else onClose();
-  };
+  const {
+    hasChanges,
+    form,
+    updateForm,
+    isValid,
+    isPending,
+    submit: handleSubmit,
+    deleteConfirmOpen,
+    setDeleteConfirmOpen,
+    confirmDelete: handleDeleteConfirm,
+    discardSource,
+    tryClose: handleTryClose,
+    confirmDiscard: handleDiscardConfirm,
+    closeDiscardAlert,
+  } = useEditScheduleForm({ scheduleId, onClose, onDelete });
 
   useEffect(() => {
     hasChangesRef.current = hasChanges;
-    requestCloseRef.current = () => {
-      if (hasChanges) setDiscardSource('close');
-      else onClose();
-    };
+    requestCloseRef.current = () => handleTryClose('close');
     return () => {
       hasChangesRef.current = false;
       requestCloseRef.current = null;
     };
-  }, [hasChanges, hasChangesRef, onClose, requestCloseRef]);
-
-  const handleSubmit = () => {
-    if (!isValid) return;
-    mutate(
-      {
-        eventId: scheduleId,
-        body: {
-          title: form.title,
-          content: form.content,
-          location: form.location,
-          start: `${form.startDate}T${form.startTime}:00`,
-          end: `${form.endDate}T${form.endTime}:00`,
-        },
-      },
-      { onSuccess: onClose },
-    );
-  };
-
-  const handleDeleteConfirm = () => {
-    setDeleteConfirmOpen(false);
-    onClose();
-    onDelete?.(detail);
-  };
-
-  const handleDiscardConfirm = () => {
-    setDiscardSource(null);
-    onClose();
-  };
-
-  const closeDiscardAlert = (source: 'close' | 'cancel') => (next: boolean) => {
-    if (!next && discardSource === source) setDiscardSource(null);
-  };
+  });
 
   return (
     <>

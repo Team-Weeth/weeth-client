@@ -1,0 +1,163 @@
+'use client';
+
+import { useState } from 'react';
+import { useSessionMutations } from '@/hooks/admin/useSessionMutations';
+import { useAdminSessionDetail } from '@/hooks/queries/admin/useAdminScheduleQueries';
+import { isDateRangeValid } from '@/components/admin/schedule/modal/types';
+import {
+  isFormChanged,
+  isScheduleTitleValid,
+  toInitialScheduleForm,
+} from '@/utils/admin/scheduleFormUtils';
+import type { DiscardSource } from '@/hooks/admin/useEditScheduleForm';
+import type {
+  ScheduleFormState,
+  SessionDeleteType,
+  SessionSaveType,
+} from '@/components/admin/schedule/modal/types';
+import type { SessionUpdateScope, UpdateSessionBody } from '@/types/admin/session';
+
+interface UseEditSessionFormOptions {
+  sessionId: number;
+  isRecurring: boolean;
+  /**
+   * 반복 그룹의 자식 세션을 수정 중인지 여부.
+   * - true: "이후 모두 삭제"는 이 세션 + 이후 세션만 삭제 (THIS_AND_FUTURE)
+   * - false: "이후 모두 삭제"는 그룹 전체 삭제 (submitDeleteGroup)
+   */
+  isChildOfRecurringGroup?: boolean;
+  /** 반복 세션일 때만 값이 있음 (그룹 전체 삭제용) */
+  groupId: number | null;
+  onClose: () => void;
+}
+
+function toUpdateBody(form: ScheduleFormState): UpdateSessionBody {
+  return {
+    title: form.title.trim(),
+    content: form.content,
+    location: form.location,
+    start: `${form.startDate}T${form.startTime}:00`,
+    end: `${form.endDate}T${form.endTime}:00`,
+  };
+}
+
+/**
+ * 세션 수정의 폼 상태·검증·저장(반복 범위 선택)·삭제·변경사항 폐기 흐름.
+ * PC 수정 모달(EditSessionModalContent)과 모바일 수정 페이지(MobileSessionEditPage)가 함께 쓴다.
+ * 상세 조회가 useSuspenseQuery라 Suspense 경계 안에서 호출한다.
+ */
+function useEditSessionForm({
+  sessionId,
+  isRecurring,
+  isChildOfRecurringGroup = false,
+  groupId,
+  onClose,
+}: UseEditSessionFormOptions) {
+  const { data: detail } = useAdminSessionDetail(sessionId);
+
+  const [initialForm] = useState<ScheduleFormState>(() => toInitialScheduleForm(detail));
+  const [form, setForm] = useState<ScheduleFormState>(initialForm);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [saveConfirmOpen, setSaveConfirmOpen] = useState(false);
+  const [discardSource, setDiscardSource] = useState<DiscardSource | null>(null);
+
+  const { submitUpdate, submitDeleteSession, submitDeleteGroup, forceConfirmDialog } =
+    useSessionMutations();
+
+  const hasChanges = isFormChanged(form, initialForm);
+  const isValid = isScheduleTitleValid(form.title) && isDateRangeValid(form);
+
+  const updateForm = (patch: Partial<ScheduleFormState>) => {
+    setForm((prev) => ({ ...prev, ...patch }));
+  };
+
+  const tryClose = (source: DiscardSource) => {
+    if (hasChanges) setDiscardSource(source);
+    else onClose();
+  };
+
+  const confirmDiscard = () => {
+    setDiscardSource(null);
+    onClose();
+  };
+
+  const closeDiscardAlert = (source: DiscardSource) => (next: boolean) => {
+    if (!next && discardSource === source) setDiscardSource(null);
+  };
+
+  const runUpdate = (type: SessionSaveType) => {
+    const scope: SessionUpdateScope = type === 'all' ? 'THIS_AND_FUTURE' : 'THIS_ONLY';
+    submitUpdate(sessionId, toUpdateBody(form), scope, false, { onSuccess: onClose });
+  };
+
+  /** 반복 세션이면 저장 범위를 묻고, 단일 세션이면 바로 저장한다. */
+  const submit = () => {
+    if (!isValid) return;
+    if (isRecurring) setSaveConfirmOpen(true);
+    else runUpdate('this');
+  };
+
+  const confirmSave = (type: SessionSaveType) => {
+    setSaveConfirmOpen(false);
+    runUpdate(type);
+  };
+
+  const confirmDelete = (type: SessionDeleteType) => {
+    setDeleteConfirmOpen(false);
+    if (isRecurring && type === 'all') {
+      // 자식 세션이면 "이 세션 + 이후"만 삭제, 그룹 자체를 수정 중이면 그룹 전체 삭제
+      if (isChildOfRecurringGroup) {
+        submitDeleteSession(sessionId, 'THIS_AND_FUTURE', false, { onSuccess: onClose });
+      } else if (groupId !== null) {
+        submitDeleteGroup(groupId, false, { onSuccess: onClose });
+      }
+    } else {
+      submitDeleteSession(sessionId, 'THIS_ONLY', false, { onSuccess: onClose });
+    }
+  };
+
+  // 삭제 확인 다이얼로그 분기 — 자식 세션 / 반복 그룹 / 단일 세션
+  const deleteDialogProps =
+    isRecurring && isChildOfRecurringGroup
+      ? {
+          title: '해당 세션을 삭제하시겠어요?\n반복 설정이 되어있는 세션이에요.',
+          actionLabel: '이 세션 일정만 삭제',
+          onAction: () => confirmDelete('this'),
+          secondActionLabel: '이후 모든 세션 일정 삭제',
+          onSecondAction: () => confirmDelete('all'),
+        }
+      : isRecurring
+        ? {
+            title: '반복 설정이 되어있는 세션이에요.\n모든 세션 일정을 삭제하시겠어요?',
+            actionLabel: '이후 모든 세션 일정 삭제',
+            onAction: () => confirmDelete('all'),
+          }
+        : {
+            title: '해당 세션을 삭제하시겠어요?',
+            description: '삭제된 세션은 복구가 불가능합니다.',
+            actionLabel: '삭제',
+            onAction: () => confirmDelete('this'),
+          };
+
+  return {
+    detail,
+    form,
+    updateForm,
+    hasChanges,
+    isValid,
+    submit,
+    saveConfirmOpen,
+    setSaveConfirmOpen,
+    confirmSave,
+    deleteConfirmOpen,
+    setDeleteConfirmOpen,
+    deleteDialogProps,
+    discardSource,
+    tryClose,
+    confirmDiscard,
+    closeDiscardAlert,
+    forceConfirmDialog,
+  };
+}
+
+export { useEditSessionForm, type UseEditSessionFormOptions };
