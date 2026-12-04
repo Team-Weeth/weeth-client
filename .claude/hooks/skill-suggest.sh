@@ -31,6 +31,11 @@ if echo "$prompt" | grep -qE "디자인 차이|디자인 검증|피그마랑|fig
   suggestions+=("  → /figma-verify   Figma 대비 구현 화면 수치 검증")
 fi
 
+# /figma-responsive
+if echo "$prompt" | grep -qE "반응형|모바일 ui|모바일 시안|모바일 대응|모바일 화면|responsive"; then
+  suggestions+=("  → /figma-responsive   기존 화면에 모바일/태블릿 시안 반응형 추가 + 뷰포트별 검증")
+fi
+
 # /pr-writer
 if echo "$prompt" | grep -qE "pr 작성|pr 내용|풀리퀘 설명|pr description|pr body"; then
   suggestions+=("  → /pr-writer     PR 본문 자동 작성")
