@@ -1,5 +1,5 @@
 import { fileApi } from '@/lib/apis/file';
-import type { OwnerType } from '@/lib/apis/file';
+import type { OwnerType, PresignedUrl } from '@/lib/apis/file';
 
 export interface UploadedFile {
   fileName: string;
@@ -8,7 +8,7 @@ export interface UploadedFile {
   contentType: string;
 }
 
-export async function uploadFile(file: File, ownerType: OwnerType): Promise<UploadedFile> {
+async function putToPresignedUrl(file: File, ownerType: OwnerType): Promise<PresignedUrl> {
   const res = await fileApi.getPresignedUrls(ownerType, [file.name]);
   const presigned = res.data.data[0];
   if (!presigned) throw new Error('Presigned URL을 받지 못했습니다.');
@@ -19,6 +19,12 @@ export async function uploadFile(file: File, ownerType: OwnerType): Promise<Uplo
     headers: { 'Content-Type': file.type },
   });
   if (!uploadRes.ok) throw new Error('파일 업로드에 실패했습니다.');
+
+  return presigned;
+}
+
+export async function uploadFile(file: File, ownerType: OwnerType): Promise<UploadedFile> {
+  const presigned = await putToPresignedUrl(file, ownerType);
 
   return {
     fileName: file.name,

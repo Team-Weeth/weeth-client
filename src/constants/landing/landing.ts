@@ -102,6 +102,7 @@ export const FOOTER_MENUS = [
     items: [
       { label: '서비스 소개', href: '/landing#service' },
       { label: '운영진 서비스', href: '/landing#admin-service' },
+      { label: '업데이트 소식', href: '/release-notes' },
       { label: '문의 메일', href: 'mailto:contact@weeth.kr' },
     ],
   },
@@ -110,4 +111,5 @@ export const FOOTER_MENUS = [
 export const NAV_ITEMS = [
   // { id: 'service', label: '서비스 소개', href: '#service' },
   { id: 'contact', label: '가입문의', href: '#contact' },
+  { id: 'updates', label: '업데이트 소식', href: '/release-notes' },
 ];
