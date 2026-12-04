@@ -13,6 +13,10 @@ jest.mock('next/navigation', () => ({
 }));
 
 jest.mock('@/stores', () => ({ useClubId: () => 'club-1' }));
+// 모바일 트리는 MobileScheduleOverview.test.tsx에서 따로 검증한다. jsdom은 CSS로 숨긴 트리도 렌더링한다.
+jest.mock('@/components/admin/schedule/general/MobileScheduleOverview', () => ({
+  MobileScheduleOverview: () => null,
+}));
 
 const mockDeleteSchedule = jest.fn();
 jest.mock('@/hooks/queries/admin/useAdminScheduleQueries', () => ({

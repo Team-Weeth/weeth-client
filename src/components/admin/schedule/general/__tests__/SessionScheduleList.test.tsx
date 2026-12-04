@@ -86,6 +86,13 @@ describe('SessionScheduleList', () => {
     expect(screen.getByText('단일 세션')).toBeInTheDocument();
   });
 
+  it('반복 설명의 요일을 한 글자로 줄여 표시한다', () => {
+    render(<SessionScheduleList sessions={[createGroup()]} />);
+
+    expect(screen.getByText('매주 목')).toBeInTheDocument();
+    expect(screen.queryByText('매주 목요일')).not.toBeInTheDocument();
+  });
+
   it('회차 접기 버튼을 클릭하면 토글된다', async () => {
     const user = userEvent.setup();
     render(<SessionScheduleList sessions={[createGroup()]} />);

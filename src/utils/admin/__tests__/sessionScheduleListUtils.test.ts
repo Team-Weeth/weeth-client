@@ -2,6 +2,7 @@ import {
   formatGroupDateRange,
   formatTimeRange,
   formatSessionDate,
+  formatRecurrenceShort,
   isRepeating,
 } from '@/utils/admin/sessionScheduleListUtils';
 import type { AdminSessionGroup } from '@/types/admin/session';
@@ -78,4 +79,16 @@ describe('isRepeating', () => {
       expect(isRepeating(createGroup({ recurrenceType: type }))).toBe(true);
     },
   );
+});
+
+describe('formatRecurrenceShort', () => {
+  it.each([
+    ['매주 수요일', '매주 수'],
+    ['매주 월요일, 수요일', '매주 월, 수'],
+    ['격주 금요일', '격주 금'],
+    ['매주 목', '매주 목'],
+    ['매월 15일', '매월 15일'],
+  ])('%s → %s', (input, expected) => {
+    expect(formatRecurrenceShort(input)).toBe(expected);
+  });
 });

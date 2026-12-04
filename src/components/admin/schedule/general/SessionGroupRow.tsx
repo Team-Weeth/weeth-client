@@ -10,6 +10,7 @@ import SmArrowRightIcon from '@/assets/icons/admin/ic_admin_sm_arrow_right.svg';
 import { deriveSessionStatus } from '@/utils/admin/sessionUtils';
 import {
   formatGroupDateRange,
+  formatRecurrenceShort,
   formatTimeRange,
   isRepeating,
 } from '@/utils/admin/sessionScheduleListUtils';
@@ -104,7 +105,7 @@ function SessionGroupRow({ group, expanded, onToggle, onEdit }: SessionGroupRowP
         {repeating ? (
           <div className="flex flex-col gap-[2px]">
             <span className="typo-body1 text-text-strong whitespace-nowrap">
-              {group.recurrenceDescription}
+              {group.recurrenceDescription && formatRecurrenceShort(group.recurrenceDescription)}
             </span>
             {firstSession && (
               <span className="typo-body1 text-text-normal whitespace-nowrap">

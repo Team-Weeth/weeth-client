@@ -28,8 +28,19 @@ function formatSessionDate(isoStr: string): string {
   return `${short} (${day})`;
 }
 
+/** 반복 설명의 요일을 한 글자로 줄인다. 예: "매주 수요일" → "매주 수", "매주 월요일, 수요일" → "매주 월, 수" */
+function formatRecurrenceShort(description: string): string {
+  return description.replace(/([월화수목금토일])요일/g, '$1');
+}
+
 function isRepeating(group: AdminSessionGroup): boolean {
   return group.recurrenceType !== null && group.recurrenceType !== 'NONE';
 }
 
-export { formatGroupDateRange, formatTimeRange, formatSessionDate, isRepeating };
+export {
+  formatGroupDateRange,
+  formatTimeRange,
+  formatSessionDate,
+  formatRecurrenceShort,
+  isRepeating,
+};
