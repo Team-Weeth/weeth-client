@@ -30,6 +30,28 @@ test.describe('일정 모아보기 — 데스크톱', () => {
     await expect(page.getByRole('heading', { name: '일정 모아보기', level: 1 })).toHaveCount(1);
     await expect(page.getByRole('tablist', { name: '일정 유형' })).toBeHidden();
     await expect(page.getByRole('button', { name: /세션 생성|일정 생성/ })).toBeVisible();
+
+    // Figma 16084:100404 — 검색바 492×48, 흰 배경, radius 8, padding 12/16, 아이콘 24 + gap 10, Body1 14/22
+    const searchInput = page.getByPlaceholder('검색어를 입력하세요').locator('visible=true');
+    const searchBox = searchInput.locator('..');
+    await design.check('검색바', searchBox, {
+      width: 492,
+      height: 48,
+      borderRadius: 8,
+      paddingTop: 12,
+      paddingLeft: 16,
+      columnGap: 10,
+      backgroundColor: 'var(--color-container-neutral)',
+    });
+    await design.check('검색바 아이콘', searchBox.locator('img, svg, span').first(), {
+      width: 24,
+      height: 24,
+    });
+    await design.check('검색바 입력', searchInput, {
+      fontSize: 14,
+      lineHeight: 22,
+    });
+    await design.screenshot('desktop-search', searchBox);
     // 데스크톱 수치 검사는 WTH-65에서 확정된 화면이라 회귀 확인용 스크린샷만 남긴다.
     await design.screenshot('desktop');
   });

@@ -287,7 +287,9 @@ function ScheduleOverviewContent() {
                   <AdminSearchInput
                     value={searchValue}
                     onValueChange={setSearchValue}
-                    className="w-[492px] shrink-0"
+                    iconSize={24}
+                    // Figma 16084:100404 — 회색 카드 위의 흰 검색바 (492×48, radius 8, padding 12/16)
+                    className="bg-container-neutral w-[492px] shrink-0"
                   />
                   <Button
                     variant="primary"
