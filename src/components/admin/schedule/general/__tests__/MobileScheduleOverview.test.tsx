@@ -108,6 +108,15 @@ describe('MobileScheduleOverview', () => {
     expect(screen.getByRole('heading', { name: '팀 회의' })).toBeInTheDocument();
   });
 
+  it('이미 선택된 유형 탭을 다시 누르면 알리지 않는다', async () => {
+    const user = userEvent.setup();
+    const props = renderMobile();
+
+    await user.click(screen.getByRole('tab', { name: '일반 일정 1' }));
+
+    expect(props.onFilterChange).not.toHaveBeenCalled();
+  });
+
   it('유형 탭을 누르면 선택한 유형을 알린다', async () => {
     const user = userEvent.setup();
     const props = renderMobile();
@@ -203,7 +212,8 @@ describe('MobileScheduleOverview', () => {
 
       await user.click(screen.getByRole('button', { name: '회차 접기' }));
 
-      expect(screen.queryByText('1회차')).not.toBeInTheDocument();
+      // 닫힘 애니메이션을 위해 회차 목록은 DOM에 남고, inert로 포커스·스크린리더에서 빠진다.
+      expect(screen.getByText('1회차').closest('[inert]')).not.toBeNull();
       expect(screen.getByRole('button', { name: '회차 펼치기' })).toBeInTheDocument();
     });
 

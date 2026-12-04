@@ -74,15 +74,39 @@ test.describe('일정 모아보기 — 모바일', () => {
       columnGap: 5,
       backgroundColor: 'var(--color-background)',
     });
-    await design.check('선택된 탭', tabs.getByRole('tab', { selected: true }), {
+    const selectedTab = tabs.getByRole('tab', { selected: true });
+    await design.check('선택된 탭', selectedTab, {
+      width: 162,
+      height: 44,
+      fontSize: 14,
+      lineHeight: 20,
+      color: 'var(--color-text-on-floating)',
+    });
+    // 선택 배경은 탭 사이를 미끄러지는 인디케이터 하나다 (Figma 16143:59925 Chip item).
+    const indicator = page.getByTestId('filter-indicator');
+    const indicatorSpec = {
       width: 162,
       height: 44,
       borderRadius: 10,
-      fontSize: 14,
-      lineHeight: 20,
+      borderWidth: 1,
       backgroundColor: 'var(--color-container-floating)',
-      color: 'var(--color-text-on-floating)',
-    });
+    };
+    await design.check('선택 인디케이터 (일반 일정)', indicator, {
+      ...indicatorSpec,
+      offsetLeft: 23,
+    }); // 18 + 5
+    await expect(async () => {
+      await tabs.getByRole('tab', { name: /세션/ }).click();
+      await expect(tabs.getByRole('tab', { name: /세션/ })).toHaveAttribute(
+        'aria-selected',
+        'true',
+        {
+          timeout: 1_000,
+        },
+      );
+    }).toPass();
+    await design.check('선택 인디케이터 (세션)', indicator, { ...indicatorSpec, offsetRight: 23 });
+    await tabs.getByRole('tab', { name: /일반 일정/ }).click();
     await design.spacing(
       '유형 탭 → 월 이동',
       tabs,

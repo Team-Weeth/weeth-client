@@ -76,6 +76,15 @@ function ScheduleOverviewContent() {
 
   const [searchValue, setSearchValue] = useState('');
   const [activeFilter, setActiveFilter] = useState<ScheduleType>('EVENT');
+  // 첫 렌더에는 페이드를 걸지 않고, 사용자가 탭을 바꾼 뒤부터 건다.
+  const [hasSwitchedTab, setHasSwitchedTab] = useState(false);
+  const handleFilterChange = (filter: ScheduleType) => {
+    if (filter === activeFilter) return;
+    setHasSwitchedTab(true);
+    setActiveFilter(filter);
+  };
+  const tabContentMotion =
+    hasSwitchedTab && 'animate-in fade-in duration-200 ease-out motion-reduce:animate-none';
   const chipRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [chipIndicator, setChipIndicator] = useState({ left: 0, width: 0, visible: false });
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -160,7 +169,7 @@ function ScheduleOverviewContent() {
         onPrevMonth={handlePrevMonth}
         onNextMonth={handleNextMonth}
         activeFilter={activeFilter}
-        onFilterChange={setActiveFilter}
+        onFilterChange={handleFilterChange}
         chipCounts={chipCounts}
         searchValue={searchValue}
         onSearchValueChange={setSearchValue}
@@ -218,7 +227,7 @@ function ScheduleOverviewContent() {
                       chipRefs.current[index] = el;
                     }}
                     type="button"
-                    onClick={() => setActiveFilter(key)}
+                    onClick={() => handleFilterChange(key)}
                     className={cn(
                       'typo-button2 relative flex cursor-pointer items-center justify-center rounded-[10px] px-400 py-200 whitespace-nowrap transition-colors duration-200',
                       isActive ? 'text-text-inverse' : 'text-text-alternative',
@@ -233,7 +242,12 @@ function ScheduleOverviewContent() {
             {/* Below chips: optional SESSION banner + main content card */}
             <div className="flex min-h-0 flex-1 flex-col gap-300">
               {activeFilter === 'SESSION' && (
-                <div className="bg-background flex shrink-0 items-center gap-200 rounded-md px-300 py-400">
+                <div
+                  className={cn(
+                    'bg-background flex shrink-0 items-center gap-200 rounded-md px-300 py-400',
+                    tabContentMotion,
+                  )}
+                >
                   <Icon src={InfoCircleIcon} size={20} className="text-icon-alternative shrink-0" />
                   <p className="typo-body2 text-text-normal">
                     세션은 출석을 진행할 동아리의 공식적인 모임을 관리합니다. 생성된 세션은 출석
@@ -271,44 +285,52 @@ function ScheduleOverviewContent() {
                   </Button>
                 </div>
 
-                {activeFilter === 'SESSION' ? (
-                  isSessionLoading ? (
+                {/* 탭을 바꾸면 목록 영역만 다시 마운트해 페이드로 들어오게 한다. */}
+                <div
+                  key={activeFilter}
+                  className={cn('flex min-h-0 flex-1 flex-col', tabContentMotion)}
+                >
+                  {activeFilter === 'SESSION' ? (
+                    isSessionLoading ? (
+                      <ScheduleListSkeleton />
+                    ) : isSessionError ? (
+                      <div className="flex h-[188px] flex-col items-center justify-center gap-300">
+                        <p className="typo-body2 text-text-alternative">
+                          세션을 불러오지 못했습니다.
+                        </p>
+                        <Button variant="secondary" size="md" onClick={() => refetchSessions()}>
+                          다시 시도
+                        </Button>
+                      </div>
+                    ) : (
+                      <SessionScheduleList
+                        className={sessionGroups.length > 0 ? 'min-h-0 flex-1' : undefined}
+                        sessions={sessionGroups}
+                        searchValue={searchValue}
+                        onEditGroup={handleEditGroup}
+                        onEditSession={handleEditSession}
+                      />
+                    )
+                  ) : isEventLoading ? (
                     <ScheduleListSkeleton />
-                  ) : isSessionError ? (
+                  ) : isEventError ? (
                     <div className="flex h-[188px] flex-col items-center justify-center gap-300">
                       <p className="typo-body2 text-text-alternative">
-                        세션을 불러오지 못했습니다.
+                        일정을 불러오지 못했습니다.
                       </p>
-                      <Button variant="secondary" size="md" onClick={() => refetchSessions()}>
+                      <Button variant="secondary" size="md" onClick={() => refetchEvents()}>
                         다시 시도
                       </Button>
                     </div>
                   ) : (
-                    <SessionScheduleList
-                      className={sessionGroups.length > 0 ? 'min-h-0 flex-1' : undefined}
-                      sessions={sessionGroups}
-                      searchValue={searchValue}
-                      onEditGroup={handleEditGroup}
-                      onEditSession={handleEditSession}
+                    <ScheduleList
+                      className={sortedSchedules.length > 0 ? 'min-h-0 flex-1' : undefined}
+                      schedules={sortedSchedules}
+                      onEdit={setEditTarget}
+                      onDelete={handleDelete}
                     />
-                  )
-                ) : isEventLoading ? (
-                  <ScheduleListSkeleton />
-                ) : isEventError ? (
-                  <div className="flex h-[188px] flex-col items-center justify-center gap-300">
-                    <p className="typo-body2 text-text-alternative">일정을 불러오지 못했습니다.</p>
-                    <Button variant="secondary" size="md" onClick={() => refetchEvents()}>
-                      다시 시도
-                    </Button>
-                  </div>
-                ) : (
-                  <ScheduleList
-                    className={sortedSchedules.length > 0 ? 'min-h-0 flex-1' : undefined}
-                    schedules={sortedSchedules}
-                    onEdit={setEditTarget}
-                    onDelete={handleDelete}
-                  />
-                )}
+                  )}
+                </div>
               </div>
             </div>
           </div>

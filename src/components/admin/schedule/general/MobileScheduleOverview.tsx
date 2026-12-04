@@ -32,6 +32,9 @@ const FILTER_CHIPS: { key: ScheduleType; label: string }[] = [
  */
 type SearchMode = 'closed' | 'icon' | 'scroll';
 
+const HEADER_SWAP_MOTION = 'animate-in fade-in duration-150 ease-out motion-reduce:animate-none';
+const TAB_CONTENT_MOTION = 'animate-in fade-in duration-200 ease-out motion-reduce:animate-none';
+
 function ListError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div className="flex h-[188px] flex-col items-center justify-center gap-300">
@@ -154,7 +157,22 @@ function MobileScheduleOverview({
 }: MobileScheduleOverviewProps) {
   const router = useRouter();
   const [searchMode, setSearchMode] = useState<SearchMode>('closed');
+  // 첫 렌더에는 등장 애니메이션을 걸지 않고, 사용자가 바꾼 뒤부터 건다.
+  const [hasToggledSearch, setHasToggledSearch] = useState(false);
+  const [hasSwitchedTab, setHasSwitchedTab] = useState(false);
   const isSessionTab = activeFilter === 'SESSION';
+  const activeIndex = FILTER_CHIPS.findIndex((c) => c.key === activeFilter);
+
+  const changeSearchMode = (mode: SearchMode) => {
+    setHasToggledSearch(true);
+    setSearchMode(mode);
+  };
+
+  const handleFilterChange = (filter: ScheduleType) => {
+    if (filter === activeFilter) return;
+    setHasSwitchedTab(true);
+    onFilterChange(filter);
+  };
 
   const query = searchValue.trim().toLowerCase();
   const filteredSessions = query
@@ -163,12 +181,12 @@ function MobileScheduleOverview({
 
   const closeSearch = () => {
     onSearchValueChange('');
-    setSearchMode('closed');
+    changeSearchMode('closed');
   };
 
   // 일반 일정 표를 스크롤하기 시작하면 상단 검색 바를 펼친다.
   const handleEventListScroll = (e: React.UIEvent<HTMLDivElement>) => {
-    if (searchMode === 'closed' && e.currentTarget.scrollTop > 0) setSearchMode('scroll');
+    if (searchMode === 'closed' && e.currentTarget.scrollTop > 0) changeSearchMode('scroll');
   };
 
   const searchLabel = isSessionTab ? '세션 검색' : '일정 검색';
@@ -182,7 +200,13 @@ function MobileScheduleOverview({
       <div className="flex h-10 shrink-0 flex-col items-start gap-100 self-stretch px-200 py-100">
         {searchMode !== 'closed' ? (
           // 검색 바는 x 18(컨테이너 8 + 10), 높이 36이라 컨테이너 아래 padding 4 위로 겹친다 (Figma 16136:103624).
-          <div className="flex w-full items-center gap-400 px-[10px]">
+          <div
+            key="search"
+            className={cn(
+              'flex w-full items-center gap-400 px-[10px]',
+              hasToggledSearch && HEADER_SWAP_MOTION,
+            )}
+          >
             <div className="border-line flex h-9 min-w-0 flex-1 items-center rounded-[10px] border bg-neutral-200 px-[11px]">
               <Icon
                 src={AdminSearchSmallIcon}
@@ -218,7 +242,13 @@ function MobileScheduleOverview({
             </button>
           </div>
         ) : (
-          <div className="flex h-8 w-full items-center justify-between">
+          <div
+            key="nav"
+            className={cn(
+              'flex h-8 w-full items-center justify-between',
+              hasToggledSearch && HEADER_SWAP_MOTION,
+            )}
+          >
             <div className="flex min-w-0 items-center">
               <button
                 type="button"
@@ -237,7 +267,7 @@ function MobileScheduleOverview({
               type="button"
               aria-label="검색"
               className="flex size-8 cursor-pointer items-center justify-center"
-              onClick={() => setSearchMode('icon')}
+              onClick={() => changeSearchMode('icon')}
             >
               <Icon src={SearchIcon} size={21} className="text-icon-normal" />
             </button>
@@ -250,8 +280,15 @@ function MobileScheduleOverview({
         <div
           role="tablist"
           aria-label="일정 유형"
-          className="bg-background flex gap-[5px] rounded-md p-[5px]"
+          className="bg-background relative flex gap-[5px] rounded-md p-[5px]"
         >
+          {/* PC 뷰처럼 선택 배경 하나가 옆 탭으로 미끄러진다. 두 탭 너비가 같아 transform으로 옮긴다. */}
+          <span
+            aria-hidden
+            data-testid="filter-indicator"
+            style={{ transform: `translateX(calc(${activeIndex * 100}% + ${activeIndex * 5}px))` }}
+            className="border-line bg-container-floating absolute inset-y-[5px] left-[5px] w-[calc((100%-15px)/2)] rounded-[10px] border transition-transform duration-200 ease-out motion-reduce:transition-none"
+          />
           {FILTER_CHIPS.map(({ key, label }) => {
             const isActive = activeFilter === key;
             return (
@@ -260,13 +297,11 @@ function MobileScheduleOverview({
                 type="button"
                 role="tab"
                 aria-selected={isActive}
-                onClick={() => onFilterChange(key)}
+                onClick={() => handleFilterChange(key)}
                 className={cn(
-                  // Figma 테두리는 안쪽에 그려지므로 세로 여백을 1px 줄여 높이 44px를 맞춘다.
-                  'typo-button2 flex-1 cursor-pointer rounded-[10px] border px-400 py-[11px] transition-colors duration-200',
-                  isActive
-                    ? 'border-line bg-container-floating text-text-on-floating'
-                    : 'text-text-alternative border-transparent',
+                  // Figma 테두리는 안쪽에 그려지므로 세로 여백을 1px 줄여 높이 44px를 맞춘다. 테두리는 투명하게 남겨 높이를 유지한다.
+                  'typo-button2 relative flex-1 cursor-pointer rounded-[10px] border border-transparent px-400 py-[11px] transition-colors duration-200 motion-reduce:transition-none',
+                  isActive ? 'text-text-on-floating' : 'text-text-alternative',
                 )}
               >
                 {label} {chipCounts[key]}
@@ -285,9 +320,15 @@ function MobileScheduleOverview({
         className="shrink-0 py-300"
       />
 
-      {/* Content */}
+      {/* Content — 탭을 바꾸면 들어오는 내용만 페이드한다 (PC 뷰와 같음) */}
       {isSessionTab ? (
-        <div className="flex min-h-0 flex-1 flex-col gap-300 overflow-y-auto overscroll-contain px-450 pt-200 pb-600">
+        <div
+          key="SESSION"
+          className={cn(
+            'flex min-h-0 flex-1 flex-col gap-300 overflow-y-auto overscroll-contain px-450 pt-200 pb-600',
+            hasSwitchedTab && TAB_CONTENT_MOTION,
+          )}
+        >
           <div className="bg-background flex shrink-0 items-start gap-200 rounded-md px-300 py-400">
             <Icon src={InfoCircleIcon} size={20} className="text-icon-alternative shrink-0" />
             <p className="typo-caption2 text-text-normal">
@@ -310,7 +351,13 @@ function MobileScheduleOverview({
         </div>
       ) : (
         // 표 아래 30px 여백은 시안 고정값이다 (spacing 토큰에 30px 없음).
-        <div className="flex min-h-0 flex-1 flex-col px-450 pt-200 pb-[30px]">
+        <div
+          key="EVENT"
+          className={cn(
+            'flex min-h-0 flex-1 flex-col px-450 pt-200 pb-[30px]',
+            hasSwitchedTab && TAB_CONTENT_MOTION,
+          )}
+        >
           <div className="border-line bg-container-neutral flex min-h-0 flex-1 flex-col overflow-clip rounded-lg border">
             <div className="bg-container-neutral-interaction typo-sub3 text-text-alternative shrink-0 px-400 py-300">
               일정 내용

@@ -188,7 +188,7 @@ function MobileSessionGroupCard({
               src={ToggleOpenIcon}
               size={18}
               className={cn(
-                'text-text-alternative transition-transform duration-200',
+                'text-text-alternative transition-transform duration-200 motion-reduce:transition-none',
                 expanded && 'rotate-180',
               )}
             />
@@ -202,12 +202,23 @@ function MobileSessionGroupCard({
         )}
       </div>
 
-      {canToggle && expanded && (
-        <ul className="bg-background border-line border-t px-400">
-          {group.sessions.map((session) => (
-            <MobileSessionChildItem key={session.id} session={session} onEdit={onEditSession} />
-          ))}
-        </ul>
+      {/* PC 뷰(SessionScheduleList)와 같이 grid 행 높이로 펼치고 접는다. 접혀도 DOM에 남기고 inert로 뺀다. */}
+      {canToggle && (
+        <div
+          className={cn(
+            'grid transition-[grid-template-rows,opacity] duration-200 ease-in-out motion-reduce:transition-none',
+            expanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+          )}
+          {...(!expanded && { inert: true })}
+        >
+          <div className="min-h-0 overflow-hidden">
+            <ul className="bg-background border-line border-t px-400">
+              {group.sessions.map((session) => (
+                <MobileSessionChildItem key={session.id} session={session} onEdit={onEditSession} />
+              ))}
+            </ul>
+          </div>
+        </div>
       )}
     </article>
   );
