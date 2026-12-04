@@ -86,6 +86,7 @@ function ScheduleOverviewContent() {
   const tabContentMotion =
     hasSwitchedTab && 'animate-in fade-in duration-200 ease-out motion-reduce:animate-none';
   const chipRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const chipContainerRef = useRef<HTMLDivElement>(null);
   const [chipIndicator, setChipIndicator] = useState({ left: 0, width: 0, visible: false });
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [createModalTab, setCreateModalTab] = useState<ScheduleType>('EVENT');
@@ -112,12 +113,23 @@ function ScheduleOverviewContent() {
   const { mutate: deleteSchedule } = useDeleteSchedule();
   const { submitCreate, forceConfirmDialog } = useSessionMutations();
 
+  // 탭을 바꿀 때뿐 아니라 탭 영역 크기가 바뀔 때도 다시 잰다. 모바일 폭에서는 이 화면이 display:none이라
+  // 너비가 0으로 재지므로, PC 폭으로 넓어지거나 탭 숫자가 바뀌어 칩 너비가 달라지면 다시 맞춰야 한다.
   useEffect(() => {
     const index = FILTER_CHIPS.findIndex((c) => c.key === activeFilter);
     const el = chipRefs.current[index];
-    if (el) {
-      setChipIndicator({ left: el.offsetLeft, width: el.offsetWidth, visible: true });
-    }
+    const container = chipContainerRef.current;
+    if (!el || !container) return;
+
+    const measure = () => {
+      // 숨겨져 있을 때는 칩을 감춰 두어, 다시 보일 때 0 너비에서 늘어나는 전환이 생기지 않게 한다.
+      setChipIndicator({ left: el.offsetLeft, width: el.offsetWidth, visible: el.offsetWidth > 0 });
+    };
+    measure();
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    return () => observer.disconnect();
   }, [activeFilter]);
 
   const eventCount = schedules.filter((s) => s.type === 'EVENT').length;
@@ -206,7 +218,10 @@ function ScheduleOverviewContent() {
           {/* Content */}
           <div className="flex min-h-0 flex-1 flex-col gap-[22px] px-700 pb-[26px]">
             {/* Filter chips */}
-            <div className="bg-background relative flex h-12 w-fit shrink-0 items-center gap-[5px] overflow-hidden rounded-md px-[6px]">
+            <div
+              ref={chipContainerRef}
+              className="bg-background relative flex h-12 w-fit shrink-0 items-center gap-[5px] overflow-hidden rounded-md px-[6px]"
+            >
               {/* Sliding indicator */}
               <div
                 style={{ left: chipIndicator.left, width: chipIndicator.width }}

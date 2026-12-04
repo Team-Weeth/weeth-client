@@ -116,6 +116,17 @@ function setupMocks(options?: {
   });
 }
 
+// jsdom에는 ResizeObserver가 없다. 탭 칩 위치를 다시 재는 용도라 동작 없는 대역으로 충분하다.
+class NoopResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+beforeAll(() => {
+  global.ResizeObserver = NoopResizeObserver as unknown as typeof ResizeObserver;
+});
+
 describe('ScheduleOverviewContent (integration)', () => {
   beforeEach(() => {
     jest.clearAllMocks();

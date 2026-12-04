@@ -35,6 +35,42 @@ test.describe('일정 모아보기 — 데스크톱', () => {
   });
 });
 
+test.describe('일정 모아보기 — 모바일 → 데스크톱 전환', () => {
+  test.use({ ...FIGMA_VIEWPORTS.mobile, flagOverrides: { adminScheduleV2Enabled: true } });
+
+  test('모바일 폭에서 열고 넓혀도 PC 탭의 선택 칩이 보인다', async ({ page }) => {
+    await page.goto(`/${clubId}/admin/schedule/overview`);
+    // 하이드레이션이 끝난 뒤(탭 클릭이 반영된 뒤)에 넓혀야 모바일 폭에서 잰 값이 남는 상황이 재현된다.
+    const mobileSessionTab = page.getByRole('tab', { name: /세션/ });
+    await expect(async () => {
+      await mobileSessionTab.click();
+      await expect(mobileSessionTab).toHaveAttribute('aria-selected', 'true', { timeout: 1_000 });
+    }).toPass();
+
+    await page.setViewportSize({ width: 1440, height: 1024 });
+    // PC 탭은 role=tab이 아닌 버튼이다. 선택 칩은 선택된 버튼과 같은 위치·너비로 다시 재야 한다.
+    const desktopChip = page.getByRole('button', { name: /^세션 \d+$/ });
+    await desktopChip.waitFor();
+    await expect(async () => {
+      const [chip, indicator] = await desktopChip.evaluate((el) => {
+        const sibling = el.parentElement?.firstElementChild as HTMLElement;
+        const a = el.getBoundingClientRect();
+        const b = sibling.getBoundingClientRect();
+        return [
+          { x: Math.round(a.x), w: Math.round(a.width) },
+          {
+            x: Math.round(b.x),
+            w: Math.round(b.width),
+            opacity: getComputedStyle(sibling).opacity,
+          },
+        ];
+      });
+      expect(indicator.w).toBeGreaterThan(0);
+      expect(indicator).toEqual({ ...chip, opacity: '1' });
+    }).toPass({ timeout: 5_000 });
+  });
+});
+
 test.describe('일정 모아보기 — 모바일', () => {
   test.use({ ...FIGMA_VIEWPORTS.mobile, flagOverrides: { adminScheduleV2Enabled: true } });
 
