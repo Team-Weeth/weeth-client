@@ -12,16 +12,16 @@ Breakpoints are defined only in `src/app/globals.css` (`--breakpoint-*`). If thi
 
 | Viewport | How it is built |
 | --- | --- |
-| Mobile (<696px) | Its own UI. Put it in a **separate file** (`XxxMobile.tsx`) in the same feature folder, even when parts look similar. |
+| Mobile (<696px) | Its own UI. Put it in a **separate file** (`MobileXxx.tsx`) in the same feature folder, even when parts look similar. The `Mobile` prefix keeps mobile files grouped together in the folder listing. |
 | Tablet (696–1439px) | The **desktop component, rearranged** with `tablet:` / `desktop:` classes (wrap, stack, column count, widths). No separate tablet file. |
 | Desktop (≥1440px) | The existing desktop component. |
 
-- Share data hooks, types and leaf UI (badges, rows, items) between `Xxx.tsx` and `XxxMobile.tsx`; only the layout shell is duplicated.
+- Share data hooks, types and leaf UI (badges, rows, items) between `Xxx.tsx` and `MobileXxx.tsx`; only the layout shell is duplicated.
 - Switch at the nearest shared entry point (page content or section), not deep inside each leaf:
 
   ```tsx
   <>
-    <XxxMobile className="tablet:hidden" />
+    <MobileXxx className="tablet:hidden" />
     <Xxx className="hidden tablet:flex" />
   </>
   ```
