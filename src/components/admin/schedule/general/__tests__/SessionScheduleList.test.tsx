@@ -86,11 +86,12 @@ describe('SessionScheduleList', () => {
     expect(screen.getByText('단일 세션')).toBeInTheDocument();
   });
 
-  it('반복 설명의 요일을 한 글자로 줄여 표시한다', () => {
+  it('반복 주기는 서버 설명 대신 첫 회차 요일로 표시한다', () => {
+    // 첫 회차 2026-06-05는 금요일이다. 서버 설명('매주 목요일')이 달라도 실제 회차 기준으로 보여준다.
     render(<SessionScheduleList sessions={[createGroup()]} />);
 
-    expect(screen.getByText('매주 목')).toBeInTheDocument();
-    expect(screen.queryByText('매주 목요일')).not.toBeInTheDocument();
+    expect(screen.getByText('매주 금')).toBeInTheDocument();
+    expect(screen.queryByText(/매주 목/)).not.toBeInTheDocument();
   });
 
   it('회차 접기 버튼을 클릭하면 토글된다', async () => {

@@ -278,7 +278,8 @@ describe('MobileScheduleOverview', () => {
       expect(screen.getByText(/세션은 출석을 진행할 동아리의 공식 모임입니다/)).toBeInTheDocument();
       const card = screen.getByRole('article');
       expect(within(card).getByRole('heading', { name: '정기 세션' })).toBeInTheDocument();
-      expect(within(card).getByText('매주 목 · 19:00 - 21:00')).toBeInTheDocument();
+      // 첫 회차 2026-06-05(금) 기준. 서버 설명('매주 목요일')은 쓰지 않는다.
+      expect(within(card).getByText('매주 금 · 19:00 - 21:00')).toBeInTheDocument();
       expect(within(card).getByText('2 / 4회')).toBeInTheDocument();
       expect(within(card).getByRole('button', { name: '회차 접기' })).toHaveAttribute(
         'aria-expanded',

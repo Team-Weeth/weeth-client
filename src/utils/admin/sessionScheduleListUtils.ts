@@ -28,9 +28,25 @@ function formatSessionDate(isoStr: string): string {
   return `${short} (${day})`;
 }
 
-/** 반복 설명의 요일을 한 글자로 줄인다. 예: "매주 수요일" → "매주 수", "매주 월요일, 수요일" → "매주 월, 수" */
-function formatRecurrenceShort(description: string): string {
-  return description.replace(/([월화수목금토일])요일/g, '$1');
+/**
+ * 반복 주기 문구. 예: 매주 수, 매일, 매월 23일.
+ * 서버의 recurrenceDescription("매주 수요일 18시")은 시각을 포함하고, 실제 회차 시간과 다른 경우도 있어
+ * (예: "매일 0시"인데 회차는 17:00 시작) 쓰지 않는다. 반복 유형과 첫 회차 날짜로 직접 만든다.
+ * 시간은 formatTimeRange로 따로 붙인다.
+ */
+function formatRecurrenceCycle(group: AdminSessionGroup): string {
+  const datePart = group.sessions[0]?.start.slice(0, 10) ?? group.startDate;
+  const date = new Date(`${datePart}T12:00:00`);
+  switch (group.recurrenceType) {
+    case 'WEEKLY':
+      return `매주 ${DAY_LABELS[date.getDay()]}`;
+    case 'DAILY':
+      return '매일';
+    case 'MONTHLY':
+      return `매월 ${date.getDate()}일`;
+    default:
+      return '단일';
+  }
 }
 
 function isRepeating(group: AdminSessionGroup): boolean {
@@ -41,6 +57,6 @@ export {
   formatGroupDateRange,
   formatTimeRange,
   formatSessionDate,
-  formatRecurrenceShort,
+  formatRecurrenceCycle,
   isRepeating,
 };

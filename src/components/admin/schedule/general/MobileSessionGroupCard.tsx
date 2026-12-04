@@ -12,7 +12,7 @@ import { useClubId } from '@/stores';
 import { deriveChildSessionStatus, deriveSessionStatus } from '@/utils/admin/sessionUtils';
 import {
   formatGroupDateRange,
-  formatRecurrenceShort,
+  formatRecurrenceCycle,
   formatSessionDate,
   formatTimeRange,
   isRepeating,
@@ -133,7 +133,7 @@ function MobileSessionGroupCard({
 
   const recurrenceText = repeating
     ? [
-        group.recurrenceDescription && formatRecurrenceShort(group.recurrenceDescription),
+        formatRecurrenceCycle(group),
         firstSession && formatTimeRange(firstSession.start, firstSession.end),
       ]
         .filter(Boolean)

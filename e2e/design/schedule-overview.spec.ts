@@ -335,7 +335,7 @@ test.describe('일정 모아보기 — 모바일', () => {
         groupId: 1,
         title: '7기 정기모임',
         recurrenceType: 'WEEKLY',
-        recurrenceDescription: '매주 목요일',
+        recurrenceDescription: '매주 목요일 19시',
         startDate: day(-14),
         endDate: day(7),
         completedCount: 3,
@@ -376,7 +376,7 @@ test.describe('일정 모아보기 — 모바일', () => {
         groupId: 4,
         title: '엄청나게 긴 세션 이름 엄청나게 긴 세션 이름',
         recurrenceType: 'WEEKLY',
-        recurrenceDescription: '매주 목요일',
+        recurrenceDescription: '매주 목요일 19시',
         startDate: day(-30),
         endDate: day(-2),
         completedCount: 3,
@@ -454,8 +454,9 @@ test.describe('일정 모아보기 — 모바일', () => {
     });
 
     const dl = repeatCard.locator('dl');
-    // 서버의 "매주 목요일"을 시안처럼 "매주 목"으로 줄여 보여준다.
-    await expect(dl.getByText('매주 목 · 19:00 - 21:00')).toBeVisible();
+    // 서버 설명("매주 목요일 19시")은 쓰지 않고, 첫 회차(-14일) 요일과 실제 시간으로 보여준다.
+    const firstWeekday = '일월화수목금토'[new Date(`${day(-14)}T12:00:00`).getDay()];
+    await expect(dl.getByText(`매주 ${firstWeekday} · 19:00 - 21:00`)).toBeVisible();
     await design.check('정보 영역', dl, {
       width: 305,
       height: 60,
@@ -753,7 +754,7 @@ test.describe('일정 모아보기 — 모바일 수정 페이지', () => {
         groupId: 77,
         title: '7기 정기 모임',
         recurrenceType: 'WEEKLY',
-        recurrenceDescription: '매주 목요일',
+        recurrenceDescription: '매주 목요일 19시',
         startDate: '2026-07-02',
         endDate: '2026-07-30',
         completedCount: 0,
