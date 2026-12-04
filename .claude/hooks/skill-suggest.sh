@@ -36,6 +36,11 @@ if echo "$prompt" | grep -qE "반응형|모바일 ui|모바일 시안|모바일 
   suggestions+=("  → /figma-responsive   기존 화면에 모바일/태블릿 시안 반응형 추가 + 뷰포트별 검증")
 fi
 
+# /ui-motion
+if echo "$prompt" | grep -qE "애니메이션|모션|트랜지션|전환 효과|부드럽게|animation|transition"; then
+  suggestions+=("  → /ui-motion   인터랙션에 맞는 애니메이션 추천 + 추가")
+fi
+
 # /pr-writer
 if echo "$prompt" | grep -qE "pr 작성|pr 내용|풀리퀘 설명|pr description|pr body"; then
   suggestions+=("  → /pr-writer     PR 본문 자동 작성")

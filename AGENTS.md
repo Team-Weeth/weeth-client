@@ -27,6 +27,7 @@ Read the relevant document when the task needs it, not the entire list every tim
 | Folder placement and boundaries        | `.claude/rules/architecture.md`                                              |
 | Components and tokens                  | `.claude/rules/component-guide.md`, `.claude/rules/design-tokens.md`         |
 | Responsive layouts and breakpoints     | `.claude/rules/responsive.md` (workflow: `.claude/skills/figma-responsive/`) |
+| Interaction animations                 | `.claude/skills/ui-motion/SKILL.md`                                          |
 | TypeScript conventions                 | `.claude/rules/code-style.md`                                                |
 | API calls and server/client boundaries | `.claude/rules/data-fetching.md`                                             |
 | State and feature flags                | `.claude/rules/state-management.md`, `.claude/rules/feature-flag.md`         |
