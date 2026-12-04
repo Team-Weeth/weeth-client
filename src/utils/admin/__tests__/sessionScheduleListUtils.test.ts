@@ -2,6 +2,7 @@ import {
   formatGroupDateRange,
   formatTimeRange,
   formatSessionDate,
+  formatRecurrenceCycle,
   isRepeating,
 } from '@/utils/admin/sessionScheduleListUtils';
 import type { AdminSessionGroup } from '@/types/admin/session';
@@ -78,4 +79,45 @@ describe('isRepeating', () => {
       expect(isRepeating(createGroup({ recurrenceType: type }))).toBe(true);
     },
   );
+});
+
+describe('formatRecurrenceCycle', () => {
+  const session = (start: string) => ({
+    id: 1,
+    cardinal: 7,
+    title: '1회차',
+    start,
+    end: start.replace('T18', 'T20'),
+    status: 'SCHEDULED' as const,
+  });
+
+  it.each([
+    ['WEEKLY', '2026-09-23T18:00:00', '매주 수'],
+    ['WEEKLY', '2026-06-07T18:00:00', '매주 일'],
+    ['DAILY', '2026-05-10T18:00:00', '매일'],
+    ['MONTHLY', '2026-05-23T18:00:00', '매월 23일'],
+    ['NONE', '2026-05-23T18:00:00', '단일'],
+  ] as const)('%s, 첫 회차 %s → %s', (recurrenceType, start, expected) => {
+    expect(formatRecurrenceCycle(createGroup({ recurrenceType, sessions: [session(start)] }))).toBe(
+      expected,
+    );
+  });
+
+  it('서버 설명 문구의 시각을 쓰지 않는다', () => {
+    const group = createGroup({
+      recurrenceType: 'DAILY',
+      recurrenceDescription: '매일 0시',
+      sessions: [session('2026-05-10T18:00:00')],
+    });
+
+    expect(formatRecurrenceCycle(group)).toBe('매일');
+  });
+
+  it('회차가 없으면 그룹 시작일로 요일을 정한다', () => {
+    expect(
+      formatRecurrenceCycle(
+        createGroup({ recurrenceType: 'WEEKLY', startDate: '2026-09-23', sessions: [] }),
+      ),
+    ).toBe('매주 수');
+  });
 });

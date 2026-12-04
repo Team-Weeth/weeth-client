@@ -11,13 +11,15 @@ import { AdminSearchInput } from '@/components/admin/AdminSearchInput';
 import { MonthNavigator } from '@/components/admin/schedule/general/MonthNavigator';
 import { ScheduleList } from '@/components/admin/schedule/general/ScheduleList';
 import { ScheduleListSkeleton } from '@/components/admin/schedule/general/SchedulePageSkeleton';
+import { MobileScheduleOverview } from '@/components/admin/schedule/general/MobileScheduleOverview';
 import AdminBackIcon from '@/assets/icons/admin/ic_admin_back.svg';
 import AdminPlusIcon from '@/assets/icons/admin/ic_admin_plus.svg';
 import InfoCircleIcon from '@/assets/icons/info_circle.svg';
 import { isRepeating } from '@/utils/admin/sessionScheduleListUtils';
-import { matchesScheduleQuery } from '@/utils/admin/scheduleUtils';
+import { formatShortYearMonth, matchesScheduleQuery } from '@/utils/admin/scheduleUtils';
 import { useMonthNavigator } from '@/hooks/useMonthNavigator';
 import { useCardinalSelector } from '@/hooks/useCardinalSelector';
+import { useIsTablet } from '@/hooks/useIsTablet';
 import { useSessionMutations } from '@/hooks/admin/useSessionMutations';
 import {
   useAdminMonthlySchedules,
@@ -74,8 +76,19 @@ function ScheduleOverviewContent() {
   );
 
   const [searchValue, setSearchValue] = useState('');
+  const isTablet = useIsTablet();
   const [activeFilter, setActiveFilter] = useState<ScheduleType>('EVENT');
+  // 첫 렌더에는 페이드를 걸지 않고, 사용자가 탭을 바꾼 뒤부터 건다.
+  const [hasSwitchedTab, setHasSwitchedTab] = useState(false);
+  const handleFilterChange = (filter: ScheduleType) => {
+    if (filter === activeFilter) return;
+    setHasSwitchedTab(true);
+    setActiveFilter(filter);
+  };
+  const tabContentMotion =
+    hasSwitchedTab && 'animate-in fade-in duration-200 ease-out motion-reduce:animate-none';
   const chipRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const chipContainerRef = useRef<HTMLDivElement>(null);
   const [chipIndicator, setChipIndicator] = useState({ left: 0, width: 0, visible: false });
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [createModalTab, setCreateModalTab] = useState<ScheduleType>('EVENT');
@@ -102,12 +115,23 @@ function ScheduleOverviewContent() {
   const { mutate: deleteSchedule } = useDeleteSchedule();
   const { submitCreate, forceConfirmDialog } = useSessionMutations();
 
+  // 탭을 바꿀 때뿐 아니라 탭 영역 크기가 바뀔 때도 다시 잰다. 모바일 폭에서는 이 화면이 display:none이라
+  // 너비가 0으로 재지므로, PC 폭으로 넓어지거나 탭 숫자가 바뀌어 칩 너비가 달라지면 다시 맞춰야 한다.
   useEffect(() => {
     const index = FILTER_CHIPS.findIndex((c) => c.key === activeFilter);
     const el = chipRefs.current[index];
-    if (el) {
-      setChipIndicator({ left: el.offsetLeft, width: el.offsetWidth, visible: true });
-    }
+    const container = chipContainerRef.current;
+    if (!el || !container) return;
+
+    const measure = () => {
+      // 숨겨져 있을 때는 칩을 감춰 두어, 다시 보일 때 0 너비에서 늘어나는 전환이 생기지 않게 한다.
+      setChipIndicator({ left: el.offsetLeft, width: el.offsetWidth, visible: el.offsetWidth > 0 });
+    };
+    measure();
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    return () => observer.disconnect();
   }, [activeFilter]);
 
   const eventCount = schedules.filter((s) => s.type === 'EVENT').length;
@@ -151,176 +175,235 @@ function ScheduleOverviewContent() {
   };
 
   return (
-    <AdminPageContainer className="h-full">
-      <div className="flex min-h-0 flex-1 flex-col">
-        {/* Header */}
-        <div className="flex shrink-0 flex-col items-start gap-300 p-700">
-          <Button
-            variant="secondary"
-            size="icon-md"
-            aria-label="뒤로 가기"
-            onClick={() => router.back()}
-          >
-            <Icon src={AdminBackIcon} size={24} className="text-icon-normal" />
-          </Button>
-          <h1 className="typo-h2 text-text-strong">일정 모아보기</h1>
-        </div>
+    <>
+      <MobileScheduleOverview
+        className="tablet:hidden"
+        year={currentYear}
+        month={currentMonth}
+        onPrevMonth={handlePrevMonth}
+        onNextMonth={handleNextMonth}
+        activeFilter={activeFilter}
+        onFilterChange={handleFilterChange}
+        chipCounts={chipCounts}
+        searchValue={searchValue}
+        onSearchValueChange={setSearchValue}
+        schedules={sortedSchedules}
+        isEventLoading={isEventLoading}
+        isEventError={isEventError}
+        onRetryEvents={() => refetchEvents()}
+        sessionGroups={sessionGroups}
+        isSessionLoading={isSessionLoading}
+        isSessionError={isSessionError}
+        onRetrySessions={() => refetchSessions()}
+        onEditSchedule={setEditTarget}
+        onDeleteSchedule={handleDelete}
+        onEditGroup={handleEditGroup}
+        onEditSession={handleEditSession}
+        onCreate={openCreateModal}
+        // 모바일은 수정을 모달 대신 화면 안 페이지로 보여준다. 태블릿 이상은 아래 모달을 쓴다.
+        editSchedule={!isTablet && editTarget?.type === 'EVENT' ? editTarget : null}
+        editSession={isTablet ? null : editSessionTarget}
+        onCloseEdit={() => {
+          setEditTarget(null);
+          setEditSessionTarget(null);
+        }}
+      />
 
-        {/* Content */}
-        <div className="flex min-h-0 flex-1 flex-col gap-[22px] px-700 pb-[26px]">
-          {/* Filter chips */}
-          <div className="bg-background relative flex h-12 w-fit shrink-0 items-center gap-[5px] overflow-hidden rounded-md px-[6px]">
-            {/* Sliding indicator */}
-            <div
-              style={{ left: chipIndicator.left, width: chipIndicator.width }}
-              className={cn(
-                'border-line bg-container-floating absolute top-[6px] bottom-[6px] rounded-[10px] border',
-                chipIndicator.visible
-                  ? 'transition-[left,width] duration-200 ease-out'
-                  : 'opacity-0',
-              )}
-            />
-            {/* Chip buttons */}
-            {FILTER_CHIPS.map(({ key, label }, index) => {
-              const isActive = activeFilter === key;
-              return (
-                <button
-                  key={key}
-                  ref={(el) => {
-                    chipRefs.current[index] = el;
-                  }}
-                  type="button"
-                  onClick={() => setActiveFilter(key)}
-                  className={cn(
-                    'typo-button2 relative flex cursor-pointer items-center justify-center rounded-[10px] px-400 py-200 whitespace-nowrap transition-colors duration-200',
-                    isActive ? 'text-text-inverse' : 'text-text-alternative',
-                  )}
-                >
-                  {label} {chipCounts[key]}
-                </button>
-              );
-            })}
+      <AdminPageContainer className="tablet:flex hidden h-full">
+        <div className="flex min-h-0 flex-1 flex-col">
+          {/* Header */}
+          <div className="flex shrink-0 flex-col items-start gap-300 p-700">
+            <Button
+              variant="secondary"
+              size="icon-md"
+              aria-label="뒤로 가기"
+              onClick={() => router.back()}
+            >
+              <Icon src={AdminBackIcon} size={24} className="text-icon-normal" />
+            </Button>
+            <h1 className="typo-h2 text-text-strong">일정 모아보기</h1>
           </div>
 
-          {/* Below chips: optional SESSION banner + main content card */}
-          <div className="flex min-h-0 flex-1 flex-col gap-300">
-            {activeFilter === 'SESSION' && (
-              <div className="bg-background flex shrink-0 items-center gap-200 rounded-md px-300 py-400">
-                <Icon src={InfoCircleIcon} size={20} className="text-icon-alternative shrink-0" />
-                <p className="typo-body2 text-text-normal">
-                  세션은 출석을 진행할 동아리의 공식적인 모임을 관리합니다. 생성된 세션은 출석
-                  관리에 자동으로 연결되며, 출석 내역 확인 및 수정은 출석 관리 탭에서 진행해주세요.
-                </p>
-              </div>
-            )}
-
-            {/* Main content card */}
-            <div className="bg-background flex min-h-0 flex-col gap-700 overflow-hidden rounded-lg p-600">
-              <MonthNavigator
-                year={currentYear}
-                month={currentMonth}
-                onPrev={handlePrevMonth}
-                onNext={handleNextMonth}
-                className="shrink-0 justify-start"
+          {/* Content */}
+          <div className="flex min-h-0 flex-1 flex-col gap-[22px] px-700 pb-[26px]">
+            {/* Filter chips */}
+            <div
+              ref={chipContainerRef}
+              className="bg-background relative flex h-12 w-fit shrink-0 items-center gap-[5px] overflow-hidden rounded-md px-[6px]"
+            >
+              {/* Sliding indicator */}
+              <div
+                style={{ left: chipIndicator.left, width: chipIndicator.width }}
+                className={cn(
+                  'border-line bg-container-floating absolute top-[6px] bottom-[6px] rounded-[10px] border',
+                  chipIndicator.visible
+                    ? 'transition-[left,width] duration-200 ease-out'
+                    : 'opacity-0',
+                )}
               />
+              {/* Chip buttons */}
+              {FILTER_CHIPS.map(({ key, label }, index) => {
+                const isActive = activeFilter === key;
+                return (
+                  <button
+                    key={key}
+                    ref={(el) => {
+                      chipRefs.current[index] = el;
+                    }}
+                    type="button"
+                    onClick={() => handleFilterChange(key)}
+                    className={cn(
+                      'typo-button2 relative flex cursor-pointer items-center justify-center rounded-[10px] px-400 py-200 whitespace-nowrap transition-colors duration-200',
+                      isActive ? 'text-text-inverse' : 'text-text-alternative',
+                    )}
+                  >
+                    {label} {chipCounts[key]}
+                  </button>
+                );
+              })}
+            </div>
 
-              <div className="flex shrink-0 items-center justify-between gap-400">
-                <AdminSearchInput
-                  value={searchValue}
-                  onValueChange={setSearchValue}
-                  className="w-[492px] shrink-0"
-                />
-                <Button
-                  variant="primary"
-                  size="lg"
-                  className="shrink-0"
-                  onClick={() => openCreateModal(activeFilter)}
+            {/* Below chips: optional SESSION banner + main content card */}
+            <div className="flex min-h-0 flex-1 flex-col gap-300">
+              {activeFilter === 'SESSION' && (
+                <div
+                  className={cn(
+                    'bg-background flex shrink-0 items-center gap-200 rounded-md px-300 py-400',
+                    tabContentMotion,
+                  )}
                 >
-                  <Icon src={AdminPlusIcon} size={20} className="text-text-inverse mr-100" />
-                  {activeFilter === 'SESSION' ? '세션 생성' : '일정 생성'}
-                </Button>
-              </div>
+                  <Icon src={InfoCircleIcon} size={20} className="text-icon-alternative shrink-0" />
+                  <p className="typo-body2 text-text-normal">
+                    세션은 출석을 진행할 동아리의 공식적인 모임을 관리합니다. 생성된 세션은 출석
+                    관리에 자동으로 연결되며, 출석 내역 확인 및 수정은 출석 관리 탭에서
+                    진행해주세요.
+                  </p>
+                </div>
+              )}
 
-              {activeFilter === 'SESSION' ? (
-                isSessionLoading ? (
-                  <ScheduleListSkeleton />
-                ) : isSessionError ? (
-                  <div className="flex h-[188px] flex-col items-center justify-center gap-300">
-                    <p className="typo-body2 text-text-alternative">세션을 불러오지 못했습니다.</p>
-                    <Button variant="secondary" size="md" onClick={() => refetchSessions()}>
-                      다시 시도
-                    </Button>
-                  </div>
-                ) : (
-                  <SessionScheduleList
-                    className={sessionGroups.length > 0 ? 'min-h-0 flex-1' : undefined}
-                    sessions={sessionGroups}
-                    searchValue={searchValue}
-                    onEditGroup={handleEditGroup}
-                    onEditSession={handleEditSession}
+              {/* Main content card */}
+              <div className="bg-background flex min-h-0 flex-col gap-700 overflow-hidden rounded-lg p-600">
+                <MonthNavigator
+                  year={currentYear}
+                  month={currentMonth}
+                  onPrev={handlePrevMonth}
+                  onNext={handleNextMonth}
+                  formatLabel={formatShortYearMonth}
+                  className="shrink-0 justify-start"
+                />
+
+                <div className="flex shrink-0 items-center justify-between gap-400">
+                  <AdminSearchInput
+                    value={searchValue}
+                    onValueChange={setSearchValue}
+                    iconSize={24}
+                    // Figma 16084:100404 — 회색 카드 위의 흰 검색바 (492×48, radius 8, padding 12/16).
+                    // 태블릿 폭에서는 생성 버튼이 잘리지 않도록 남은 폭만큼 줄어든다.
+                    className="bg-container-neutral w-[492px] min-w-0 shrink"
                   />
-                )
-              ) : isEventLoading ? (
-                <ScheduleListSkeleton />
-              ) : isEventError ? (
-                <div className="flex h-[188px] flex-col items-center justify-center gap-300">
-                  <p className="typo-body2 text-text-alternative">일정을 불러오지 못했습니다.</p>
-                  <Button variant="secondary" size="md" onClick={() => refetchEvents()}>
-                    다시 시도
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    className="shrink-0"
+                    onClick={() => openCreateModal(activeFilter)}
+                  >
+                    <Icon src={AdminPlusIcon} size={20} className="text-text-inverse mr-100" />
+                    {activeFilter === 'SESSION' ? '세션 생성' : '일정 생성'}
                   </Button>
                 </div>
-              ) : (
-                <ScheduleList
-                  className={sortedSchedules.length > 0 ? 'min-h-0 flex-1' : undefined}
-                  schedules={sortedSchedules}
-                  onEdit={setEditTarget}
-                  onDelete={handleDelete}
-                />
-              )}
+
+                {/* 탭을 바꾸면 목록 영역만 다시 마운트해 페이드로 들어오게 한다. */}
+                <div
+                  key={activeFilter}
+                  className={cn('flex min-h-0 flex-1 flex-col', tabContentMotion)}
+                >
+                  {activeFilter === 'SESSION' ? (
+                    isSessionLoading ? (
+                      <ScheduleListSkeleton />
+                    ) : isSessionError ? (
+                      <div className="flex h-[188px] flex-col items-center justify-center gap-300">
+                        <p className="typo-body2 text-text-alternative">
+                          세션을 불러오지 못했습니다.
+                        </p>
+                        <Button variant="secondary" size="md" onClick={() => refetchSessions()}>
+                          다시 시도
+                        </Button>
+                      </div>
+                    ) : (
+                      <SessionScheduleList
+                        className={sessionGroups.length > 0 ? 'min-h-0 flex-1' : undefined}
+                        sessions={sessionGroups}
+                        searchValue={searchValue}
+                        onEditGroup={handleEditGroup}
+                        onEditSession={handleEditSession}
+                      />
+                    )
+                  ) : isEventLoading ? (
+                    <ScheduleListSkeleton />
+                  ) : isEventError ? (
+                    <div className="flex h-[188px] flex-col items-center justify-center gap-300">
+                      <p className="typo-body2 text-text-alternative">
+                        일정을 불러오지 못했습니다.
+                      </p>
+                      <Button variant="secondary" size="md" onClick={() => refetchEvents()}>
+                        다시 시도
+                      </Button>
+                    </div>
+                  ) : (
+                    <ScheduleList
+                      className={sortedSchedules.length > 0 ? 'min-h-0 flex-1' : undefined}
+                      schedules={sortedSchedules}
+                      onEdit={setEditTarget}
+                      onDelete={handleDelete}
+                    />
+                  )}
+                </div>
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <CreateScheduleModal
-        open={createModalOpen}
-        onOpenChange={setCreateModalOpen}
-        cardinalNumber={activeCardinal?.cardinalNumber ?? latestCardinal?.cardinalNumber ?? null}
-        activeTab={createModalTab}
-        onCreateSession={(body) => submitCreate(body)}
-      />
-
-      {editTarget?.type === 'EVENT' && (
-        <EditScheduleModal
-          key={editTarget.id}
-          open
-          onOpenChange={(open) => {
-            if (!open) setEditTarget(null);
-          }}
-          schedule={editTarget}
-          onDelete={handleDelete}
+        <CreateScheduleModal
+          open={createModalOpen}
+          onOpenChange={setCreateModalOpen}
+          cardinalNumber={activeCardinal?.cardinalNumber ?? latestCardinal?.cardinalNumber ?? null}
+          activeTab={createModalTab}
+          onCreateSession={(body) => submitCreate(body)}
         />
-      )}
 
-      {editSessionTarget !== null &&
-        (() => {
-          const t = editSessionTarget.target;
-          const key = 'sessions' in t ? (t.sessions[0]?.id ?? t.groupId) : t.id;
-          return (
-            <EditSessionModal
-              key={key}
-              open
-              onOpenChange={(open) => {
-                if (!open) setEditSessionTarget(null);
-              }}
-              target={t}
-              parentGroup={editSessionTarget.parentGroup}
-            />
-          );
-        })()}
+        {isTablet && editTarget?.type === 'EVENT' && (
+          <EditScheduleModal
+            key={editTarget.id}
+            open
+            onOpenChange={(open) => {
+              if (!open) setEditTarget(null);
+            }}
+            schedule={editTarget}
+            onDelete={handleDelete}
+          />
+        )}
+
+        {isTablet &&
+          editSessionTarget !== null &&
+          (() => {
+            const t = editSessionTarget.target;
+            const key = 'sessions' in t ? (t.sessions[0]?.id ?? t.groupId) : t.id;
+            return (
+              <EditSessionModal
+                key={key}
+                open
+                onOpenChange={(open) => {
+                  if (!open) setEditSessionTarget(null);
+                }}
+                target={t}
+                parentGroup={editSessionTarget.parentGroup}
+              />
+            );
+          })()}
+      </AdminPageContainer>
 
       {forceConfirmDialog}
-    </AdminPageContainer>
+    </>
   );
 }
 

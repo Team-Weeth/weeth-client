@@ -1,4 +1,4 @@
-import { matchesScheduleQuery } from '@/utils/admin/scheduleUtils';
+import { matchesScheduleQuery, formatShortYearMonth } from '@/utils/admin/scheduleUtils';
 
 describe('matchesScheduleQuery', () => {
   const schedule = { title: '주간 회의', location: '공학관 101호' };
@@ -19,5 +19,15 @@ describe('matchesScheduleQuery', () => {
   ])('장소가 %s여도 제목으로 검색된다', (_, location) => {
     expect(matchesScheduleQuery({ title: '엠티', location }, '엠티')).toBe(true);
     expect(matchesScheduleQuery({ title: '엠티', location }, '공학관')).toBe(false);
+  });
+});
+
+describe('formatShortYearMonth', () => {
+  it.each([
+    [2026, 6, '26년 6월'],
+    [2026, 12, '26년 12월'],
+    [2030, 1, '30년 1월'],
+  ])('%i년 %i월 → %s', (year, month, expected) => {
+    expect(formatShortYearMonth(year, month)).toBe(expected);
   });
 });

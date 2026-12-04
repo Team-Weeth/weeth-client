@@ -13,6 +13,12 @@ jest.mock('next/navigation', () => ({
 }));
 
 jest.mock('@/stores', () => ({ useClubId: () => 'club-1' }));
+// PC(태블릿 이상) 화면 대상 테스트라 수정은 모달로 연다. jsdom에는 matchMedia가 없다.
+jest.mock('@/hooks/useIsTablet', () => ({ useIsTablet: () => true }));
+// 모바일 트리는 MobileScheduleOverview.test.tsx에서 따로 검증한다. jsdom은 CSS로 숨긴 트리도 렌더링한다.
+jest.mock('@/components/admin/schedule/general/MobileScheduleOverview', () => ({
+  MobileScheduleOverview: () => null,
+}));
 
 const mockDeleteSchedule = jest.fn();
 jest.mock('@/hooks/queries/admin/useAdminScheduleQueries', () => ({
@@ -111,6 +117,17 @@ function setupMocks(options?: {
     isLoading: isSessionLoading,
   });
 }
+
+// jsdom에는 ResizeObserver가 없다. 탭 칩 위치를 다시 재는 용도라 동작 없는 대역으로 충분하다.
+class NoopResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+beforeAll(() => {
+  global.ResizeObserver = NoopResizeObserver as unknown as typeof ResizeObserver;
+});
 
 describe('ScheduleOverviewContent (integration)', () => {
   beforeEach(() => {
