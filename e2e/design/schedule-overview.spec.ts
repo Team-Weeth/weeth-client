@@ -573,3 +573,290 @@ test.describe('일정 모아보기 — 모바일', () => {
     );
   });
 });
+
+test.describe('일정 모아보기 — 모바일 수정 페이지', () => {
+  test.use({ ...FIGMA_VIEWPORTS.mobile, flagOverrides: { adminScheduleV2Enabled: true } });
+
+  // Figma 16148:103709 (일반 일정 수정) / 16149:104092 (세션 수정)
+  const EVENT = {
+    id: 910_001,
+    title: '중간고사 기간',
+    type: 'EVENT',
+    start: '2026-07-18T00:00:00',
+    end: '2026-07-23T23:59:00',
+    location: '가천관 123호',
+    cardinal: 7,
+    content: '',
+    name: '관리자',
+    createdAt: '2026-07-01T00:00:00',
+    modifiedAt: '2026-07-01T00:00:00',
+  };
+
+  test.beforeEach(async ({ page }) => {
+    // 수정·삭제 요청은 서버로 보내지 않는다.
+    await page.route('**/clubs/**', async (route) => {
+      if (route.request().method() === 'GET') return route.fallback();
+      await route.fulfill({ json: { code: 200, message: 'OK', data: null } });
+    });
+    await page.route('**/admin/clubs/*/events?**', (route) =>
+      route.request().method() !== 'GET'
+        ? route.fallback()
+        : route.fulfill({ json: { code: 200, message: 'OK', data: [EVENT] } }),
+    );
+    await page.route(`**/clubs/*/events/${EVENT.id}`, (route) =>
+      route.request().method() !== 'GET'
+        ? route.fallback()
+        : route.fulfill({ json: { code: 200, message: 'OK', data: EVENT } }),
+    );
+  });
+
+  // 폼 라벨이 htmlFor로 입력과 연결돼 있지 않아 getByLabel 대신 라벨이 속한 필드 안의 입력을 찾는다.
+  function fieldInput(page: import('@playwright/test').Page, label: string) {
+    return page
+      .getByText(label, { exact: true })
+      .locator('xpath=ancestor::div[contains(@class,"flex-col")][1]')
+      .locator('input, textarea')
+      .first();
+  }
+
+  async function openEventEdit(page: import('@playwright/test').Page) {
+    await page.goto(`/${clubId}/admin/schedule/overview?year=2026&month=7`);
+    const editButton = page.getByRole('article').getByRole('button', { name: '수정' });
+    const heading = page.getByRole('heading', { name: '일반 일정 수정' });
+    await expect(async () => {
+      await editButton.click();
+      await expect(heading).toBeVisible({ timeout: 1_000 });
+    }).toPass();
+    return heading;
+  }
+
+  test('일반 일정 수정 페이지', async ({ page, design }) => {
+    const heading = await openEventEdit(page);
+    await expect(page.getByRole('tablist', { name: '일정 유형' })).toHaveCount(0);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    const nav = heading.locator('xpath=../../..');
+    await design.check('페이지 내비게이션', nav, {
+      width: 375,
+      height: 40,
+      paddingTop: 4,
+      paddingLeft: 8,
+      rowGap: 4,
+    });
+    await design.check('제목', heading, { fontSize: 18, lineHeight: 22, fontWeight: 600 });
+    // button-onlyIcon 30×30, radius 10, button/neutral (16149:104201)
+    await design.check('더보기', page.getByRole('button', { name: '더보기' }), {
+      width: 30,
+      height: 30,
+      borderRadius: 10,
+      offsetRight: 8,
+      backgroundColor: 'var(--color-button-neutral)',
+    });
+
+    // (NEW) textfield — 라벨 14/18 padding 8/4, 입력 48 radius 8 padding 16, container/neutral-interaction
+    const titleInput = fieldInput(page, '일정 제목');
+    await design.check('제목 입력', titleInput, {
+      width: 339,
+      height: 48,
+      borderRadius: 8,
+      paddingLeft: 16,
+      offsetLeft: 18,
+      fontSize: 14,
+      lineHeight: 22,
+      backgroundColor: 'var(--color-container-neutral-interaction)',
+    });
+    const titleLabel = page.getByText('일정 제목', { exact: true });
+    await design.check('필드 라벨', titleLabel, { fontSize: 14, lineHeight: 18, fontWeight: 600 });
+    await design.spacing('헤더 → 첫 라벨', nav, titleLabel, { vertical: 12 + 8 + 8 }); // 헤더 묶음 pb 12 + Section pt 8 + 라벨 padding 8
+    await design.spacing('제목 라벨 → 입력', titleLabel, titleInput, { vertical: 8 });
+    await design.spacing('제목 입력 → 글자 수', titleInput, page.getByText('7/30'), {
+      vertical: 8,
+    });
+    await design.spacing(
+      '글자 수 → 시작 일자 라벨',
+      page.getByText('7/30'),
+      page.getByText('시작 일자'),
+      {
+        vertical: 16 + 6, // 필드 간격 16 + 라벨 위 6
+      },
+    );
+    await design.spacing('제목 입력 → 시작 일자 라벨', titleInput, page.getByText('시작 일자'), {
+      vertical: 8 + 16 + 16 + 6, // 카운터 위 8 + 카운터 16 + 필드 간격 16 + 라벨 위 6
+    });
+    // Frame 1000006753: 시작·종료 일자 묶음 사이 16, 날짜 칸 120×40 (16148:103730)
+    const startDateBox = page
+      .getByText('시작 일자')
+      .locator('xpath=../..')
+      .getByRole('button')
+      .first();
+    await design.check('날짜 칸', startDateBox, { width: 120, height: 40, borderRadius: 8 });
+    await design.spacing(
+      '시작 일자 칸 → 종료 일자 라벨',
+      startDateBox,
+      page.getByText('종료 일자'),
+      {
+        vertical: 16 + 6,
+      },
+    );
+    await design.check('장소 입력', fieldInput(page, '모임 장소 (선택)'), {
+      height: 48,
+      backgroundColor: 'var(--color-container-neutral-interaction)',
+    });
+    await design.check('설명 입력', page.getByPlaceholder('일정에 대한 설명을 입력해 주세요'), {
+      width: 339,
+      height: 150,
+      backgroundColor: 'var(--color-container-neutral-interaction)',
+    });
+
+    // 하단 바 — 16148:103749 padding 12/18/40, 버튼 339×48
+    await design.check('저장', page.getByRole('button', { name: '저장' }), {
+      width: 339,
+      height: 48,
+      borderRadius: 12,
+      offsetLeft: 18,
+      offsetBottom: 40,
+      fontSize: 16,
+      lineHeight: 24,
+    });
+    await design.screenshot('mobile-event-edit');
+
+    // 더보기 → 삭제하기 (16149:104197, 16px state/error)
+    await page.getByRole('button', { name: '더보기' }).click();
+    const deleteItem = page.getByRole('menuitem', { name: '삭제하기' });
+    await design.check('삭제하기', deleteItem, { color: 'var(--color-state-error)' });
+    await design.screenshot('mobile-event-edit-menu');
+  });
+
+  test('변경 후 뒤로 가기는 폐기 확인을 띄우고, 폐기하면 목록으로 돌아간다', async ({ page }) => {
+    await openEventEdit(page);
+
+    await page.getByRole('button', { name: '뒤로 가기' }).click();
+    await expect(page.getByRole('tablist', { name: '일정 유형' })).toBeVisible();
+
+    await openEventEdit(page);
+    const titleInput = fieldInput(page, '일정 제목');
+    await expect(async () => {
+      await titleInput.fill('');
+      await titleInput.fill('기말고사 기간');
+      await expect(titleInput).toHaveValue('기말고사 기간', { timeout: 1_000 });
+    }).toPass();
+
+    await page.getByRole('button', { name: '뒤로 가기' }).click();
+    await expect(page.getByText('변경사항을 폐기할까요?')).toBeVisible();
+    await page.getByRole('button', { name: '변경사항 폐기' }).click();
+    await expect(page.getByRole('tablist', { name: '일정 유형' })).toBeVisible();
+  });
+
+  test('세션 수정 페이지 — 기수·반복 설정은 현재 값만 보여준다', async ({ page, design }) => {
+    const sessions = [
+      {
+        groupId: 77,
+        title: '7기 정기 모임',
+        recurrenceType: 'WEEKLY',
+        recurrenceDescription: '매주 목요일',
+        startDate: '2026-07-02',
+        endDate: '2026-07-30',
+        completedCount: 0,
+        totalCount: 5,
+        status: 'SCHEDULED',
+        sessions: [
+          {
+            id: 920_001,
+            cardinal: 7,
+            title: '1회차',
+            start: '2026-07-02T19:00:00',
+            end: '2026-07-02T21:00:00',
+            status: 'SCHEDULED',
+          },
+        ],
+      },
+    ];
+    await page.route('**/admin/clubs/*/sessions**', (route) =>
+      route.request().method() !== 'GET'
+        ? route.fallback()
+        : route.fulfill({ json: { code: 200, message: 'OK', data: { thisWeek: [], sessions } } }),
+    );
+    await page.route('**/clubs/*/sessions/920001', (route) =>
+      route.request().method() !== 'GET'
+        ? route.fallback()
+        : route.fulfill({
+            json: {
+              code: 200,
+              message: 'OK',
+              data: {
+                ...EVENT,
+                id: 920_001,
+                type: 'SESSION',
+                title: '7기 정기 모임',
+                start: '2026-07-02T19:00:00',
+                end: '2026-07-02T21:00:00',
+              },
+            },
+          }),
+    );
+
+    await page.goto(`/${clubId}/admin/schedule/overview`);
+    const sessionTab = page.getByRole('tab', { name: /세션/ });
+    await expect(async () => {
+      await sessionTab.click();
+      await expect(sessionTab).toHaveAttribute('aria-selected', 'true', { timeout: 1_000 });
+    }).toPass();
+    await page.getByRole('button', { name: '7기 정기 모임 수정' }).click();
+    await expect(page.getByRole('heading', { name: '세션 수정' })).toBeVisible();
+
+    // Dropdown 120 wide, padding 8/8/12, container/neutral-interaction (16149:104109, 16149:104131)
+    for (const [name, label] of [
+      ['기수', '7기'],
+      ['반복 설정', '매주'],
+    ] as const) {
+      const dropdown = page.getByRole('button', { name: label, exact: true });
+      await expect(dropdown).toBeDisabled();
+      await design.check(`${name} 드롭다운`, dropdown, {
+        width: 120,
+        paddingLeft: 12,
+        paddingRight: 8,
+        borderRadius: 8,
+        backgroundColor: 'var(--color-container-neutral-interaction)',
+      });
+    }
+    await design.check('세션 저장', page.getByRole('button', { name: '저장' }), {
+      width: 339,
+      height: 48,
+      offsetBottom: 40,
+    });
+    await design.screenshot('mobile-session-edit');
+  });
+});
+
+test.describe('일정 모아보기 — 데스크톱 수정', () => {
+  test.use({ ...FIGMA_VIEWPORTS.desktop, flagOverrides: { adminScheduleV2Enabled: true } });
+
+  test('PC에서는 수정이 여전히 모달로 열린다', async ({ page }) => {
+    const event = {
+      id: 910_002,
+      title: '중간고사 기간',
+      type: 'EVENT',
+      start: '2026-07-18T00:00:00',
+      end: '2026-07-23T23:59:00',
+      location: '가천관 123호',
+      cardinal: 7,
+      content: '',
+      name: '관리자',
+      createdAt: '2026-07-01T00:00:00',
+      modifiedAt: '2026-07-01T00:00:00',
+    };
+    await page.route('**/admin/clubs/*/events?**', (route) =>
+      route.fulfill({ json: { code: 200, message: 'OK', data: [event] } }),
+    );
+    await page.route(`**/clubs/*/events/${event.id}`, (route) =>
+      route.fulfill({ json: { code: 200, message: 'OK', data: event } }),
+    );
+    await page.goto(`/${clubId}/admin/schedule/overview?year=2026&month=7`);
+    const dialog = page.getByRole('dialog');
+    await expect(async () => {
+      await page.getByRole('button', { name: '수정' }).click();
+      await expect(dialog).toBeVisible({ timeout: 1_000 });
+    }).toPass();
+    await expect(dialog.getByRole('heading', { name: '일반 일정 수정' })).toBeVisible();
+  });
+});

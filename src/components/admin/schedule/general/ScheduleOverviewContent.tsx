@@ -19,6 +19,7 @@ import { isRepeating } from '@/utils/admin/sessionScheduleListUtils';
 import { formatShortYearMonth, matchesScheduleQuery } from '@/utils/admin/scheduleUtils';
 import { useMonthNavigator } from '@/hooks/useMonthNavigator';
 import { useCardinalSelector } from '@/hooks/useCardinalSelector';
+import { useIsTablet } from '@/hooks/useIsTablet';
 import { useSessionMutations } from '@/hooks/admin/useSessionMutations';
 import {
   useAdminMonthlySchedules,
@@ -75,6 +76,7 @@ function ScheduleOverviewContent() {
   );
 
   const [searchValue, setSearchValue] = useState('');
+  const isTablet = useIsTablet();
   const [activeFilter, setActiveFilter] = useState<ScheduleType>('EVENT');
   // 첫 렌더에는 페이드를 걸지 않고, 사용자가 탭을 바꾼 뒤부터 건다.
   const [hasSwitchedTab, setHasSwitchedTab] = useState(false);
@@ -198,6 +200,13 @@ function ScheduleOverviewContent() {
         onEditGroup={handleEditGroup}
         onEditSession={handleEditSession}
         onCreate={openCreateModal}
+        // 모바일은 수정을 모달 대신 화면 안 페이지로 보여준다. 태블릿 이상은 아래 모달을 쓴다.
+        editSchedule={!isTablet && editTarget?.type === 'EVENT' ? editTarget : null}
+        editSession={isTablet ? null : editSessionTarget}
+        onCloseEdit={() => {
+          setEditTarget(null);
+          setEditSessionTarget(null);
+        }}
       />
 
       <AdminPageContainer className="tablet:flex hidden h-full">
@@ -361,7 +370,7 @@ function ScheduleOverviewContent() {
           onCreateSession={(body) => submitCreate(body)}
         />
 
-        {editTarget?.type === 'EVENT' && (
+        {isTablet && editTarget?.type === 'EVENT' && (
           <EditScheduleModal
             key={editTarget.id}
             open
@@ -373,7 +382,8 @@ function ScheduleOverviewContent() {
           />
         )}
 
-        {editSessionTarget !== null &&
+        {isTablet &&
+          editSessionTarget !== null &&
           (() => {
             const t = editSessionTarget.target;
             const key = 'sessions' in t ? (t.sessions[0]?.id ?? t.groupId) : t.id;

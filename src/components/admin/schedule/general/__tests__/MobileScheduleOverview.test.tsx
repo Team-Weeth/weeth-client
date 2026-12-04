@@ -15,6 +15,29 @@ jest.mock('next/navigation', () => ({
 
 jest.mock('@/stores', () => ({ useClubId: () => 'club-1' }));
 
+// 수정 페이지는 각자의 테스트에서 검증한다. 여기서는 어떤 페이지를 어떤 값으로 띄우는지만 본다.
+jest.mock('@/components/admin/schedule/general/MobileScheduleEditPage', () => ({
+  MobileScheduleEditPage: ({
+    schedule,
+    onClose,
+  }: {
+    schedule: { title: string };
+    onClose: () => void;
+  }) => (
+    <section aria-label="일반 일정 수정">
+      {schedule.title}
+      <button type="button" onClick={onClose}>
+        닫기
+      </button>
+    </section>
+  ),
+}));
+jest.mock('@/components/admin/schedule/general/MobileSessionEditPage', () => ({
+  MobileSessionEditPage: (props: Record<string, unknown>) => (
+    <section aria-label="세션 수정">{JSON.stringify(props)}</section>
+  ),
+}));
+
 function createSchedule(overrides: Partial<Schedule> = {}): Schedule {
   return {
     id: 1,
@@ -85,6 +108,9 @@ function renderMobile(overrides: Partial<MobileScheduleOverviewProps> = {}) {
     onEditGroup: jest.fn(),
     onEditSession: jest.fn(),
     onCreate: jest.fn(),
+    editSchedule: null,
+    editSession: null,
+    onCloseEdit: jest.fn(),
     ...overrides,
   };
   render(<MobileScheduleOverview {...props} />);
@@ -188,6 +214,43 @@ describe('MobileScheduleOverview', () => {
     const input = screen.getByRole('textbox', { name: '일정 검색' });
     expect(input).toBeInTheDocument();
     expect(input).not.toHaveFocus();
+  });
+
+  describe('수정 페이지 전환', () => {
+    it('수정할 일반 일정이 있으면 목록 대신 수정 페이지를 보여주고, 닫으면 알린다', async () => {
+      const user = userEvent.setup();
+      const props = renderMobile({ editSchedule: createSchedule({ title: '중간고사 기간' }) });
+
+      const page = screen.getByRole('region', { name: '일반 일정 수정' });
+      expect(page).toHaveTextContent('중간고사 기간');
+      expect(screen.queryByRole('tablist', { name: '일정 유형' })).not.toBeInTheDocument();
+
+      await user.click(within(page).getByRole('button', { name: '닫기' }));
+      expect(props.onCloseEdit).toHaveBeenCalled();
+    });
+
+    it('반복 세션 그룹을 수정하면 첫 회차와 반복 유형으로 세션 수정 페이지를 띄운다', () => {
+      const group = createSessionGroup();
+      renderMobile({ editSession: { target: group } });
+
+      const page = screen.getByRole('region', { name: '세션 수정' });
+      expect(JSON.parse(page.textContent ?? '{}')).toMatchObject({
+        sessionId: 10,
+        isRecurring: true,
+        isChildOfRecurringGroup: false,
+        groupId: 1,
+        recurrenceType: 'WEEKLY',
+      });
+    });
+
+    it('반복 그룹의 회차를 수정하면 자식 회차로 표시한다', () => {
+      const group = createSessionGroup();
+      renderMobile({ editSession: { target: group.sessions[1], parentGroup: group } });
+
+      expect(
+        JSON.parse(screen.getByRole('region', { name: '세션 수정' }).textContent ?? '{}'),
+      ).toMatchObject({ sessionId: 11, isRecurring: true, isChildOfRecurringGroup: true });
+    });
   });
 
   describe('세션 탭', () => {

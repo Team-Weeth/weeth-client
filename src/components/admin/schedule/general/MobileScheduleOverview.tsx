@@ -6,7 +6,9 @@ import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { MonthNavigator } from '@/components/admin/schedule/general/MonthNavigator';
+import { MobileScheduleEditPage } from '@/components/admin/schedule/general/MobileScheduleEditPage';
 import { MobileScheduleItem } from '@/components/admin/schedule/general/MobileScheduleItem';
+import { MobileSessionEditPage } from '@/components/admin/schedule/general/MobileSessionEditPage';
 import { MobileSessionGroupCard } from '@/components/admin/schedule/general/MobileSessionGroupCard';
 import { ScheduleListSkeleton } from '@/components/admin/schedule/general/SchedulePageSkeleton';
 import AdminBackIcon from '@/assets/icons/admin/ic_admin_back.svg';
@@ -17,6 +19,7 @@ import InfoCircleIcon from '@/assets/icons/info_circle.svg';
 import SearchIcon from '@/assets/icons/search.svg';
 import { ADMIN_DEFAULT_TYPO } from '@/constants/admin/typography.constants';
 import { formatShortYearMonth } from '@/utils/admin/scheduleUtils';
+import { resolveSessionEditContext } from '@/utils/admin/scheduleFormUtils';
 import { isRepeating } from '@/utils/admin/sessionScheduleListUtils';
 import type { Schedule, ScheduleType } from '@/types/admin/schedule';
 import type { AdminSession, AdminSessionGroup } from '@/types/admin/session';
@@ -121,6 +124,11 @@ interface MobileScheduleOverviewProps {
   onEditGroup: (group: AdminSessionGroup) => void;
   onEditSession: (session: AdminSession) => void;
   onCreate: (type: ScheduleType) => void;
+  /** 수정 중인 일반 일정. 있으면 목록 대신 수정 페이지를 보여준다. */
+  editSchedule: Schedule | null;
+  /** 수정 중인 세션(그룹 또는 회차). 있으면 목록 대신 수정 페이지를 보여준다. */
+  editSession: { target: AdminSession | AdminSessionGroup; parentGroup?: AdminSessionGroup } | null;
+  onCloseEdit: () => void;
 }
 
 /**
@@ -154,6 +162,9 @@ function MobileScheduleOverview({
   onEditGroup,
   onEditSession,
   onCreate,
+  editSchedule,
+  editSession,
+  onCloseEdit,
 }: MobileScheduleOverviewProps) {
   const router = useRouter();
   const [searchMode, setSearchMode] = useState<SearchMode>('closed');
@@ -190,6 +201,36 @@ function MobileScheduleOverview({
   };
 
   const searchLabel = isSessionTab ? '세션 검색' : '일정 검색';
+
+  // 수정 페이지는 목록과 같은 자리에 띄운다. 이 컴포넌트는 계속 마운트되어 있어 검색·탭 상태가 유지된다.
+  if (editSchedule) {
+    return (
+      <MobileScheduleEditPage
+        key={editSchedule.id}
+        className={className}
+        schedule={editSchedule}
+        onClose={onCloseEdit}
+        onDelete={onDeleteSchedule}
+      />
+    );
+  }
+  if (editSession) {
+    const context = resolveSessionEditContext(editSession.target, editSession.parentGroup);
+    if (context.sessionId !== null) {
+      return (
+        <MobileSessionEditPage
+          key={context.sessionId}
+          className={className}
+          sessionId={context.sessionId}
+          isRecurring={context.isRecurring}
+          isChildOfRecurringGroup={context.isChildOfRecurringGroup}
+          groupId={context.groupId}
+          recurrenceType={context.recurrenceType}
+          onClose={onCloseEdit}
+        />
+      );
+    }
+  }
 
   return (
     // 위쪽 12px: 어드민 상단 바와 페이지 내비게이션 사이 여백 (시안 외 추가, 사용자 요청)
