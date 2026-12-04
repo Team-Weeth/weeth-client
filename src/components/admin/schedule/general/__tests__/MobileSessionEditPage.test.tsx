@@ -27,6 +27,7 @@ function createHookState(overrides: Partial<ReturnType<typeof useEditSessionForm
     updateForm: jest.fn(),
     hasChanges: false,
     isValid: true,
+    isPending: false,
     submit: jest.fn(),
     saveConfirmOpen: false,
     setSaveConfirmOpen: jest.fn(),
@@ -117,8 +118,11 @@ describe('MobileSessionEditPage', () => {
     expect(state.submit).toHaveBeenCalled();
   });
 
-  it('입력이 올바르지 않으면 저장할 수 없다', () => {
-    renderPage({ isValid: false });
+  it.each([
+    ['입력이 올바르지 않으면', { isValid: false }],
+    ['저장 중이면', { isPending: true }],
+  ])('%s 저장할 수 없다', (_, overrides) => {
+    renderPage(overrides);
 
     expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
   });

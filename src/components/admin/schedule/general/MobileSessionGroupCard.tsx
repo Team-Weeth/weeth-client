@@ -149,7 +149,7 @@ function MobileSessionGroupCard({
         <div className="flex items-start justify-between gap-400">
           <div className="flex min-w-0 flex-col gap-[2px]">
             <div className="flex min-w-0 items-center gap-100">
-              <h3 className="typo-sub3 text-text-strong truncate">{group.title}</h3>
+              <h2 className="typo-sub3 text-text-strong truncate">{group.title}</h2>
               {repeating && (
                 <span className="typo-caption1 bg-state-success/10 text-state-success inline-flex h-6 shrink-0 items-center rounded-full px-200">
                   반복

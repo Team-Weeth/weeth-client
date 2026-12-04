@@ -113,8 +113,11 @@ function renderMobile(overrides: Partial<MobileScheduleOverviewProps> = {}) {
     onCloseEdit: jest.fn(),
     ...overrides,
   };
-  render(<MobileScheduleOverview {...props} />);
-  return props;
+  const { rerender } = render(<MobileScheduleOverview {...props} />);
+  return Object.assign(props, {
+    rerender: (next: Partial<MobileScheduleOverviewProps>) =>
+      rerender(<MobileScheduleOverview {...props} {...next} />),
+  });
 }
 
 describe('MobileScheduleOverview', () => {
@@ -227,6 +230,21 @@ describe('MobileScheduleOverview', () => {
 
       await user.click(within(page).getByRole('button', { name: '닫기' }));
       expect(props.onCloseEdit).toHaveBeenCalled();
+    });
+
+    it('수정 페이지에서 돌아와도 접어 둔 회차 상태가 유지된다', async () => {
+      const user = userEvent.setup();
+      const props = renderMobile({ activeFilter: 'SESSION' });
+      await user.click(screen.getByRole('button', { name: '회차 접기' }));
+
+      props.rerender({ editSession: { target: props.sessionGroups[0] } });
+      expect(screen.getByRole('region', { name: '세션 수정' })).toBeInTheDocument();
+      props.rerender({ editSession: null });
+
+      expect(screen.getByRole('button', { name: '회차 펼치기' })).toHaveAttribute(
+        'aria-expanded',
+        'false',
+      );
     });
 
     it('반복 세션 그룹을 수정하면 첫 회차와 반복 유형으로 세션 수정 페이지를 띄운다', () => {

@@ -48,6 +48,7 @@ function EditSessionModalContent({
     form,
     updateForm,
     isValid,
+    isPending,
     submit: handleSubmit,
     saveConfirmOpen,
     setSaveConfirmOpen,
@@ -144,7 +145,12 @@ function EditSessionModalContent({
           placement="above-right"
           tone="primary"
         >
-          <Button variant="primary" size="lg" disabled={!isValid} onClick={handleSubmit}>
+          <Button
+            variant="primary"
+            size="lg"
+            disabled={!isValid || isPending}
+            onClick={handleSubmit}
+          >
             저장
           </Button>
         </CustomAlertDialog>

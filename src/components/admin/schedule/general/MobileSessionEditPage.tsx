@@ -79,6 +79,7 @@ function MobileSessionEditPageContent({
     form,
     updateForm,
     isValid,
+    isPending,
     submit,
     saveConfirmOpen,
     setSaveConfirmOpen,
@@ -125,7 +126,7 @@ function MobileSessionEditPageContent({
             placement="above-right"
             tone="primary"
           >
-            <MobileEditSaveButton disabled={!isValid} onClick={submit} />
+            <MobileEditSaveButton disabled={!isValid || isPending} onClick={submit} />
           </CustomAlertDialog>
         }
       >

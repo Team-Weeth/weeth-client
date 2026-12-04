@@ -40,7 +40,7 @@ function MobileScheduleItem({
       {/* Content column */}
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-start justify-between gap-200">
-          <h3 className="typo-sub3 text-text-strong min-w-0 truncate">{schedule.title}</h3>
+          <h2 className="typo-sub3 text-text-strong min-w-0 truncate">{schedule.title}</h2>
           <ScheduleTag variant="type" className="shrink-0">
             {SCHEDULE_TYPE_LABEL[schedule.type]}
           </ScheduleTag>

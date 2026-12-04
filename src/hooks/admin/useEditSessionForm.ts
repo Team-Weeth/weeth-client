@@ -61,7 +61,7 @@ function useEditSessionForm({
   const [saveConfirmOpen, setSaveConfirmOpen] = useState(false);
   const [discardSource, setDiscardSource] = useState<DiscardSource | null>(null);
 
-  const { submitUpdate, submitDeleteSession, submitDeleteGroup, forceConfirmDialog } =
+  const { submitUpdate, submitDeleteSession, submitDeleteGroup, isUpdating, forceConfirmDialog } =
     useSessionMutations();
 
   const hasChanges = isFormChanged(form, initialForm);
@@ -92,7 +92,7 @@ function useEditSessionForm({
 
   /** 반복 세션이면 저장 범위를 묻고, 단일 세션이면 바로 저장한다. */
   const submit = () => {
-    if (!isValid) return;
+    if (!isValid || isUpdating) return;
     if (isRecurring) setSaveConfirmOpen(true);
     else runUpdate('this');
   };
@@ -145,6 +145,7 @@ function useEditSessionForm({
     updateForm,
     hasChanges,
     isValid,
+    isPending: isUpdating,
     submit,
     saveConfirmOpen,
     setSaveConfirmOpen,

@@ -202,250 +202,255 @@ function MobileScheduleOverview({
 
   const searchLabel = isSessionTab ? '세션 검색' : '일정 검색';
 
-  // 수정 페이지는 목록과 같은 자리에 띄운다. 이 컴포넌트는 계속 마운트되어 있어 검색·탭 상태가 유지된다.
-  if (editSchedule) {
-    return (
-      <MobileScheduleEditPage
-        key={editSchedule.id}
-        className={className}
-        schedule={editSchedule}
-        onClose={onCloseEdit}
-        onDelete={onDeleteSchedule}
-      />
-    );
-  }
-  if (editSession) {
-    const context = resolveSessionEditContext(editSession.target, editSession.parentGroup);
-    if (context.sessionId !== null) {
-      return (
-        <MobileSessionEditPage
-          key={context.sessionId}
-          className={className}
-          sessionId={context.sessionId}
-          isRecurring={context.isRecurring}
-          isChildOfRecurringGroup={context.isChildOfRecurringGroup}
-          groupId={context.groupId}
-          recurrenceType={context.recurrenceType}
-          onClose={onCloseEdit}
-        />
-      );
-    }
-  }
+  // 수정 페이지는 목록과 같은 자리에 띄우고, 목록은 언마운트하지 않고 hidden으로 숨긴다.
+  // 그래야 돌아왔을 때 검색·탭뿐 아니라 회차 펼침 상태와 목록 스크롤 위치까지 유지된다.
+  const sessionEditContext = editSession
+    ? resolveSessionEditContext(editSession.target, editSession.parentGroup)
+    : null;
+  const editPage = editSchedule ? (
+    <MobileScheduleEditPage
+      key={editSchedule.id}
+      className={className}
+      schedule={editSchedule}
+      onClose={onCloseEdit}
+      onDelete={onDeleteSchedule}
+    />
+  ) : sessionEditContext && sessionEditContext.sessionId !== null ? (
+    <MobileSessionEditPage
+      key={sessionEditContext.sessionId}
+      className={className}
+      sessionId={sessionEditContext.sessionId}
+      isRecurring={sessionEditContext.isRecurring}
+      isChildOfRecurringGroup={sessionEditContext.isChildOfRecurringGroup}
+      groupId={sessionEditContext.groupId}
+      recurrenceType={sessionEditContext.recurrenceType}
+      onClose={onCloseEdit}
+    />
+  ) : null;
 
   return (
-    // 위쪽 12px: 어드민 상단 바와 페이지 내비게이션 사이 여백 (시안 외 추가, 사용자 요청)
-    <div
-      className={cn('bg-container-neutral flex h-full flex-col overflow-hidden pt-300', className)}
-    >
-      {/* Page navigation — Figma PageNavigation_v4: 높이 40, padding 4/8, column, gap 4 (일반·검색 상태 공통) */}
-      <div className="flex h-10 shrink-0 flex-col items-start gap-100 self-stretch px-200 py-100">
-        {searchMode !== 'closed' ? (
-          // 검색 바는 x 18(컨테이너 8 + 10), 높이 36이라 컨테이너 아래 padding 4 위로 겹친다 (Figma 16136:103624).
-          <div
-            key="search"
-            className={cn(
-              'flex w-full items-center gap-400 px-[10px]',
-              hasToggledSearch && HEADER_SWAP_MOTION,
-            )}
-          >
-            <div className="border-line flex h-9 min-w-0 flex-1 items-center rounded-[10px] border bg-neutral-200 px-[11px]">
-              <Icon
-                src={AdminSearchSmallIcon}
-                size={16}
-                className="text-icon-alternative shrink-0"
-              />
-              <input
-                autoFocus={searchMode === 'icon'}
-                type="text"
-                aria-label={searchLabel}
-                value={searchValue}
-                onChange={(e) => onSearchValueChange(e.target.value)}
-                placeholder="검색어를 입력하세요"
-                className="typo-body2 text-text-normal placeholder:text-text-disabled min-w-0 flex-1 bg-transparent pl-200 focus:outline-none"
-              />
-              {searchValue && (
+    <>
+      {editPage}
+      {/* 위쪽 12px: 어드민 상단 바와 페이지 내비게이션 사이 여백 (시안 외 추가, 사용자 요청) */}
+      <div
+        hidden={editPage !== null}
+        className={cn(
+          'bg-container-neutral flex h-full flex-col overflow-hidden pt-300',
+          className,
+        )}
+      >
+        {/* Page navigation — Figma PageNavigation_v4: 높이 40, padding 4/8, column, gap 4 (일반·검색 상태 공통) */}
+        <div className="flex h-10 shrink-0 flex-col items-start gap-100 self-stretch px-200 py-100">
+          {searchMode !== 'closed' ? (
+            // 검색 바는 x 18(컨테이너 8 + 10), 높이 36이라 컨테이너 아래 padding 4 위로 겹친다 (Figma 16136:103624).
+            <div
+              key="search"
+              className={cn(
+                'flex w-full items-center gap-400 px-[10px]',
+                hasToggledSearch && HEADER_SWAP_MOTION,
+              )}
+            >
+              <div className="border-line flex h-9 min-w-0 flex-1 items-center rounded-[10px] border bg-neutral-200 px-[11px]">
+                <Icon
+                  src={AdminSearchSmallIcon}
+                  size={16}
+                  className="text-icon-alternative shrink-0"
+                />
+                <input
+                  autoFocus={searchMode === 'icon'}
+                  type="text"
+                  aria-label={searchLabel}
+                  value={searchValue}
+                  onChange={(e) => onSearchValueChange(e.target.value)}
+                  placeholder="검색어를 입력하세요"
+                  className="typo-body2 text-text-normal placeholder:text-text-disabled min-w-0 flex-1 bg-transparent pl-200 focus:outline-none"
+                />
+                {searchValue && (
+                  <button
+                    type="button"
+                    aria-label="검색어 지우기"
+                    className="text-icon-alternative ml-100 flex size-[18px] shrink-0 cursor-pointer items-center justify-center"
+                    onClick={() => onSearchValueChange('')}
+                  >
+                    <Icon src={AdminDeleteIcon} size={14} />
+                  </button>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={closeSearch}
+                className="typo-body1 text-text-alternative active:text-text-strong shrink-0 cursor-pointer"
+              >
+                취소
+              </button>
+            </div>
+          ) : (
+            <div
+              key="nav"
+              className={cn(
+                'flex h-8 w-full items-center justify-between',
+                hasToggledSearch && HEADER_SWAP_MOTION,
+              )}
+            >
+              <div className="flex min-w-0 items-center">
                 <button
                   type="button"
-                  aria-label="검색어 지우기"
-                  className="text-icon-alternative ml-100 flex size-[18px] shrink-0 cursor-pointer items-center justify-center"
-                  onClick={() => onSearchValueChange('')}
+                  aria-label="뒤로 가기"
+                  className="flex size-8 cursor-pointer items-center justify-center"
+                  onClick={() => router.back()}
                 >
-                  <Icon src={AdminDeleteIcon} size={14} />
+                  <Icon src={AdminBackIcon} size={24} className="text-icon-normal" />
                 </button>
-              )}
+                {/* 디자인은 default Sub1(18px). 어드민 영역의 typo-sub1은 16px이다. */}
+                <h1 className={cn(ADMIN_DEFAULT_TYPO.sub1, 'text-text-normal truncate')}>
+                  일정 모아보기
+                </h1>
+              </div>
+              <button
+                type="button"
+                aria-label="검색"
+                className="flex size-8 cursor-pointer items-center justify-center"
+                onClick={() => changeSearchMode('icon')}
+              >
+                <Icon src={SearchIcon} size={21} className="text-icon-normal" />
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={closeSearch}
-              className="typo-body1 text-text-alternative active:text-text-strong shrink-0 cursor-pointer"
-            >
-              취소
-            </button>
-          </div>
-        ) : (
+          )}
+        </div>
+
+        {/* Filter chips */}
+        <div className="shrink-0 px-450 py-200">
           <div
-            key="nav"
+            role="tablist"
+            aria-label="일정 유형"
+            className="bg-background relative flex gap-[5px] rounded-md p-[5px]"
+          >
+            {/* PC 뷰처럼 선택 배경 하나가 옆 탭으로 미끄러진다. 두 탭 너비가 같아 transform으로 옮긴다. */}
+            <span
+              aria-hidden
+              data-testid="filter-indicator"
+              style={{
+                transform: `translateX(calc(${activeIndex * 100}% + ${activeIndex * 5}px))`,
+              }}
+              className="border-line bg-container-floating absolute inset-y-[5px] left-[5px] w-[calc((100%-15px)/2)] rounded-[10px] border transition-transform duration-200 ease-out motion-reduce:transition-none"
+            />
+            {FILTER_CHIPS.map(({ key, label }) => {
+              const isActive = activeFilter === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => handleFilterChange(key)}
+                  className={cn(
+                    // Figma 테두리는 안쪽에 그려지므로 세로 여백을 1px 줄여 높이 44px를 맞춘다. 테두리는 투명하게 남겨 높이를 유지한다.
+                    'typo-button2 relative flex-1 cursor-pointer rounded-[10px] border border-transparent px-400 py-[11px] transition-colors duration-200 motion-reduce:transition-none',
+                    isActive ? 'text-text-on-floating' : 'text-text-alternative',
+                  )}
+                >
+                  {label} {chipCounts[key]}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <MonthNavigator
+          year={year}
+          month={month}
+          onPrev={onPrevMonth}
+          onNext={onNextMonth}
+          formatLabel={formatShortYearMonth}
+          className="shrink-0 py-300"
+        />
+
+        {/* Content — 탭을 바꾸면 들어오는 내용만 페이드한다 (PC 뷰와 같음) */}
+        {isSessionTab ? (
+          <div
+            key="SESSION"
             className={cn(
-              'flex h-8 w-full items-center justify-between',
-              hasToggledSearch && HEADER_SWAP_MOTION,
+              'flex min-h-0 flex-1 flex-col gap-300 overflow-y-auto overscroll-contain px-450 pt-200 pb-600',
+              hasSwitchedTab && TAB_CONTENT_MOTION,
             )}
           >
-            <div className="flex min-w-0 items-center">
-              <button
-                type="button"
-                aria-label="뒤로 가기"
-                className="flex size-8 cursor-pointer items-center justify-center"
-                onClick={() => router.back()}
-              >
-                <Icon src={AdminBackIcon} size={24} className="text-icon-normal" />
-              </button>
-              {/* 디자인은 default Sub1(18px). 어드민 영역의 typo-sub1은 16px이다. */}
-              <h1 className={cn(ADMIN_DEFAULT_TYPO.sub1, 'text-text-normal truncate')}>
-                일정 모아보기
-              </h1>
+            <div className="bg-background flex shrink-0 items-start gap-200 rounded-md px-300 py-400">
+              <Icon src={InfoCircleIcon} size={20} className="text-icon-alternative shrink-0" />
+              <p className="typo-caption2 text-text-normal">
+                세션은 출석을 진행할 동아리의 공식 모임입니다.
+                <br />
+                출석 확인 및 수정은 출석 관리에서 진행해주세요.
+              </p>
             </div>
-            <button
-              type="button"
-              aria-label="검색"
-              className="flex size-8 cursor-pointer items-center justify-center"
-              onClick={() => changeSearchMode('icon')}
-            >
-              <Icon src={SearchIcon} size={21} className="text-icon-normal" />
-            </button>
+            {isSessionLoading ? (
+              <ScheduleListSkeleton />
+            ) : isSessionError ? (
+              <ListError message="세션을 불러오지 못했습니다." onRetry={onRetrySessions} />
+            ) : (
+              <MobileSessionCardList
+                sessions={filteredSessions}
+                onEditGroup={onEditGroup}
+                onEditSession={onEditSession}
+              />
+            )}
+          </div>
+        ) : (
+          // 표 아래 30px 여백은 시안 고정값이다 (spacing 토큰에 30px 없음).
+          <div
+            key="EVENT"
+            className={cn(
+              'flex min-h-0 flex-1 flex-col px-450 pt-200 pb-[30px]',
+              hasSwitchedTab && TAB_CONTENT_MOTION,
+            )}
+          >
+            <div className="border-line bg-container-neutral flex min-h-0 flex-1 flex-col overflow-clip rounded-lg border">
+              <div className="bg-container-neutral-interaction typo-sub3 text-text-alternative shrink-0 px-400 py-300">
+                일정 내용
+              </div>
+              <div
+                data-testid="event-list-scroller"
+                className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+                onScroll={handleEventListScroll}
+              >
+                {isEventLoading ? (
+                  <ScheduleListSkeleton />
+                ) : isEventError ? (
+                  <ListError message="일정을 불러오지 못했습니다." onRetry={onRetryEvents} />
+                ) : schedules.length === 0 ? (
+                  <EmptyMessage>아직 등록된 일정이 없어요</EmptyMessage>
+                ) : (
+                  schedules.map((schedule, index) => (
+                    <MobileScheduleItem
+                      key={schedule.id}
+                      schedule={schedule}
+                      isLast={index === schedules.length - 1}
+                      onEdit={() => onEditSchedule(schedule)}
+                      onDelete={() => onDeleteSchedule(schedule)}
+                    />
+                  ))
+                )}
+              </div>
+            </div>
           </div>
         )}
-      </div>
 
-      {/* Filter chips */}
-      <div className="shrink-0 px-450 py-200">
+        {/* Create bar */}
         <div
-          role="tablist"
-          aria-label="일정 유형"
-          className="bg-background relative flex gap-[5px] rounded-md p-[5px]"
+          className="bg-container-neutral shrink-0 px-450 pt-300"
+          style={{ paddingBottom: 'max(40px, env(safe-area-inset-bottom, 40px))' }}
         >
-          {/* PC 뷰처럼 선택 배경 하나가 옆 탭으로 미끄러진다. 두 탭 너비가 같아 transform으로 옮긴다. */}
-          <span
-            aria-hidden
-            data-testid="filter-indicator"
-            style={{ transform: `translateX(calc(${activeIndex * 100}% + ${activeIndex * 5}px))` }}
-            className="border-line bg-container-floating absolute inset-y-[5px] left-[5px] w-[calc((100%-15px)/2)] rounded-[10px] border transition-transform duration-200 ease-out motion-reduce:transition-none"
-          />
-          {FILTER_CHIPS.map(({ key, label }) => {
-            const isActive = activeFilter === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => handleFilterChange(key)}
-                className={cn(
-                  // Figma 테두리는 안쪽에 그려지므로 세로 여백을 1px 줄여 높이 44px를 맞춘다. 테두리는 투명하게 남겨 높이를 유지한다.
-                  'typo-button2 relative flex-1 cursor-pointer rounded-[10px] border border-transparent px-400 py-[11px] transition-colors duration-200 motion-reduce:transition-none',
-                  isActive ? 'text-text-on-floating' : 'text-text-alternative',
-                )}
-              >
-                {label} {chipCounts[key]}
-              </button>
-            );
-          })}
+          <Button
+            variant="primary"
+            size="lg"
+            className={cn(ADMIN_DEFAULT_TYPO.button1, 'w-full gap-100')}
+            onClick={() => onCreate(activeFilter)}
+          >
+            <Icon src={AdminPlusIcon} size={20} className="text-text-inverse" />
+            {isSessionTab ? '세션 생성' : '일정 생성'}
+          </Button>
         </div>
       </div>
-
-      <MonthNavigator
-        year={year}
-        month={month}
-        onPrev={onPrevMonth}
-        onNext={onNextMonth}
-        formatLabel={formatShortYearMonth}
-        className="shrink-0 py-300"
-      />
-
-      {/* Content — 탭을 바꾸면 들어오는 내용만 페이드한다 (PC 뷰와 같음) */}
-      {isSessionTab ? (
-        <div
-          key="SESSION"
-          className={cn(
-            'flex min-h-0 flex-1 flex-col gap-300 overflow-y-auto overscroll-contain px-450 pt-200 pb-600',
-            hasSwitchedTab && TAB_CONTENT_MOTION,
-          )}
-        >
-          <div className="bg-background flex shrink-0 items-start gap-200 rounded-md px-300 py-400">
-            <Icon src={InfoCircleIcon} size={20} className="text-icon-alternative shrink-0" />
-            <p className="typo-caption2 text-text-normal">
-              세션은 출석을 진행할 동아리의 공식 모임입니다.
-              <br />
-              출석 확인 및 수정은 출석 관리에서 진행해주세요.
-            </p>
-          </div>
-          {isSessionLoading ? (
-            <ScheduleListSkeleton />
-          ) : isSessionError ? (
-            <ListError message="세션을 불러오지 못했습니다." onRetry={onRetrySessions} />
-          ) : (
-            <MobileSessionCardList
-              sessions={filteredSessions}
-              onEditGroup={onEditGroup}
-              onEditSession={onEditSession}
-            />
-          )}
-        </div>
-      ) : (
-        // 표 아래 30px 여백은 시안 고정값이다 (spacing 토큰에 30px 없음).
-        <div
-          key="EVENT"
-          className={cn(
-            'flex min-h-0 flex-1 flex-col px-450 pt-200 pb-[30px]',
-            hasSwitchedTab && TAB_CONTENT_MOTION,
-          )}
-        >
-          <div className="border-line bg-container-neutral flex min-h-0 flex-1 flex-col overflow-clip rounded-lg border">
-            <div className="bg-container-neutral-interaction typo-sub3 text-text-alternative shrink-0 px-400 py-300">
-              일정 내용
-            </div>
-            <div
-              data-testid="event-list-scroller"
-              className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
-              onScroll={handleEventListScroll}
-            >
-              {isEventLoading ? (
-                <ScheduleListSkeleton />
-              ) : isEventError ? (
-                <ListError message="일정을 불러오지 못했습니다." onRetry={onRetryEvents} />
-              ) : schedules.length === 0 ? (
-                <EmptyMessage>아직 등록된 일정이 없어요</EmptyMessage>
-              ) : (
-                schedules.map((schedule, index) => (
-                  <MobileScheduleItem
-                    key={schedule.id}
-                    schedule={schedule}
-                    isLast={index === schedules.length - 1}
-                    onEdit={() => onEditSchedule(schedule)}
-                    onDelete={() => onDeleteSchedule(schedule)}
-                  />
-                ))
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Create bar */}
-      <div
-        className="bg-container-neutral shrink-0 px-450 pt-300"
-        style={{ paddingBottom: 'max(40px, env(safe-area-inset-bottom, 40px))' }}
-      >
-        <Button
-          variant="primary"
-          size="lg"
-          className={cn(ADMIN_DEFAULT_TYPO.button1, 'w-full gap-100')}
-          onClick={() => onCreate(activeFilter)}
-        >
-          <Icon src={AdminPlusIcon} size={20} className="text-text-inverse" />
-          {isSessionTab ? '세션 생성' : '일정 생성'}
-        </Button>
-      </div>
-    </div>
+    </>
   );
 }
 
