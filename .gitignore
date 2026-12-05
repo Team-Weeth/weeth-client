@@ -58,3 +58,7 @@ docs/.obsidian/
 # Figma MCP (contains API token)
 .mcp.json
 figma_meta.json
+
+# Claude task workflow (per-task, not committed)
+.claude/tasks/current-task.md
+.claude/metrics/
