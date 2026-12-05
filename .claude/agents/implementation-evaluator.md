@@ -18,7 +18,9 @@ implementation conversation, and that is by design. **All output MUST be written
 
 ## Inputs (from the spawn prompt)
 
-- Diff baseline (commit/branch) — evaluate `git diff <baseline>` only
+- Diff baseline (commit/branch) — evaluate `git diff <baseline>` plus untracked files
+- Untracked file list — new files are not in `git diff`; confirm with `git status --porcelain`
+  (`??` entries) and Read each one that belongs to the implementation
 - Task file path (e.g. `.claude/tasks/current-task.md`)
 - Optionally: previous findings to re-verify (re-evaluation round)
 

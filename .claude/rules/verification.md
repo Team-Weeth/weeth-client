@@ -7,12 +7,18 @@ Creator-evaluator separation: the session that implements never grades its own w
 1. **Task file first**: for work at the scale of a new feature, API integration, domain
    logic change, behavior-changing refactor, or multi-file change — copy
    `.claude/tasks/template.md` to `.claude/tasks/current-task.md` and fill it in at the
-   START of the work (planning stage), before implementing. Never write it retroactively.
+   START of the work (planning stage), before implementing. Never write it retroactively,
+   except for a manual `/verify-implementation` on work that had no task file: then quote the
+   user's original request verbatim, derive criteria only from that request (never from what
+   was implemented), and mark the file `작성 시점: 사후 (수동 평가)` under the title.
 2. **No self-PASS**: when an active task file exists, the completion report MUST quote the
    `verify-implementation` evaluation result. The builder never declares PASS itself.
 3. **Clean up after evaluation**: `current-task.md` is per-task and not committed (only
-   `template.md` is tracked). An *active* task file = `current-task.md` with a populated
-   `## 수용 기준` section. A bare/placeholder file does not gate evaluation.
+   `template.md` is tracked). After the final report (PASS, or escalation after the last
+   NEEDS_WORK), move it to `.claude/tasks/done/<WTH-번호 또는 slug>.md` (also gitignored) so a
+   finished task never gates the next one; re-testing later (e.g. after a server deploy) moves
+   it back. An *active* task file = `current-task.md` whose `## 수용 기준` has at least one
+   written criterion — template placeholders (`<...>`, `...`) do not count.
 
 ## Evaluation Gate
 
@@ -21,9 +27,11 @@ Creator-evaluator separation: the session that implements never grades its own w
 | New feature / screen, API integration, domain logic change, behavior-changing refactor, multi-file change | Required | implement → `verify-implementation` skill (auto, before reporting done) |
 | Docs/comments, config values, typo/single-line fix, test-only tweak, formatting | None | `pnpm typecheck` + `pnpm lint` + affected Jest + CI (no evaluator spawn) |
 
-Borderline → write the task file (err toward evaluation). The user can always invoke
-`/verify-implementation` manually. When skipping evaluation on borderline work, append
-`{"date":"...","task":"...","tier":"skipped"}` to `.claude/metrics/eval-log.jsonl`.
+Documentation-only changes (Markdown, comments, rule/skill text) take the second row even
+when they span several files; "multi-file change" means runtime code. Borderline → write the
+task file (err toward evaluation). The user can always invoke `/verify-implementation`
+manually. When skipping evaluation on borderline work, run `mkdir -p .claude/metrics` and
+append `{"date":"...","task":"...","tier":"skipped"}` to `.claude/metrics/eval-log.jsonl`.
 
 ## Task File Format (`.claude/tasks/current-task.md`)
 

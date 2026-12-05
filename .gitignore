@@ -61,4 +61,5 @@ figma_meta.json
 
 # Claude task workflow (per-task, not committed)
 .claude/tasks/current-task.md
+.claude/tasks/done/
 .claude/metrics/
