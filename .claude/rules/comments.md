@@ -42,6 +42,8 @@ they exist. The content also ends in a noun form and states the condition for re
   normal comment explaining why plus a TODO if it should be removed later.
 - Do not leave a TODO for work you are doing in the current task; finish it or record it
   in the task file.
+- `[API]` / `[디자인]` / `[기획]` TODOs pair with an entry in the task file's
+  `## 외부 확인 사항` (`.claude/rules/verification.md`) when a task file is active.
 
 ## 주석 처리된 코드
 
