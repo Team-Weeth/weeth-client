@@ -99,7 +99,7 @@ function ScheduleOverviewContent() {
   } | null>(null);
 
   const {
-    data: schedules = [],
+    data: monthly,
     isLoading: isEventLoading,
     isError: isEventError,
     refetch: refetchEvents,
@@ -110,6 +110,7 @@ function ScheduleOverviewContent() {
     isError: isSessionError,
     refetch: refetchSessions,
   } = useAdminMonthlySessionList(currentYear, currentMonth, activeCardinal?.cardinalNumber);
+  const schedules = monthly?.schedules ?? [];
   const sessionGroups = sessionData?.sessions ?? [];
 
   const { mutate: deleteSchedule } = useDeleteSchedule();
@@ -134,11 +135,9 @@ function ScheduleOverviewContent() {
     return () => observer.disconnect();
   }, [activeFilter]);
 
-  const eventCount = schedules.filter((s) => s.type === 'EVENT').length;
-  const sessionGroupCount = sessionGroups.length;
   const chipCounts: Record<ScheduleType, number> = {
-    EVENT: eventCount,
-    SESSION: sessionGroupCount,
+    EVENT: monthly?.eventCount ?? 0,
+    SESSION: monthly?.sessionGroupCount ?? 0,
   };
 
   const eventFiltered = schedules.filter(

@@ -77,11 +77,12 @@ function SchedulePageContent() {
     setCreateModalOpen(true);
   };
 
-  const { data: schedules = [], isLoading: isSchedulesLoading } = useAdminMonthlySchedules(
+  const { data: monthly, isLoading: isSchedulesLoading } = useAdminMonthlySchedules(
     currentYear,
     currentMonth,
     selectedCardinalId !== null ? activeCardinal?.cardinalNumber : undefined,
   );
+  const schedules = monthly?.schedules ?? [];
   const { mutate: deleteSchedule } = useDeleteSchedule();
   const { submitCreate, forceConfirmDialog } = useSessionMutations();
 
