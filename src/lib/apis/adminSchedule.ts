@@ -1,6 +1,12 @@
 import { apiClient } from '@/lib/apis/client';
 import type { ApiResponse } from '@/types/common';
-import type { CreateEventBody, ScheduleDetail, UpdateEventBody } from '@/types/admin/schedule';
+import type {
+  AdminMonthlySchedule,
+  AdminScheduleDetail,
+  CreateEventBody,
+  ScheduleType,
+  UpdateEventBody,
+} from '@/types/admin/schedule';
 import type {
   AdminSessionListData,
   CreateSessionBody,
@@ -8,20 +14,27 @@ import type {
   UpdateSessionBody,
 } from '@/types/admin/session';
 
+// TODO: [API] 서버 WTH-69(#149)·WTH-84(#153) 머지·dev 배포 후 실제 응답으로 재검증 (WTH-75)
 export const adminScheduleApi = {
-  getEventList: (clubId: string, start: string, end: string, cardinal?: number) =>
-    apiClient.get<ApiResponse<ScheduleDetail[]>>(`/admin/clubs/${clubId}/events`, {
+  /** 일반 일정 + 정기모임 기간별 통합 조회. start·end는 ISO 로컬 일시 */
+  getMonthlySchedules: (clubId: string, start: string, end: string, cardinal?: number) =>
+    apiClient.get<ApiResponse<AdminMonthlySchedule>>(`/admin/clubs/${clubId}/schedules`, {
       params: { start, end, ...(cardinal !== undefined ? { cardinal } : {}) },
     }),
-  getEventDetail: (clubId: string, eventId: number) =>
-    apiClient.get<ApiResponse<ScheduleDetail>>(`/clubs/${clubId}/events/${eventId}`),
-  getSessionDetail: (clubId: string, sessionId: number) =>
-    apiClient.get<ApiResponse<ScheduleDetail>>(`/clubs/${clubId}/sessions/${sessionId}`),
-  // TODO: 서버 API가 start/end 날짜 필터를 지원하지 않아 전체 세션을 반환함.
-  // 서버에 월간 필터 파라미터가 추가되면 getSessionList에 start/end를 전달하도록 수정 필요.
-  getSessionList: (clubId: string, cardinal?: number) =>
+  getScheduleDetail: (clubId: string, id: number, type: ScheduleType) =>
+    apiClient.get<ApiResponse<AdminScheduleDetail>>(`/admin/clubs/${clubId}/schedules/${id}`, {
+      params: { type },
+    }),
+  /** 기간을 주려면 start·end를 함께 전달 (하나만 보내면 20309) */
+  getSessionList: (
+    clubId: string,
+    options?: { cardinal?: number; period?: { start: string; end: string } },
+  ) =>
     apiClient.get<ApiResponse<AdminSessionListData>>(`/admin/clubs/${clubId}/sessions`, {
-      params: cardinal !== undefined ? { cardinal } : undefined,
+      params: {
+        ...(options?.cardinal !== undefined ? { cardinal: options.cardinal } : {}),
+        ...(options?.period ?? {}),
+      },
     }),
   createSession: (clubId: string, body: CreateSessionBody) =>
     apiClient.post<ApiResponse<null>>(`/admin/clubs/${clubId}/sessions`, body),
