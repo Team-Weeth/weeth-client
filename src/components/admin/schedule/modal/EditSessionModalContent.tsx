@@ -13,6 +13,10 @@ import { CustomAlertDialog } from '@/components/alert';
 import AdminCloseIcon from '@/assets/icons/admin/ic_admin_close.svg';
 import AdminMeatballIcon from '@/assets/icons/admin/ic_admin_meatball.svg';
 import { ModalIconButton } from '@/components/admin/modal/ModalIconButton';
+import {
+  SessionCardinalField,
+  SessionRecurrenceFields,
+} from '@/components/admin/schedule/general/SessionOptionFields';
 import { useEditSessionForm } from '@/hooks/admin/useEditSessionForm';
 import { SCHEDULE_MODAL_FOOTER_CLASS } from './constants';
 import { DiscardConfirmArea } from './DiscardConfirmArea';
@@ -29,6 +33,8 @@ interface EditSessionModalContentProps {
   isChildOfRecurringGroup?: boolean;
   /** 반복 세션일 때만 값이 있음 (그룹 전체 삭제용) */
   groupId: number | null;
+  /** 반복 주기 변경 가능 여부. 이전 회차가 있는 반복 정기모임은 첫 회차에서만 변경 가능 */
+  canChangeRecurrenceType?: boolean;
   onClose: () => void;
   hasChangesRef: RefObject<boolean>;
   requestCloseRef: RefObject<(() => void) | null>;
@@ -39,14 +45,19 @@ function EditSessionModalContent({
   isRecurring,
   isChildOfRecurringGroup = false,
   groupId,
+  canChangeRecurrenceType = true,
   onClose,
   hasChangesRef,
   requestCloseRef,
 }: EditSessionModalContentProps) {
   const {
+    detail,
     hasChanges,
     form,
     updateForm,
+    sessionOptions,
+    updateSessionOptions,
+    isRecurrenceEndValid,
     isValid,
     isPending,
     submit: handleSubmit,
@@ -118,6 +129,22 @@ function EditSessionModalContent({
           onFormChange={updateForm}
           titleLabel="세션 제목"
           titlePlaceholder="예 : 7기 정기 모임"
+          afterTitle={
+            <SessionCardinalField
+              value={sessionOptions.cardinal}
+              onChange={(cardinal) => updateSessionOptions({ cardinal })}
+            />
+          }
+          afterDateRange={
+            <SessionRecurrenceFields
+              form={form}
+              options={sessionOptions}
+              onChange={updateSessionOptions}
+              currentRecurrenceType={detail.recurrenceType ?? 'NONE'}
+              canChangeRecurrenceType={canChangeRecurrenceType}
+              isRecurrenceEndValid={isRecurrenceEndValid}
+            />
+          }
         />
       </div>
 
