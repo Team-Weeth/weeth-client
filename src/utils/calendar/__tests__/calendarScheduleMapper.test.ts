@@ -1,4 +1,9 @@
-import { toBaseUiSchedule, toUiScheduleDetail } from '@/utils/calendar/calendarScheduleMapper';
+import {
+  toBaseUiSchedule,
+  toUiAdminScheduleDetail,
+  toUiScheduleDetail,
+} from '@/utils/calendar/calendarScheduleMapper';
+import type { AdminScheduleDetail } from '@/types/admin/schedule';
 import type { ScheduleDetail, ScheduleItem } from '@/types/api/schedule';
 
 jest.mock('@/utils/shared/date', () => ({
@@ -171,5 +176,68 @@ describe('toUiScheduleDetail', () => {
     expect(result.attendees?.[0].imageUrl).toBe('https://img.com/1.jpg');
     expect(result.attendees?.[0].department).toBe('컴퓨터공학과');
     expect(result.attendees?.[0].name).toBe('홍길동');
+  });
+});
+
+function mockAdminDetail(overrides?: Partial<AdminScheduleDetail>): AdminScheduleDetail {
+  return {
+    id: 5,
+    type: 'SESSION',
+    title: '정기 모임',
+    description: '어드민 설명',
+    location: '공학관',
+    cardinal: 7,
+    start: '2026-09-20T14:00:00',
+    end: '2026-09-20T16:00:00',
+    creatorName: '홍길동',
+    code: 1234,
+    totalAttendees: 1,
+    attendees: [{ name: '김철수', department: '컴퓨터공학과', role: 'ADMIN' }],
+    ...overrides,
+  };
+}
+
+describe('toUiAdminScheduleDetail', () => {
+  it('설명·주최자·참석자를 유저 상세와 같은 UI 형태로 변환한다', () => {
+    const result = toUiAdminScheduleDetail(mockAdminDetail(), 'club-1');
+
+    expect(result).toMatchObject({
+      id: 5,
+      title: '정기 모임',
+      description: '어드민 설명',
+      location: '공학관',
+      host: { name: '홍길동' },
+      attendeeCount: 1,
+      attendees: [{ name: '김철수', department: '컴퓨터공학과', position: '운영진' }],
+      clubId: 'club-1',
+    });
+  });
+
+  it('내 출석 상태가 없어 출석 체크 영역을 표시하지 않는다', () => {
+    const result = toUiAdminScheduleDetail(mockAdminDetail(), 'club-1');
+
+    expect(result.hasAttendanceCheck).toBe(false);
+    expect(result.attendanceStatus).toBeUndefined();
+  });
+
+  it('EVENT처럼 null인 필드는 비워 둔다', () => {
+    const result = toUiAdminScheduleDetail(
+      mockAdminDetail({
+        type: 'EVENT',
+        description: null,
+        location: null,
+        creatorName: null,
+        code: null,
+        totalAttendees: null,
+        attendees: null,
+      }),
+      null,
+    );
+
+    expect(result.description).toBeUndefined();
+    expect(result.location).toBeUndefined();
+    expect(result.host).toBeUndefined();
+    expect(result.attendeeCount).toBeUndefined();
+    expect(result.attendees).toBeUndefined();
   });
 });

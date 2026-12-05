@@ -258,7 +258,7 @@ describe('MobileScheduleOverview', () => {
         isRecurring: true,
         isChildOfRecurringGroup: false,
         groupId: 1,
-        recurrenceType: 'WEEKLY',
+        canChangeRecurrenceType: true,
       });
     });
 

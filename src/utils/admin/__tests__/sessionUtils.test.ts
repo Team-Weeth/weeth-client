@@ -1,6 +1,6 @@
-import { isSessionInProgress } from '@/utils/admin/sessionUtils';
+import { toSessionStatus } from '@/utils/admin/sessionUtils';
 
-describe('isSessionInProgress', () => {
+describe('toSessionStatus', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     jest.setSystemTime(new Date(2026, 10, 28, 15, 0)); // 2026-11-28 15:00
@@ -11,11 +11,42 @@ describe('isSessionInProgress', () => {
   });
 
   it.each([
-    ['시작일이 오늘이면 진행 중이다', '2026-11-28T19:00:00', '2026-11-28T21:00:00', true],
-    ['종료일이 지났으면 진행 중이 아니다', '2026-11-27T19:00:00', '2026-11-27T21:00:00', false],
-    ['시작일이 오지 않았으면 진행 중이 아니다', '2026-11-29T19:00:00', '2026-11-29T21:00:00', false],
-    ['여러 날짜에 걸친 세션은 종료일까지 진행 중이다', '2026-11-27T23:00:00', '2026-11-28T02:00:00', true],
-  ])('%s', (_, start, end, expected) => {
-    expect(isSessionInProgress(start, end)).toBe(expected);
+    [
+      'CLOSED면 날짜와 관계없이 완료다',
+      'CLOSED',
+      '2026-11-28T19:00:00',
+      '2026-11-28T21:00:00',
+      'COMPLETED',
+    ],
+    [
+      'OPEN이고 오늘이 기간 안이면 진행 중이다',
+      'OPEN',
+      '2026-11-28T19:00:00',
+      '2026-11-28T21:00:00',
+      'OPEN',
+    ],
+    [
+      'OPEN이고 시작일 전이면 예정이다',
+      'OPEN',
+      '2026-11-29T19:00:00',
+      '2026-11-29T21:00:00',
+      'SCHEDULED',
+    ],
+    [
+      'OPEN이어도 종료일이 지났으면 완료로 본다',
+      'OPEN',
+      '2026-11-27T19:00:00',
+      '2026-11-27T21:00:00',
+      'COMPLETED',
+    ],
+    [
+      '상태가 없으면 날짜로 판정한다',
+      null,
+      '2026-11-29T19:00:00',
+      '2026-11-29T21:00:00',
+      'SCHEDULED',
+    ],
+  ] as const)('%s', (_, sessionStatus, start, end, expected) => {
+    expect(toSessionStatus(sessionStatus, start, end)).toBe(expected);
   });
 });

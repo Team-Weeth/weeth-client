@@ -98,18 +98,24 @@ function createSessionGroup(overrides: Partial<AdminSessionGroup> = {}): AdminSe
 function setupMocks(options?: {
   schedules?: Schedule[];
   sessionGroups?: AdminSessionGroup[];
+  counts?: { eventCount: number; sessionGroupCount: number };
   isEventLoading?: boolean;
   isSessionLoading?: boolean;
 }) {
   const {
     schedules = [],
     sessionGroups = [],
+    counts,
     isEventLoading = false,
     isSessionLoading = false,
   } = options ?? {};
 
   scheduleQueries.useAdminMonthlySchedules.mockReturnValue({
-    data: schedules,
+    data: {
+      eventCount: counts?.eventCount ?? schedules.filter((s) => s.type === 'EVENT').length,
+      sessionGroupCount: counts?.sessionGroupCount ?? sessionGroups.length,
+      schedules,
+    },
     isLoading: isEventLoading,
   });
   scheduleQueries.useAdminMonthlySessionList.mockReturnValue({
@@ -228,15 +234,16 @@ describe('ScheduleOverviewContent (integration)', () => {
     expect(screen.getByRole('button', { name: /세션 생성/ })).toBeInTheDocument();
   });
 
-  it('필터 칩에 개수가 표시된다', () => {
+  it('필터 칩 개수는 서버 응답의 eventCount·sessionGroupCount를 표시한다', () => {
     setupMocks({
       schedules: [createSchedule({ id: 1 }), createSchedule({ id: 2 })],
       sessionGroups: [createSessionGroup()],
+      counts: { eventCount: 5, sessionGroupCount: 3 },
     });
 
     render(<ScheduleOverviewContent />);
 
-    expect(screen.getByText(/일반 일정 2/)).toBeInTheDocument();
-    expect(screen.getByText(/세션 1/)).toBeInTheDocument();
+    expect(screen.getByText(/일반 일정 5/)).toBeInTheDocument();
+    expect(screen.getByText(/세션 3/)).toBeInTheDocument();
   });
 });

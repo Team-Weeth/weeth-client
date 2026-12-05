@@ -24,7 +24,10 @@ function createGroup(overrides: Partial<AdminSessionGroup> = {}): AdminSessionGr
     completedCount: 1,
     totalCount: 4,
     status: 'OPEN',
-    sessions: [createSession(), createSession({ id: 11, title: '2회차' })],
+    sessions: [
+      createSession(),
+      createSession({ id: 11, title: '2회차', start: '2026-06-12T19:00:00' }),
+    ],
     ...overrides,
   };
 }
@@ -37,6 +40,7 @@ describe('resolveSessionEditContext', () => {
       isChildOfRecurringGroup: false,
       groupId: 1,
       recurrenceType: 'WEEKLY',
+      canChangeRecurrenceType: true,
     });
   });
 
@@ -48,6 +52,7 @@ describe('resolveSessionEditContext', () => {
       isChildOfRecurringGroup: true,
       groupId: 1,
       recurrenceType: 'WEEKLY',
+      canChangeRecurrenceType: false,
     });
   });
 
@@ -58,7 +63,13 @@ describe('resolveSessionEditContext', () => {
       isChildOfRecurringGroup: false,
       groupId: null,
       recurrenceType: 'NONE',
+      canChangeRecurrenceType: true,
     });
+  });
+
+  it('반복 그룹의 첫 회차는 이전 회차가 없어 반복 주기를 바꿀 수 있다', () => {
+    const group = createGroup();
+    expect(resolveSessionEditContext(group.sessions[0], group).canChangeRecurrenceType).toBe(true);
   });
 
   it('회차가 없는 그룹이면 대상 세션이 없다', () => {
