@@ -3,8 +3,10 @@
 import { useState } from 'react';
 
 import { CustomAlertDialog } from '@/components/alert';
+import { ScheduleDeleteAlertDialog } from '@/components/admin/schedule/modal/ScheduleDeleteAlertDialog';
 import {
   isSessionForceRequiredError,
+  isSessionInProgressDeleteError,
   useCreateSession,
   useDeleteSession,
   useDeleteSessionGroup,
@@ -36,6 +38,8 @@ interface SubmitOptions {
  */
 function useSessionMutations() {
   const [forceConfirm, setForceConfirm] = useState<ForceConfirm | null>(null);
+  // 출석 진행 중(20310)이라 삭제를 거부당했을 때의 안내. force로도 우회할 수 없어 [확인]만 제공
+  const [inProgressAlertOpen, setInProgressAlertOpen] = useState(false);
 
   const { mutate: createSession } = useCreateSession();
   const { mutate: updateSession, isPending: isUpdating } = useUpdateSession();
@@ -87,6 +91,10 @@ function useSessionMutations() {
       {
         onSuccess: () => options?.onSuccess?.(),
         onError: (error) => {
+          if (isSessionInProgressDeleteError(error)) {
+            setInProgressAlertOpen(true);
+            return;
+          }
           if (!force && isSessionForceRequiredError(error)) {
             setForceConfirm({
               title: '출석 데이터가 있어요',
@@ -109,6 +117,10 @@ function useSessionMutations() {
       {
         onSuccess: () => options?.onSuccess?.(),
         onError: (error) => {
+          if (isSessionInProgressDeleteError(error)) {
+            setInProgressAlertOpen(true);
+            return;
+          }
           if (!force && isSessionForceRequiredError(error)) {
             setForceConfirm({
               title: '출석 데이터가 있어요',
@@ -124,24 +136,33 @@ function useSessionMutations() {
   };
 
   const forceConfirmDialog = (
-    <CustomAlertDialog
-      open={!!forceConfirm}
-      onOpenChange={(open) => {
-        if (!open) setForceConfirm(null);
-      }}
-      title={forceConfirm?.title ?? ''}
-      description={forceConfirm?.description ?? ''}
-      actionLabel={forceConfirm?.actionLabel ?? '확인'}
-      cancelLabel="취소"
-      onAction={() => {
-        if (!forceConfirm) return;
-        const { retry } = forceConfirm;
-        setForceConfirm(null);
-        retry();
-      }}
-      placement="center"
-      tone="primary"
-    />
+    <>
+      <CustomAlertDialog
+        open={!!forceConfirm}
+        onOpenChange={(open) => {
+          if (!open) setForceConfirm(null);
+        }}
+        title={forceConfirm?.title ?? ''}
+        description={forceConfirm?.description ?? ''}
+        actionLabel={forceConfirm?.actionLabel ?? '확인'}
+        cancelLabel="취소"
+        onAction={() => {
+          if (!forceConfirm) return;
+          const { retry } = forceConfirm;
+          setForceConfirm(null);
+          retry();
+        }}
+        placement="center"
+        tone="primary"
+      />
+      <ScheduleDeleteAlertDialog
+        open={inProgressAlertOpen}
+        onOpenChange={setInProgressAlertOpen}
+        scheduleType="SESSION"
+        inProgress
+        onConfirm={() => setInProgressAlertOpen(false)}
+      />
+    </>
   );
 
   return {
