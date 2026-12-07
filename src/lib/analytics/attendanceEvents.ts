@@ -1,8 +1,12 @@
 import { trackGA } from '@/lib/analytics/ga';
 
+/** 출석 체크 방식. QR 스캔(qr) vs 코드 직접 입력(code) — 성공·실패 비율을 방식별로 비교한다. */
+export type AttendanceMethod = 'qr' | 'code';
+
 interface AttendanceEventContext {
   clubId: string;
   sessionId: number;
+  method: AttendanceMethod;
 }
 
 interface AttendanceFailEvent extends AttendanceEventContext {
@@ -11,15 +15,16 @@ interface AttendanceFailEvent extends AttendanceEventContext {
 }
 
 /** 출석 체크 성공 (GA4 주요 이벤트) */
-export function trackAttendanceCheck({ clubId, sessionId }: AttendanceEventContext) {
-  trackGA('attendance_check', { club_id: clubId, session_id: sessionId });
+export function trackAttendanceCheck({ clubId, sessionId, method }: AttendanceEventContext) {
+  trackGA('attendance_check', { club_id: clubId, session_id: sessionId, method });
 }
 
 /** 출석 체크 실패 — 오답·만료·중복 등 사유를 에러 코드로 구분한다. */
-export function trackAttendanceFail({ clubId, sessionId, errorCode }: AttendanceFailEvent) {
+export function trackAttendanceFail({ clubId, sessionId, method, errorCode }: AttendanceFailEvent) {
   trackGA('attendance_fail', {
     club_id: clubId,
     session_id: sessionId,
+    method,
     error_code: errorCode ?? null,
   });
 }

@@ -15,24 +15,26 @@ beforeEach(() => {
 });
 
 describe('attendance events', () => {
-  it('출석 성공에 동아리와 세션을 담는다', () => {
-    trackAttendanceCheck({ clubId: 'club-1', sessionId: 4 });
+  it.each(['qr', 'code'] as const)('출석 성공에 동아리·세션·method(%s)를 담는다', (method) => {
+    trackAttendanceCheck({ clubId: 'club-1', sessionId: 4, method });
 
     expect(mockTrackGA).toHaveBeenCalledWith('attendance_check', {
       club_id: 'club-1',
       session_id: 4,
+      method,
     });
   });
 
   it.each([
     [ATTENDANCE_ERROR_CODE.CODE_MISMATCH, ATTENDANCE_ERROR_CODE.CODE_MISMATCH],
     [undefined, null],
-  ])('출석 실패 errorCode=%p 이면 error_code=%p', (errorCode, expected) => {
-    trackAttendanceFail({ clubId: 'club-1', sessionId: 4, errorCode });
+  ])('출석 실패 errorCode=%p 이면 error_code=%p (method 포함)', (errorCode, expected) => {
+    trackAttendanceFail({ clubId: 'club-1', sessionId: 4, method: 'qr', errorCode });
 
     expect(mockTrackGA).toHaveBeenCalledWith('attendance_fail', {
       club_id: 'club-1',
       session_id: 4,
+      method: 'qr',
       error_code: expected,
     });
   });

@@ -1,3 +1,4 @@
+import type { AttendanceMethod } from '@/lib/analytics/attendanceEvents';
 import type { LoginMethod } from '@/lib/analytics/authEvents';
 import type { FeedbackVariant } from '@/lib/analytics/feedbackEvents';
 import type { TourScope } from '@/tours/types';
@@ -70,8 +71,9 @@ interface PostEventParams {
   post_id: number;
 }
 
-/** 출석 이벤트 공통 파라미터. */
+/** 출석 이벤트 공통 파라미터. method로 QR·코드 출석을 구분한다. */
 interface AttendanceEventParams {
   club_id: string;
   session_id: number;
+  method: AttendanceMethod;
 }

@@ -57,7 +57,7 @@ export function useCheckIn(options?: UseCheckInOptions) {
       await attendanceApi.checkIn(clubId, sessionId, Number(code));
     } catch (error) {
       const errorCode = getApiErrorCode(error);
-      trackAttendanceFail({ clubId, sessionId, errorCode });
+      trackAttendanceFail({ clubId, sessionId, method: 'code', errorCode });
       const message =
         getApiErrorMessage(error)?.trim() ||
         (errorCode ? ATTENDANCE_ERROR_MESSAGE[errorCode] : undefined);
@@ -70,7 +70,7 @@ export function useCheckIn(options?: UseCheckInOptions) {
       return;
     }
 
-    trackAttendanceCheck({ clubId, sessionId });
+    trackAttendanceCheck({ clubId, sessionId, method: 'code' });
     setCheckedSessionId(sessionId);
     setCodeModalOpen(false);
     options?.onSuccess?.();
