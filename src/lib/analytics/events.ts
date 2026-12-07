@@ -1,3 +1,4 @@
+import type { LoginMethod } from '@/lib/analytics/authEvents';
 import type { FeedbackVariant } from '@/lib/analytics/feedbackEvents';
 import type { TourScope } from '@/tours/types';
 import type { FeedbackChannel } from '@/types/feedback';
@@ -20,6 +21,12 @@ export interface AnalyticsEventParams {
   feedback_entry_clicked: FeedbackEventParams;
   feedback_opened: FeedbackEventParams;
   feedback_submitted: FeedbackEventParams & { channel: FeedbackChannel; content_length: number };
+
+  // 가입 퍼널 (src/lib/analytics/authEvents.ts)
+  sign_up_start: SignUpEventParams;
+  sign_up_submit: SignUpEventParams;
+  sign_up_complete: SignUpEventParams;
+  login: { method: LoginMethod };
 }
 
 export type AnalyticsEventName = keyof AnalyticsEventParams;
@@ -36,4 +43,10 @@ interface TourEventParams {
 interface FeedbackEventParams {
   variant: FeedbackVariant;
   club_id: string;
+}
+
+/** 가입 퍼널 공통 파라미터. 초대 플로우가 아니면 null. */
+interface SignUpEventParams {
+  intent: string | null;
+  club_id: string | null;
 }
