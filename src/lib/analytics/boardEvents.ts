@@ -21,6 +21,15 @@ function toPostParams({ clubId, boardId, boardType, postId }: PostEventContext) 
   return { club_id: clubId, board_id: boardId, board_type: boardType ?? null, post_id: postId };
 }
 
+/** 게시글 작성 시작(에디터 진입). post_create와 비교해 작성 이탈 지점을 본다. */
+export function trackPostWriteStart({ clubId, boardId, boardType }: BoardEventContext) {
+  trackGA('post_write_start', {
+    club_id: clubId,
+    board_id: boardId,
+    board_type: boardType ?? null,
+  });
+}
+
 /** 게시글 작성 성공 */
 export function trackPostCreate(context: PostEventContext) {
   trackGA('post_create', toPostParams(context));
