@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { ScheduleManagementContent } from '@/components/admin/schedule/general/ScheduleManagementContent';
+import { ScheduleCalendarSection } from '@/components/admin/schedule/general/ScheduleCalendarSection';
 import { useIsTablet } from '@/hooks/useIsTablet';
 import { createQueryClient, createWrapper } from '@/test-utils/query';
 import { formatMobileDateHeader, toDateInputValue } from '@/utils/shared/date';
@@ -59,7 +60,7 @@ jest.mock('@/components/admin/schedule/general/ScheduleFilterChips', () => ({
   ScheduleFilterChips: () => null,
 }));
 jest.mock('@/components/admin/schedule/general/ScheduleCalendarSection', () => ({
-  ScheduleCalendarSection: () => null,
+  ScheduleCalendarSection: jest.fn(() => null),
 }));
 jest.mock('@/components/admin/schedule/modal/CreateScheduleModal', () => ({
   CreateScheduleModal: () => null,
@@ -174,6 +175,25 @@ describe('ScheduleManagementContent (integration)', () => {
     expect(screen.getByText(formatMobileDateHeader(firstDay))).toBeInTheDocument();
     expect(screen.getByText('일정 1개')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /월초 행사/ })).toBeInTheDocument();
+  });
+
+  it('다가오는 일정은 지난 일정을 빼고 가까운 순서로 2개까지만 넘긴다', () => {
+    const nextYear = new Date().getFullYear() + 1;
+    setSchedules([
+      createSchedule({ id: 10, start: '2020-01-01T10:00:00', end: '2020-01-01T12:00:00' }),
+      ...[1, 2, 3, 4].map((day) =>
+        createSchedule({
+          id: 10 + day,
+          start: `${nextYear}-01-0${day}T10:00:00`,
+          end: `${nextYear}-01-0${day}T12:00:00`,
+        }),
+      ),
+    ]);
+
+    renderContent();
+
+    const { upcomingSchedules } = jest.mocked(ScheduleCalendarSection).mock.lastCall![0];
+    expect(upcomingSchedules.map((s) => s.id)).toEqual([11, 12]);
   });
 
   describe('모바일 일정 상세', () => {

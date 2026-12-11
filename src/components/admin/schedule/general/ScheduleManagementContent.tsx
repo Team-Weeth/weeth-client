@@ -28,6 +28,7 @@ import {
   toCalendarScheduleDetail,
   toMonthlyCalendarSchedules,
 } from '@/utils/admin/scheduleUtils';
+import { MAX_UPCOMING_SCHEDULES } from '@/constants/admin/schedule.constants';
 import { toSessionStatus } from '@/utils/admin/sessionUtils';
 import { toDateInputValue } from '@/utils/shared/date';
 import type { Schedule, ScheduleType } from '@/types/admin/schedule';
@@ -84,7 +85,10 @@ function ScheduleManagementContent() {
   const eventDates = calendarSchedules.map((s) => new Date(s.start));
 
   const now = new Date();
-  const upcomingSchedules = calendarSchedules.filter((s) => new Date(s.end) > now);
+  // 서버가 시작 시각 오름차순으로 응답하므로 앞에서부터 가까운 일정
+  const upcomingSchedules = calendarSchedules
+    .filter((s) => new Date(s.end) > now)
+    .slice(0, MAX_UPCOMING_SCHEDULES);
 
   // selected date schedules for mobile view
   // 사용자 캘린더(useCalendarScheduleData)와 같은 기준: 날짜를 고르지 않았으면 이번 달은 오늘, 다른 달은 그 달 1일.
