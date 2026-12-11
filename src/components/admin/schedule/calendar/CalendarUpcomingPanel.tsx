@@ -105,7 +105,10 @@ function LocationTag({ location }: { location: string }) {
   return (
     <Tooltip open={open} onOpenChange={handleOpenChange}>
       <TooltipTrigger asChild>
-        <Tag ref={ref} className={cn(SOFT_TAG_CLASS, 'block max-w-[70px] truncate')}>
+        <Tag
+          ref={ref}
+          className={cn(SOFT_TAG_CLASS, 'desktop:max-w-[70px] block min-w-0 truncate')}
+        >
           {location}
         </Tag>
       </TooltipTrigger>
