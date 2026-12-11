@@ -79,6 +79,11 @@ export function formatYearMonth(year: number, month: number): string {
   return `${year}.${String(month).padStart(2, '0')}`;
 }
 
+/** 일정 모아보기 시안 형식의 연·월 라벨. 예: 2026, 6 → "26년 6월" */
+export function formatShortYearMonth(year: number, month: number): string {
+  return `${String(year).slice(-2)}년 ${month}월`;
+}
+
 /** admin Schedule → user-side ScheduleDetail 변환 (CalendarGrid/UpcomingPanel 공유용) */
 export function toCalendarScheduleDetail(s: Schedule): ScheduleDetail {
   return {
@@ -89,4 +94,17 @@ export function toCalendarScheduleDetail(s: Schedule): ScheduleDetail {
     type: s.type,
     location: s.location,
   };
+}
+
+/** 일정 검색: 제목 또는 장소에 검색어가 포함되면 일치. 검색어는 앞뒤 공백·대소문자를 무시하고, 빈 검색어는 모두 일치. */
+export function matchesScheduleQuery(
+  schedule: { title: string; location?: string | null },
+  query: string,
+): boolean {
+  const normalized = query.trim().toLowerCase();
+  if (!normalized) return true;
+  return (
+    schedule.title.toLowerCase().includes(normalized) ||
+    (schedule.location?.toLowerCase().includes(normalized) ?? false)
+  );
 }

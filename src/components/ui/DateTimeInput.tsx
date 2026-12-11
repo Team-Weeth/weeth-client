@@ -10,6 +10,10 @@ interface DateTimeInputProps extends React.HTMLAttributes<HTMLDivElement> {
   timeValue: string;
   onDateChange: (value: string) => void;
   onTimeChange: (value: string) => void;
+  /** 라벨 줄에 추가할 className */
+  labelClassName?: string;
+  /** 날짜 선택 버튼에 추가할 className */
+  dateClassName?: string;
 }
 
 function DateTimeInput({
@@ -19,15 +23,17 @@ function DateTimeInput({
   timeValue,
   onDateChange,
   onTimeChange,
+  labelClassName,
+  dateClassName,
   ...props
 }: DateTimeInputProps) {
   return (
     <div className={cn('flex flex-col', className)} {...props}>
-      <div className="flex h-12 items-center px-400">
+      <div className={cn('flex items-center px-100 py-200', labelClassName)}>
         <span className="typo-sub3 text-text-normal">{label}</span>
       </div>
       <div className="flex items-center gap-200">
-        <CalendarPicker value={dateValue} onChange={onDateChange} />
+        <CalendarPicker value={dateValue} onChange={onDateChange} className={dateClassName} />
         <TimePicker value={timeValue} onChange={onTimeChange} />
       </div>
     </div>
