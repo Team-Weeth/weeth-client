@@ -94,6 +94,7 @@ function AdminMobileScheduleView({
             onDateClick={onDateClick}
             onPrevMonth={onPrevMonth}
             onNextMonth={onNextMonth}
+            showDotPerSchedule
           />
 
           <div className="bg-button-neutral h-px w-full shrink-0" />
