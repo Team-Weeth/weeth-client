@@ -12,15 +12,25 @@ import type { ScheduleDetail } from '@/types/calendar';
 
 interface CalendarUpcomingPanelProps {
   schedules: ScheduleDetail[];
+  isPending?: boolean;
+  isError?: boolean;
   onScheduleClick?: (schedule: ScheduleDetail) => void;
   className?: string;
 }
 
 function CalendarUpcomingPanel({
   schedules,
+  isPending = false,
+  isError = false,
   onScheduleClick,
   className,
 }: CalendarUpcomingPanelProps) {
+  const emptyMessage = isPending
+    ? '일정을 불러오는 중입니다.'
+    : isError
+      ? '일정을 불러오지 못했습니다.'
+      : '일정이 없습니다.';
+
   return (
     <div
       className={cn(
@@ -35,7 +45,7 @@ function CalendarUpcomingPanel({
       <div className="scrollbar-custom flex w-full flex-1 flex-col gap-[6px] overflow-y-auto">
         {schedules.length === 0 ? (
           <p className="typo-caption2 text-text-alternative w-full py-500 text-center">
-            일정이 없습니다.
+            {emptyMessage}
           </p>
         ) : (
           schedules.map((schedule) => (

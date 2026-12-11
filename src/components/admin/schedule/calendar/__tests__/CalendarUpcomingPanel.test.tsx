@@ -60,6 +60,16 @@ describe('CalendarUpcomingPanel', () => {
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 
+  it.each([
+    [{ isPending: true }, '일정을 불러오는 중입니다.'],
+    [{ isError: true }, '일정을 불러오지 못했습니다.'],
+    [{}, '일정이 없습니다.'],
+  ])('표시할 일정이 없을 때 조회 상태(%o)에 맞는 문구를 표시한다', (status, message) => {
+    render(<CalendarUpcomingPanel schedules={[]} {...status} />);
+
+    expect(screen.getByText(message)).toBeInTheDocument();
+  });
+
   it('장소 태그를 눌러도 일정이 열린다', async () => {
     const onScheduleClick = renderPanel();
 

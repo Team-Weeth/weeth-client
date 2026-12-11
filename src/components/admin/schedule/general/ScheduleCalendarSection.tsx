@@ -22,6 +22,8 @@ interface ScheduleCalendarSectionProps {
   selectedDate: string | null;
   eventDates: Date[];
   upcomingSchedules: ScheduleDetail[];
+  isUpcomingPending: boolean;
+  isUpcomingError: boolean;
   isPending: boolean;
   isError: boolean;
   clubId: string | null;
@@ -41,6 +43,8 @@ function ScheduleCalendarSection({
   selectedDate,
   eventDates,
   upcomingSchedules,
+  isUpcomingPending,
+  isUpcomingError,
   isPending,
   isError,
   clubId,
@@ -164,7 +168,12 @@ function ScheduleCalendarSection({
           className="desktop:flex hidden"
         />
 
-        <CalendarUpcomingPanel schedules={upcomingSchedules} onScheduleClick={onScheduleClick} />
+        <CalendarUpcomingPanel
+          schedules={upcomingSchedules}
+          isPending={isUpcomingPending}
+          isError={isUpcomingError}
+          onScheduleClick={onScheduleClick}
+        />
       </div>
     </div>
   );

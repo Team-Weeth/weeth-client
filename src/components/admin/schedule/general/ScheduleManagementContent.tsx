@@ -65,7 +65,11 @@ function ScheduleManagementContent() {
     isPending,
     isError,
   } = useAdminMonthlySchedules(year, month, cardinalNumber);
-  const { data: upcoming } = useAdminUpcomingSchedules(cardinalNumber);
+  const {
+    data: upcoming,
+    isPending: isUpcomingPending,
+    isError: isUpcomingError,
+  } = useAdminUpcomingSchedules(cardinalNumber);
   const monthlySchedules = monthly?.schedules ?? [];
   const schedules = toMonthlyCalendarSchedules(monthlySchedules, year, month);
   const { mutate: deleteSchedule } = useDeleteSchedule();
@@ -239,6 +243,8 @@ function ScheduleManagementContent() {
               selectedDate={selectedDate}
               eventDates={eventDates}
               upcomingSchedules={upcomingSchedules}
+              isUpcomingPending={isUpcomingPending}
+              isUpcomingError={isUpcomingError}
               isPending={isPending}
               isError={isError}
               clubId={clubId}
