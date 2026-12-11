@@ -11,6 +11,7 @@ import {
 import { Tag, type TagProps } from '@/components/ui/tag';
 import type { ScheduleDetail } from '@/types/calendar';
 import { CalendarDayPopup } from '@/components/calendar/CalendarDayPopup';
+import { CONTENT_FADE_IN_CLASS } from '@/constants/admin/motion.constants';
 import { useCalendarGridInteraction } from '@/hooks/admin/useCalendarGridInteraction';
 
 const MAX_VISIBLE_TAGS = 2;
@@ -28,6 +29,8 @@ interface CalendarGridProps {
   onSelectDate?: (date: string) => void;
   onScheduleClick?: (schedule: ScheduleDetail) => void;
   onCrossMonthDateClick?: (dateStr: string, year: number, month: number) => void;
+  /** 월이 바뀔 때 날짜 영역을 페이드로 표시할지 여부. 첫 렌더에는 false로 전달 */
+  fadeOnMonthChange?: boolean;
   className?: string;
 }
 
@@ -39,6 +42,7 @@ function CalendarGrid({
   onSelectDate,
   onScheduleClick,
   onCrossMonthDateClick,
+  fadeOnMonthChange = false,
   className,
 }: CalendarGridProps) {
   const cells = buildCalendarCells(year, month);
@@ -72,7 +76,13 @@ function CalendarGrid({
         </div>
 
         {/* Date cells */}
-        <div className="grid flex-1 auto-rows-fr grid-cols-[repeat(7,minmax(0,1fr))]">
+        <div
+          key={`${year}-${month}`}
+          className={cn(
+            'grid flex-1 auto-rows-fr grid-cols-[repeat(7,minmax(0,1fr))]',
+            fadeOnMonthChange && CONTENT_FADE_IN_CLASS,
+          )}
+        >
           {cells.map((cell, i) => {
             const col = i % 7;
             const row = Math.floor(i / 7);
@@ -158,7 +168,8 @@ function CalendarGrid({
       {/* Day popup */}
       {isPopupVisible && popupState && (
         <div
-          className="absolute z-10"
+          key={popupState.dateStr}
+          className="animate-in fade-in zoom-in-95 absolute z-10 duration-150 ease-out motion-reduce:animate-none"
           style={{
             top: popupState.top,
             bottom: popupState.bottom,

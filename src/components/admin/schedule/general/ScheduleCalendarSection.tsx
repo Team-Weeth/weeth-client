@@ -9,6 +9,7 @@ import { CalendarGrid } from '@/components/admin/schedule/calendar/CalendarGrid'
 import { CalendarMini } from '@/components/admin/schedule/calendar/CalendarMini';
 import { CalendarUpcomingPanel } from '@/components/admin/schedule/calendar/CalendarUpcomingPanel';
 import { MonthNavigator } from '@/components/admin/schedule/general/MonthNavigator';
+import { useHasChanged } from '@/hooks/useHasChanged';
 import AdminPlusIcon from '@/assets/icons/admin/ic_admin_plus.svg';
 import ArrowRightIcon from '@/assets/icons/arrow_right.svg';
 import type { ScheduleType } from '@/types/admin/schedule';
@@ -51,6 +52,8 @@ function ScheduleCalendarSection({
   onScheduleClick,
   onCreateSchedule,
 }: ScheduleCalendarSectionProps) {
+  const hasMonthChanged = useHasChanged(`${year}-${month}`);
+
   return (
     /* desktop: 2-col grid — MonthNav in [1,1], CalendarGrid in [2,1], side panel in [2,2] */
     <div className="desktop:grid desktop:[grid-template-columns:minmax(0,1fr)_auto] desktop:gap-x-400 desktop:gap-y-300 flex min-w-0 flex-col gap-300">
@@ -78,7 +81,7 @@ function ScheduleCalendarSection({
             <DropdownMenu.Content
               align="end"
               sideOffset={8}
-              className="animate-in fade-in zoom-in-95 border-line bg-background z-20 flex flex-col items-start gap-200 rounded-lg border p-400 shadow-[0_10px_40px_0_rgba(0,0,0,0.40)] duration-150"
+              className="data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 border-line bg-background z-20 flex flex-col items-start gap-200 rounded-lg border p-400 shadow-[0_10px_40px_0_rgba(0,0,0,0.40)] duration-150 motion-reduce:animate-none!"
             >
               <DropdownMenu.Item asChild>
                 <Button
@@ -132,6 +135,7 @@ function ScheduleCalendarSection({
           selectedDate={selectedDate}
           onSelectDate={onToggleDate}
           onCrossMonthDateClick={onCrossMonthDateClick}
+          fadeOnMonthChange={hasMonthChanged}
           onScheduleClick={onScheduleClick}
           className="desktop:col-start-1 desktop:row-start-2 min-w-0"
         />
@@ -156,6 +160,7 @@ function ScheduleCalendarSection({
           onNextMonth={onNextMonth}
           onToggleDate={onToggleDate}
           onCrossMonthDateClick={onCrossMonthDateClick}
+          fadeOnMonthChange={hasMonthChanged}
           className="desktop:flex hidden"
         />
 
