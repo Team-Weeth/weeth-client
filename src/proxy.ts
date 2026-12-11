@@ -8,7 +8,8 @@ import {
 import { clearAuthCookies, requestTokenRefresh, type RefreshedTokens } from '@/lib/apis/refresh';
 
 const PUBLIC_PATHS = ['/', '/login', '/terms', '/landing'];
-const PRIVATE_PATHS = ['/hub', '/joining', '/welcome'];
+// /backoffice: 릴리즈 노트 작성용 백오피스. 공개 페이지(/release-notes)와 분리되어 로그인이 필요하다
+const PRIVATE_PATHS = ['/hub', '/joining', '/welcome', '/backoffice'];
 
 // TODO: 런칭 후 PRE_LAUNCH 플래그 및 관련 분기 제거
 const PRE_LAUNCH = false;
