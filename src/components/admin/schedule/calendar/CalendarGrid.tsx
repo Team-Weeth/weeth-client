@@ -120,12 +120,14 @@ function CalendarGrid({
                     type="button"
                     aria-label={`${cell.dateStr}${cell.isToday ? ' (오늘)' : ''}`}
                     aria-pressed={isSelected}
-                    disabled={!cell.isCurrentMonth}
+                    disabled={!cell.isCurrentMonth && !onCrossMonthDateClick}
                     className={cn(
                       'typo-caption2 flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-center transition-colors',
                       circleBg,
                       dateTextColor,
-                      !circleBg && cell.isCurrentMonth && 'hover:bg-container-neutral-alternative',
+                      !circleBg &&
+                        (cell.isCurrentMonth || onCrossMonthDateClick) &&
+                        'hover:bg-container-neutral-alternative',
                       !cell.isCurrentMonth && !onCrossMonthDateClick && 'cursor-default',
                     )}
                   >

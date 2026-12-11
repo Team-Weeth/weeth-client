@@ -16,6 +16,7 @@ interface CalendarMiniProps {
   onPrevMonth: () => void;
   onNextMonth: () => void;
   onToggleDate: (dateStr: string) => void;
+  onCrossMonthDateClick: (dateStr: string, year: number, month: number) => void;
   className?: string;
 }
 
@@ -27,6 +28,7 @@ function CalendarMini({
   onPrevMonth,
   onNextMonth,
   onToggleDate,
+  onCrossMonthDateClick,
   className,
 }: CalendarMiniProps) {
   const cells = buildCalendarCells(year, month);
@@ -108,14 +110,16 @@ function CalendarMini({
               type="button"
               aria-label={`${cell.dateStr}${cell.isToday ? ' (오늘)' : ''}`}
               aria-pressed={isSelected}
-              disabled={!cell.isCurrentMonth}
-              onClick={() => cell.isCurrentMonth && onToggleDate(cell.dateStr)}
+              onClick={() =>
+                cell.isCurrentMonth
+                  ? onToggleDate(cell.dateStr)
+                  : onCrossMonthDateClick(cell.dateStr, cell.year, cell.month)
+              }
               className={cn(
                 'typo-body1 relative grid cursor-pointer grid-cols-[32px] grid-rows-[35px] place-items-center self-stretch justify-self-stretch rounded-[4px] text-center transition-colors',
                 cellBg,
                 textColor,
-                !cellBg && cell.isCurrentMonth && 'hover:bg-container-neutral-alternative',
-                !cell.isCurrentMonth && 'cursor-default',
+                !cellBg && 'hover:bg-container-neutral-alternative',
               )}
             >
               {cell.day}

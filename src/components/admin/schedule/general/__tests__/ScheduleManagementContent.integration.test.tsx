@@ -177,6 +177,19 @@ describe('ScheduleManagementContent (integration)', () => {
     expect(screen.getByRole('button', { name: /월초 행사/ })).toBeInTheDocument();
   });
 
+  it('다음 달 날짜를 누르면 그 달로 이동하고 누른 날짜의 목록을 표시한다', async () => {
+    const now = new Date();
+    const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const nextDate = toDateInputValue(next);
+    const user = renderContent();
+
+    // 다음 달 패널에도 같은 날짜가 있어 이번 달 패널의 칸(먼저 그려진 쪽)을 선택
+    await user.click(screen.getAllByRole('button', { name: nextDate })[0]);
+
+    expect(mockGoToYearMonth).toHaveBeenCalledWith(next.getFullYear(), next.getMonth() + 1);
+    expect(screen.getByText(formatMobileDateHeader(nextDate))).toBeInTheDocument();
+  });
+
   it('다가오는 일정은 지난 일정을 빼고 가까운 순서로 2개까지만 넘긴다', () => {
     const nextYear = new Date().getFullYear() + 1;
     setSchedules([

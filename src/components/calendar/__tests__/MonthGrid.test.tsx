@@ -49,6 +49,19 @@ describe('MonthGrid', () => {
     expect(screen.getByRole('button', { name: '2026-07-01' })).toBeDisabled();
   });
 
+  it.each([
+    ['2026-05-31', 2026, 5],
+    ['2026-07-01', 2026, 7],
+  ])('앞뒤 달 날짜 %s를 누르면 해당 연·월을 함께 넘긴다', async (dateStr, year, month) => {
+    const onCrossMonthDateClick = jest.fn();
+    const { user, onDateClick } = renderGrid({ onCrossMonthDateClick });
+
+    await user.click(screen.getByRole('button', { name: dateStr }));
+
+    expect(onCrossMonthDateClick).toHaveBeenCalledWith(dateStr, year, month);
+    expect(onDateClick).not.toHaveBeenCalled();
+  });
+
   it('오늘 날짜에 (오늘) 라벨을 붙인다', () => {
     renderGrid();
 

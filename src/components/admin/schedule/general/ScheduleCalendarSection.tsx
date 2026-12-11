@@ -28,6 +28,7 @@ interface ScheduleCalendarSectionProps {
   onNextMonth: () => void;
   onGoToToday: () => void;
   onToggleDate: (dateStr: string) => void;
+  onCrossMonthDateClick: (dateStr: string, year: number, month: number) => void;
   onScheduleClick: (schedule: ScheduleDetail) => void;
   onCreateSchedule: (tab: ScheduleType) => void;
 }
@@ -46,6 +47,7 @@ function ScheduleCalendarSection({
   onNextMonth,
   onGoToToday,
   onToggleDate,
+  onCrossMonthDateClick,
   onScheduleClick,
   onCreateSchedule,
 }: ScheduleCalendarSectionProps) {
@@ -129,6 +131,7 @@ function ScheduleCalendarSection({
           schedules={calendarSchedules}
           selectedDate={selectedDate}
           onSelectDate={onToggleDate}
+          onCrossMonthDateClick={onCrossMonthDateClick}
           onScheduleClick={onScheduleClick}
           className="desktop:col-start-1 desktop:row-start-2 min-w-0"
         />
@@ -152,6 +155,7 @@ function ScheduleCalendarSection({
           onPrevMonth={onPrevMonth}
           onNextMonth={onNextMonth}
           onToggleDate={onToggleDate}
+          onCrossMonthDateClick={onCrossMonthDateClick}
           className="desktop:flex hidden"
         />
 

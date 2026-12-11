@@ -25,6 +25,7 @@ interface AdminMobileScheduleViewProps {
   onGoToToday: () => void;
   onOpenMonthPicker: () => void;
   onDateClick: (dateStr: string) => void;
+  onCrossMonthDateClick: (dateStr: string, year: number, month: number) => void;
   onCardinalSelect: (id: number) => void;
   onCardinalSelectAll: () => void;
   onSearchClick: () => void;
@@ -47,6 +48,7 @@ function AdminMobileScheduleView({
   onGoToToday,
   onOpenMonthPicker,
   onDateClick,
+  onCrossMonthDateClick,
   onCardinalSelect,
   onCardinalSelectAll,
   onSearchClick,
@@ -92,6 +94,7 @@ function AdminMobileScheduleView({
             selectedDate={selectedDate}
             schedules={calendarSchedules}
             onDateClick={onDateClick}
+            onCrossMonthDateClick={onCrossMonthDateClick}
             onPrevMonth={onPrevMonth}
             onNextMonth={onNextMonth}
             showDotPerSchedule

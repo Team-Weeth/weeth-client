@@ -31,6 +31,7 @@ interface AdminScheduleMobileScreenProps {
   onGoToToday: () => void;
   onSelectYearMonth: (year: number, month: number) => void;
   onDateClick: (dateStr: string) => void;
+  onCrossMonthDateClick: (dateStr: string, year: number, month: number) => void;
   onCardinalSelect: (id: number) => void;
   onCardinalSelectAll: () => void;
   onScheduleClick: (schedule: ScheduleDetail) => void;
@@ -62,6 +63,7 @@ function AdminScheduleMobileScreen({
   onGoToToday,
   onSelectYearMonth,
   onDateClick,
+  onCrossMonthDateClick,
   onCardinalSelect,
   onCardinalSelectAll,
   onScheduleClick,
@@ -124,6 +126,7 @@ function AdminScheduleMobileScreen({
             setIsMonthPickerOpen(true);
           }}
           onDateClick={onDateClick}
+          onCrossMonthDateClick={onCrossMonthDateClick}
           onCardinalSelect={onCardinalSelect}
           onCardinalSelectAll={onCardinalSelectAll}
           onSearchClick={() => setIsSearchOpen(true)}

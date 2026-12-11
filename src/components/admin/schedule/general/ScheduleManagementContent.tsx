@@ -105,6 +105,11 @@ function ScheduleManagementContent() {
     setSelectedDate((prev) => (prev === dateStr ? null : dateStr));
   };
 
+  const handleCrossMonthDateClick = (dateStr: string, nextYear: number, nextMonth: number) => {
+    goToYearMonth(nextYear, nextMonth);
+    setSelectedDate(dateStr);
+  };
+
   const handlePrevMonth = () => {
     prev();
     setSelectedDate(null);
@@ -189,6 +194,7 @@ function ScheduleManagementContent() {
           setSelectedDate(null);
         }}
         onDateClick={handleToggleDate}
+        onCrossMonthDateClick={handleCrossMonthDateClick}
         onCardinalSelect={setSelectedCardinalId}
         onCardinalSelectAll={() => setSelectedCardinalId(null)}
         onScheduleClick={handleScheduleClick}
@@ -235,6 +241,7 @@ function ScheduleManagementContent() {
               onNextMonth={handleNextMonth}
               onGoToToday={handleGoToToday}
               onToggleDate={handleToggleDate}
+              onCrossMonthDateClick={handleCrossMonthDateClick}
               onScheduleClick={handleScheduleClick}
               onCreateSchedule={openCreateModal}
             />

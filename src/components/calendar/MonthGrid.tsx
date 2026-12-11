@@ -15,6 +15,8 @@ interface MonthGridProps {
   selectedDate: string | null;
   schedules?: ScheduleDetail[];
   onDateClick: (dateStr: string) => void;
+  /** 앞뒤 달 날짜를 눌렀을 때 호출. 넘기지 않으면 앞뒤 달 날짜는 비활성화 */
+  onCrossMonthDateClick?: (dateStr: string, year: number, month: number) => void;
   /**
    * 점을 일정 개수만큼 표시할지 여부. 기간 일정은 해당하는 날짜마다 포함.
    * 기본값은 시작일 기준으로 유형별 1개만 표시
@@ -42,6 +44,7 @@ function MonthGrid({
   selectedDate,
   schedules,
   onDateClick,
+  onCrossMonthDateClick,
   showDotPerSchedule = false,
 }: MonthGridProps) {
   const cells = buildCalendarCells(year, month);
@@ -72,6 +75,7 @@ function MonthGrid({
       {cells.map((cell) => {
         const isSelected = cell.isCurrentMonth && selectedDate === cell.dateStr;
         const isTodayHighlighted = cell.isToday && !selectedDate;
+        const isClickable = cell.isCurrentMonth || onCrossMonthDateClick !== undefined;
         const dots = getScheduleDots(cell);
         const { bg: cellBg, text: textColor } = getCalendarCellColors(
           cell.isCurrentMonth,
@@ -88,11 +92,15 @@ function MonthGrid({
               dots.length > 0 ? `, ${dots.map((dot) => dot.label).join('·')} 있음` : ''
             }`}
             aria-pressed={isSelected}
-            disabled={!cell.isCurrentMonth}
-            onClick={() => cell.isCurrentMonth && onDateClick(cell.dateStr)}
+            disabled={!isClickable}
+            onClick={() =>
+              cell.isCurrentMonth
+                ? onDateClick(cell.dateStr)
+                : onCrossMonthDateClick?.(cell.dateStr, cell.year, cell.month)
+            }
             className={cn(
               'flex h-11 flex-col items-center justify-center gap-[3px]',
-              cell.isCurrentMonth ? 'cursor-pointer' : 'cursor-default',
+              isClickable ? 'cursor-pointer' : 'cursor-default',
             )}
           >
             <span
@@ -100,7 +108,7 @@ function MonthGrid({
                 'typo-button2 flex size-7 items-center justify-center rounded-full transition-colors',
                 cellBg,
                 textColor,
-                !cellBg && cell.isCurrentMonth && 'hover:bg-container-neutral-alternative',
+                !cellBg && isClickable && 'hover:bg-container-neutral-alternative',
               )}
             >
               {cell.day}
