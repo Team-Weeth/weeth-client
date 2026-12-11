@@ -1,10 +1,13 @@
 'use client';
 
+import { useState } from 'react';
 import { cn } from '@/lib/cn';
 import { SwipeableMonthCalendar } from '@/components/calendar/SwipeableMonthCalendar';
 import { MobileDayScheduleList } from '@/components/calendar/MobileDayScheduleList';
 import { AdminScheduleMobileHeader } from '@/components/admin/schedule/general/AdminScheduleMobileHeader';
 import { ADMIN_SCHEDULE_BOTTOM_BAR_OFFSET_CLASS } from '@/components/admin/schedule/general/AdminScheduleBottomBar';
+import { CONTENT_FADE_IN_CLASS } from '@/constants/admin/motion.constants';
+import { useHasChanged } from '@/hooks/useHasChanged';
 import { useScrollableList } from '@/hooks/useScrollableList';
 import { toDateInputValue } from '@/utils/shared/date';
 import type { ScheduleDetail } from '@/types/calendar';
@@ -32,6 +35,7 @@ interface AdminMobileScheduleViewProps {
   onScheduleClick: (schedule: ScheduleDetail) => void;
   isPending: boolean;
   isError: boolean;
+  className?: string;
 }
 
 function AdminMobileScheduleView({
@@ -55,6 +59,7 @@ function AdminMobileScheduleView({
   onScheduleClick,
   isPending,
   isError,
+  className,
 }: AdminMobileScheduleViewProps) {
   const today = toDateInputValue();
   // 오늘이 아닌 날짜를 선택했거나 다른 달을 보고 있으면 [오늘] 버튼을 노출한다.
@@ -63,8 +68,21 @@ function AdminMobileScheduleView({
   // 높이는 flex 레이아웃이 결정한다. 훅은 날짜 변경 시 스크롤 리셋과 헤더 shadow 표시에만 쓴다.
   const { listRef, hasScrolled, onScroll } = useScrollableList(`${year}-${month}-${activeDateStr}`);
 
+  const hasDateChanged = useHasChanged(activeDateStr);
+
+  // 스와이프는 이미 좌우로 움직이므로, 그 외 방법으로 월이 바뀐 경우에만 캘린더를 페이드로 표시
+  const monthKey = `${year}-${month}`;
+  const [shownMonthKey, setShownMonthKey] = useState(monthKey);
+  const [isSwipeMove, setIsSwipeMove] = useState(false);
+  const [shouldFadeCalendar, setShouldFadeCalendar] = useState(false);
+  if (shownMonthKey !== monthKey) {
+    setShownMonthKey(monthKey);
+    setShouldFadeCalendar(!isSwipeMove);
+    setIsSwipeMove(false);
+  }
+
   return (
-    <div className="flex h-full flex-col gap-500 px-450 pt-400">
+    <div className={cn('flex h-full flex-col gap-500 px-450 pt-400', className)}>
       <AdminScheduleMobileHeader
         year={year}
         month={month}
@@ -89,15 +107,23 @@ function AdminMobileScheduleView({
       ) : (
         <>
           <SwipeableMonthCalendar
+            key={monthKey}
             year={year}
             month={month}
             selectedDate={selectedDate}
             schedules={calendarSchedules}
             onDateClick={onDateClick}
             onCrossMonthDateClick={onCrossMonthDateClick}
-            onPrevMonth={onPrevMonth}
-            onNextMonth={onNextMonth}
+            onPrevMonth={() => {
+              setIsSwipeMove(true);
+              onPrevMonth();
+            }}
+            onNextMonth={() => {
+              setIsSwipeMove(true);
+              onNextMonth();
+            }}
             showDotPerSchedule
+            className={cn(shouldFadeCalendar && CONTENT_FADE_IN_CLASS)}
           />
 
           <div className="bg-button-neutral h-px w-full shrink-0" />
@@ -110,10 +136,12 @@ function AdminMobileScheduleView({
             listRef={listRef}
             onScroll={onScroll}
             onScheduleClick={onScheduleClick}
+            remountListOnDateChange
             className="min-h-0 flex-1"
             listClassName={cn(
               'min-h-0 flex-1 overscroll-contain',
               ADMIN_SCHEDULE_BOTTOM_BAR_OFFSET_CLASS,
+              hasDateChanged && CONTENT_FADE_IN_CLASS,
             )}
           />
         </>

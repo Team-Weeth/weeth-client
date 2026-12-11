@@ -1,11 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { cn } from '@/lib/cn';
 import { Icon } from '@/components/ui/Icon';
 import { TooltipProvider } from '@/components/ui/Tooltip';
 import { UpcomingItem } from '@/components/calendar/CalendarUpcomingPanel';
 import AdminSearchSmallIcon from '@/assets/icons/admin/ic_admin_search_small.svg';
 import AdminDeleteIcon from '@/assets/icons/admin/ic_admin_delete.svg';
+import { QUICK_FADE_IN_CLASS } from '@/constants/admin/motion.constants';
 import { matchesScheduleQuery } from '@/utils/admin/scheduleUtils';
 import type { ScheduleDetail } from '@/types/calendar';
 
@@ -33,7 +35,12 @@ function AdminScheduleMobileSearch({
   const filtered = query ? schedules.filter((s) => matchesScheduleQuery(s, query)) : [];
 
   return (
-    <section className="tablet:hidden fixed inset-0 z-10 flex flex-col bg-neutral-300">
+    <section
+      className={cn(
+        'tablet:hidden fixed inset-0 z-10 flex flex-col bg-neutral-300',
+        QUICK_FADE_IN_CLASS,
+      )}
+    >
       {/* Search bar */}
       <div className="flex shrink-0 items-center gap-300 px-450 py-400">
         <div className="border-line flex h-[36px] min-w-0 flex-1 items-center rounded-[10px] border bg-neutral-200 px-[11px] py-200">

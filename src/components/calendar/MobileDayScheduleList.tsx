@@ -15,6 +15,8 @@ interface MobileDayScheduleListProps {
   listRef: React.RefObject<HTMLDivElement | null>;
   onScroll: (e: React.UIEvent<HTMLDivElement>) => void;
   onScheduleClick: (schedule: ScheduleDetail) => void;
+  /** 날짜가 바뀔 때 목록을 다시 그려 listClassName의 등장 애니메이션을 재생할지 여부 */
+  remountListOnDateChange?: boolean;
   /** 바깥 래퍼 (높이 배분 등) */
   className?: string;
   /** 스크롤 목록 (하단 여백 등 화면별 차이) */
@@ -32,6 +34,7 @@ function MobileDayScheduleList({
   listRef,
   onScroll,
   onScheduleClick,
+  remountListOnDateChange = false,
   className,
   listClassName,
 }: MobileDayScheduleListProps) {
@@ -48,6 +51,7 @@ function MobileDayScheduleList({
       </div>
       <TooltipProvider>
         <div
+          key={remountListOnDateChange ? dateStr : undefined}
           ref={listRef}
           onScroll={onScroll}
           className={cn('scrollbar-none flex flex-col gap-300 overflow-y-auto', listClassName)}

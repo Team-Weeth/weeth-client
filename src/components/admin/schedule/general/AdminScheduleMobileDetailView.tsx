@@ -1,12 +1,14 @@
 'use client';
 
 import { useState } from 'react';
+import { cn } from '@/lib/cn';
 import { CalendarMobileScheduleDetailContent } from '@/components/calendar/CalendarMobileScheduleDetailContent';
 import { CalendarAttendeeListContent } from '@/components/calendar/CalendarAttendeeListContent';
 import { CalendarMobileScheduleDetailContentSkeleton } from '@/components/calendar/skeleton/CalendarMobileScheduleDetailContentSkeleton';
 import { AdminScheduleMobileBackHeader } from '@/components/admin/schedule/general/AdminScheduleMobileBackHeader';
 import { AdminScheduleDetailActions } from '@/components/admin/schedule/modal/AdminScheduleDetailActions';
 import { useAdminScheduleDetailQuery } from '@/hooks/queries/admin/useAdminScheduleDetailQuery';
+import { CONTENT_FADE_IN_CLASS } from '@/constants/admin/motion.constants';
 import { ADMIN_DEFAULT_TYPO } from '@/constants/admin/typography.constants';
 import type { Schedule } from '@/types/admin/schedule';
 
@@ -29,7 +31,10 @@ function AdminScheduleMobileDetailView({
 
   if (attendeeListOpen) {
     return (
-      <div className="bg-background flex h-full flex-col">
+      <div
+        key="attendees"
+        className={cn('bg-background flex h-full flex-col', CONTENT_FADE_IN_CLASS)}
+      >
         <AdminScheduleMobileBackHeader
           title="참석자 목록"
           onBack={() => setAttendeeListOpen(false)}
@@ -45,7 +50,7 @@ function AdminScheduleMobileDetailView({
   }
 
   return (
-    <div className="bg-background flex h-full flex-col">
+    <div key="detail" className={cn('bg-background flex h-full flex-col', CONTENT_FADE_IN_CLASS)}>
       <AdminScheduleMobileBackHeader title="일정 상세" onBack={onBack} />
 
       <div className="scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain">

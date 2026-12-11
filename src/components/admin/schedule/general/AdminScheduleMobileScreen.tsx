@@ -1,12 +1,14 @@
 'use client';
 
 import { useState } from 'react';
+import { cn } from '@/lib/cn';
 import { AdminMobileScheduleView } from '@/components/admin/schedule/general/AdminMobileScheduleView';
 import { AdminScheduleBottomBar } from '@/components/admin/schedule/general/AdminScheduleBottomBar';
 import { AdminScheduleCreateSheet } from '@/components/admin/schedule/general/AdminScheduleCreateSheet';
 import { AdminScheduleMobileDetailView } from '@/components/admin/schedule/general/AdminScheduleMobileDetailView';
 import { AdminScheduleMobileSearch } from '@/components/admin/schedule/general/AdminScheduleMobileSearch';
 import { AdminScheduleMonthPickerView } from '@/components/admin/schedule/general/AdminScheduleMonthPickerView';
+import { CONTENT_FADE_IN_CLASS } from '@/constants/admin/motion.constants';
 import type { Cardinal } from '@/types/admin/cardinal';
 import type { Schedule, ScheduleType } from '@/types/admin/schedule';
 import type { ScheduleDetail } from '@/types/calendar';
@@ -78,7 +80,10 @@ function AdminScheduleMobileScreen({
   // 월 이동 화면에서 연도만 넘겨볼 때는 캘린더를 바꾸지 않고, 월을 고른 시점에 반영한다.
   const [pickerYear, setPickerYear] = useState(year);
 
-  const showBottomBar = !isMonthPickerOpen && detailTarget === null;
+  // 첫 화면은 그대로 두고, 다른 화면에 다녀온 뒤 캘린더로 돌아올 때만 페이드로 표시
+  const isCalendarView = !isMonthPickerOpen && detailTarget === null;
+  const [hasLeftCalendar, setHasLeftCalendar] = useState(false);
+  if (!isCalendarView && !hasLeftCalendar) setHasLeftCalendar(true);
 
   return (
     // 화면 높이에 고정하고 일정 목록만 내부에서 스크롤한다
@@ -92,7 +97,12 @@ function AdminScheduleMobileScreen({
           onDelete={onDeleteDetail}
         />
       ) : isMonthPickerOpen ? (
-        <div className="scrollbar-none bg-background h-full overflow-y-auto overscroll-contain">
+        <div
+          className={cn(
+            'scrollbar-none bg-background h-full overflow-y-auto overscroll-contain',
+            CONTENT_FADE_IN_CLASS,
+          )}
+        >
           <AdminScheduleMonthPickerView
             year={pickerYear}
             selectedMonth={pickerYear === year ? month : null}
@@ -133,10 +143,11 @@ function AdminScheduleMobileScreen({
           onScheduleClick={onScheduleClick}
           isPending={isPending}
           isError={isError}
+          className={cn(hasLeftCalendar && CONTENT_FADE_IN_CLASS)}
         />
       )}
 
-      {showBottomBar && (
+      {isCalendarView && (
         <AdminScheduleBottomBar
           overviewHref={overviewHref}
           onCreateClick={() => setIsCreateSheetOpen(true)}
