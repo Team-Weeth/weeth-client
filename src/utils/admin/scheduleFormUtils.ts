@@ -1,5 +1,5 @@
 import type { AdminScheduleDetail } from '@/types/admin/schedule';
-import type { AdminSession, AdminSessionGroup, SessionRecurrenceType } from '@/types/admin/session';
+import type { AdminSession, AdminSessionGroup } from '@/types/admin/session';
 
 import type { ScheduleFormState } from '../../components/admin/schedule/modal/types';
 
@@ -35,8 +35,6 @@ export interface SessionEditContext {
   isChildOfRecurringGroup: boolean;
   /** 반복 그룹 전체 삭제에 쓰는 그룹 id */
   groupId: number | null;
-  /** 반복 설정 칸에 보여줄 값. 세션 상세 응답에는 없어 그룹에서 가져온다 */
-  recurrenceType: SessionRecurrenceType;
   /** 반복 주기 변경 가능 여부. 이전 회차가 있는 반복 정기모임은 첫 회차에서만 변경 가능(서버 20315) */
   canChangeRecurrenceType: boolean;
 }
@@ -55,7 +53,6 @@ export function resolveSessionEditContext(
     isRecurring: isSessionGroup(target) || isChildOfRecurringGroup,
     isChildOfRecurringGroup,
     groupId: group?.groupId ?? null,
-    recurrenceType: group?.recurrenceType ?? 'NONE',
     canChangeRecurrenceType: !hasPreviousRounds,
   };
 }
