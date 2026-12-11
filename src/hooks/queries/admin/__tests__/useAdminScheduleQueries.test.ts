@@ -1,6 +1,7 @@
 import { renderHook, waitFor, act } from '@testing-library/react';
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { adminScheduleApi } from '@/lib/apis/adminSchedule';
+import { adminQueryKeys } from '@/hooks/queries/admin/adminQueryKeys';
 import { createQueryClient, createWrapper } from '@/test-utils/query';
 import {
   isSessionForceRequiredError,
@@ -371,6 +372,37 @@ describe('useUpdateSchedule', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(invalidateSpy).toHaveBeenCalled();
   });
+});
+
+describe('수정 성공 시 일정 상세 캐시', () => {
+  const body = { title: '수정', content: '', location: '', start: '', end: '' };
+
+  it.each([
+    ['세션', 'SESSION', () => useUpdateSession(), { sessionId: 1, body }],
+    ['일반 일정', 'EVENT', () => useUpdateSchedule(), { eventId: 1, body }],
+  ] as const)(
+    '%s 수정 후 화면에 없는 상세 캐시를 제거한다',
+    async (_, type, useUpdate, variables) => {
+      jest.mocked(adminScheduleApi.updateSession).mockResolvedValue({} as never);
+      jest.mocked(adminScheduleApi.updateEvent).mockResolvedValue({} as never);
+      const qc = createQueryClient();
+      const otherDetailKey = adminQueryKeys.scheduleDetail('club-1', type, 2);
+      const monthlyKey = adminQueryKeys.monthlySchedule('club-1', 2026, 6);
+      qc.setQueryData(otherDetailKey, { title: '예전 제목' });
+      qc.setQueryData(monthlyKey, { schedules: [] });
+
+      const { result } = renderHook(
+        () => useUpdate() as { mutateAsync: (v: unknown) => Promise<unknown> },
+        { wrapper: createWrapper(qc) },
+      );
+      await act(async () => {
+        await result.current.mutateAsync(variables);
+      });
+
+      expect(qc.getQueryData(otherDetailKey)).toBeUndefined();
+      expect(qc.getQueryData(monthlyKey)).toBeDefined();
+    },
+  );
 });
 
 describe('useDeleteSchedule', () => {

@@ -1,4 +1,10 @@
-import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+  useSuspenseQuery,
+} from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 
 import {
@@ -37,6 +43,17 @@ function isSessionInProgressDeleteError(error: unknown): boolean {
 }
 
 export { isSessionForceRequiredError, isSessionInProgressDeleteError };
+
+/**
+ * 수정 폼은 열 때 받은 상세로 초기값을 한 번만 채우므로, 무효화만 하면 다른 회차의 예전 캐시로 폼이 열림.
+ * 화면에 없는 상세 캐시는 제거해 다음에 열 때 새로 조회
+ */
+function removeInactiveScheduleDetails(queryClient: QueryClient, clubId: string | null) {
+  queryClient.removeQueries({
+    queryKey: adminQueryKeys.scheduleDetails(clubId),
+    type: 'inactive',
+  });
+}
 
 function toMonthRange(year: number, month: number) {
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -165,6 +182,7 @@ export function useUpdateSession(callback?: MutationCallbacks) {
     mutationFn: ({ sessionId, body, scope, force }: UpdateSessionVariables) =>
       adminScheduleApi.updateSession(clubId!, sessionId, body, { scope, force }),
     onSuccess: () => {
+      removeInactiveScheduleDetails(queryClient, clubId);
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.sessions(clubId) });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.schedules(clubId) });
       toastSuccess('세션이 수정되었습니다');
@@ -253,6 +271,7 @@ export function useUpdateSchedule() {
     mutationFn: ({ eventId, body }: { eventId: number; body: UpdateEventBody }) =>
       adminScheduleApi.updateEvent(clubId!, eventId, body),
     onSuccess: () => {
+      removeInactiveScheduleDetails(queryClient, clubId);
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.schedules(clubId) });
     },
     onError: (error) => {

@@ -31,6 +31,7 @@ export const adminQueryKeys = {
   upcomingSchedules: (clubId: string | null, date: string, cardinal?: number) =>
     ['admin', 'schedules', clubId, 'upcoming', date, cardinal ?? null] as const,
   // 일정 상세 — schedules prefix 아래에 두어 일정·세션 뮤테이션의 schedules invalidate에 함께 포함
+  scheduleDetails: (clubId: string | null) => ['admin', 'schedules', clubId, 'detail'] as const,
   scheduleDetail: (clubId: string | null, type: ScheduleType, id: number | null) =>
     ['admin', 'schedules', clubId, 'detail', type, id] as const,
 
