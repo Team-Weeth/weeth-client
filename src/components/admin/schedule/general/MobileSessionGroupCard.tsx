@@ -9,6 +9,7 @@ import ToggleOpenIcon from '@/assets/icons/admin/ic_admin_toggle_open.svg';
 import SmArrowRightIcon from '@/assets/icons/admin/ic_admin_sm_arrow_right.svg';
 import SubdirectoryArrowRightIcon from '@/assets/icons/admin/ic_subdirectory_arrow_right.svg';
 import { useClubId } from '@/stores';
+import { buildAdminAttendancePath } from '@/utils/admin/attendancePath';
 import { deriveChildSessionStatus, deriveSessionStatus } from '@/utils/admin/sessionUtils';
 import {
   formatGroupDateRange,
@@ -36,13 +37,18 @@ function EditIconButton({ label, onClick }: { label: string; onClick: () => void
   );
 }
 
-// TODO: 데스크톱 행과 같이 연결된 세션의 출석 관리 탭으로 바로 이동하도록 수정 필요 (sessionId 쿼리)
-function AttendanceLink({ status, className }: { status: SessionStatus; className?: string }) {
+interface AttendanceLinkProps {
+  sessionId?: number;
+  status: SessionStatus;
+  className?: string;
+}
+
+function AttendanceLink({ sessionId, status, className }: AttendanceLinkProps) {
   const clubId = useClubId();
   const isOpen = status === 'OPEN';
   return (
     <Link
-      href={`/${clubId}/admin/attendance`}
+      href={buildAdminAttendancePath(clubId, sessionId)}
       className={cn(
         'typo-button2 flex w-fit items-center gap-100 py-200',
         isOpen ? 'text-brand-primary' : 'text-text-alternative active:text-text-strong',
@@ -97,7 +103,7 @@ function MobileSessionChildItem({ session, onEdit }: MobileSessionChildItemProps
           <SessionStatusTag status={status} />
           <EditIconButton label={`${session.title} 수정`} onClick={() => onEdit?.(session)} />
         </div>
-        {showAttendance && <AttendanceLink status={status} />}
+        {showAttendance && <AttendanceLink sessionId={session.id} status={status} />}
       </div>
     </li>
   );
@@ -197,7 +203,7 @@ function MobileSessionGroupCard({
 
         {showAttendance && (
           <div className="flex justify-end pt-300">
-            <AttendanceLink status={status} />
+            <AttendanceLink sessionId={firstSession?.id} status={status} />
           </div>
         )}
       </div>

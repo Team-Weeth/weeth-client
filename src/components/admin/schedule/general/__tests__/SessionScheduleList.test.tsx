@@ -3,8 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { SessionScheduleList } from '@/components/admin/schedule/general/SessionScheduleList';
 import type { AdminSession, AdminSessionGroup } from '@/types/admin/session';
 
+const mockPush = jest.fn();
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push: jest.fn() }),
+  useRouter: () => ({ push: mockPush }),
 }));
 jest.mock('@/stores', () => ({ useClubId: () => 'club-1' }));
 
@@ -61,6 +62,24 @@ function createSingleGroup(overrides: Partial<AdminSessionGroup> = {}): AdminSes
 }
 
 describe('SessionScheduleList', () => {
+  beforeEach(() => mockPush.mockClear());
+
+  it('회차의 출석 관리를 누르면 그 회차의 출석 관리로 이동한다', async () => {
+    render(<SessionScheduleList sessions={[createGroup()]} />);
+
+    await userEvent.setup().click(screen.getAllByRole('button', { name: '출석 관리' })[1]);
+
+    expect(mockPush).toHaveBeenCalledWith('/club-1/admin/attendance?sessionId=11');
+  });
+
+  it('단일 세션의 출석 관리를 누르면 그 세션의 출석 관리로 이동한다', async () => {
+    render(<SessionScheduleList sessions={[createSingleGroup()]} />);
+
+    await userEvent.setup().click(screen.getByRole('button', { name: '출석 관리' }));
+
+    expect(mockPush).toHaveBeenCalledWith('/club-1/admin/attendance?sessionId=20');
+  });
+
   it('세션이 없을 때 빈 상태 메시지를 표시한다', () => {
     render(<SessionScheduleList sessions={[]} />);
 

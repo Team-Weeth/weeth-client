@@ -352,7 +352,7 @@ describe('MobileScheduleOverview', () => {
       expect(props.onEditSession).toHaveBeenCalledWith(group.sessions[0]);
     });
 
-    it('단일 세션은 단일로 표시하고 출석 관리 링크를 보여준다', () => {
+    it('단일 세션은 단일로 표시하고 해당 세션의 출석 관리 링크를 보여준다', () => {
       renderMobile({
         activeFilter: 'SESSION',
         sessionGroups: [
@@ -369,7 +369,7 @@ describe('MobileScheduleOverview', () => {
       expect(screen.getByText('단일')).toBeInTheDocument();
       expect(screen.getByRole('link', { name: '출석 관리' })).toHaveAttribute(
         'href',
-        '/club-1/admin/attendance',
+        `/club-1/admin/attendance?sessionId=${createSessionGroup().sessions[0].id}`,
       );
     });
 
