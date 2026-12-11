@@ -63,7 +63,7 @@ function MobileDayScheduleList({
           ) : (
             schedules.map((schedule) => (
               <UpcomingItem
-                key={schedule.id}
+                key={`${schedule.type}-${schedule.id}`}
                 schedule={schedule}
                 showDateColumn={false}
                 onScheduleClick={onScheduleClick}

@@ -88,7 +88,7 @@ function AdminScheduleMobileSearch({
             <div className="flex flex-col gap-300">
               {filtered.map((schedule) => (
                 <UpcomingItem
-                  key={schedule.id}
+                  key={`${schedule.type}-${schedule.id}`}
                   schedule={schedule}
                   showDateColumn={false}
                   onScheduleClick={onScheduleClick}

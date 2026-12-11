@@ -150,7 +150,7 @@ function CalendarGrid({
                   <div className="flex w-full flex-col gap-[2px] pt-[4px]">
                     {visibleTags.map((schedule) => (
                       <Tag
-                        key={schedule.id}
+                        key={`${schedule.type}-${schedule.id}`}
                         variant={SCHEDULE_TAG_VARIANT[schedule.type] ?? 'primary'}
                         className="flex w-full rounded-[5px] py-[2px]"
                       >
