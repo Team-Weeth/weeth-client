@@ -1,4 +1,10 @@
-import { matchesScheduleQuery, formatShortYearMonth } from '@/utils/admin/scheduleUtils';
+import {
+  matchesScheduleQuery,
+  formatShortYearMonth,
+  toMonthlyCalendarSchedules,
+} from '@/utils/admin/scheduleUtils';
+import { buildCalendarCells, buildScheduleMap } from '@/utils/shared/calendar';
+import type { Schedule } from '@/types/admin/schedule';
 
 describe('matchesScheduleQuery', () => {
   const schedule = { title: '주간 회의', location: '공학관 101호' };
@@ -19,6 +25,58 @@ describe('matchesScheduleQuery', () => {
   ])('장소가 %s여도 제목으로 검색된다', (_, location) => {
     expect(matchesScheduleQuery({ title: '엠티', location }, '엠티')).toBe(true);
     expect(matchesScheduleQuery({ title: '엠티', location }, '공학관')).toBe(false);
+  });
+});
+
+describe('toMonthlyCalendarSchedules', () => {
+  function createSchedule(overrides: Partial<Schedule> = {}): Schedule {
+    return {
+      id: 1,
+      title: '정기 모임',
+      type: 'SESSION',
+      start: '2026-11-11T18:00:00',
+      end: '2026-12-16T20:00:00',
+      location: '',
+      cardinal: 13,
+      ...overrides,
+    };
+  }
+
+  it('종료일이 몇 주 뒤로 저장된 매주 회차를 달력의 시작일(수요일)에만 배치한다', () => {
+    const rounds = [
+      createSchedule({ id: 81, start: '2026-10-14T18:00:00', end: '2026-11-18T20:00:00' }),
+      createSchedule({ id: 84, start: '2026-11-04T18:00:00', end: '2026-12-09T20:00:00' }),
+      createSchedule({ id: 85, start: '2026-11-11T18:00:00', end: '2026-12-16T20:00:00' }),
+      createSchedule({ id: 86, start: '2026-11-18T18:00:00', end: '2026-12-23T20:00:00' }),
+      createSchedule({ id: 87, start: '2026-11-25T18:00:00', end: '2026-12-30T20:00:00' }),
+    ];
+
+    const map = buildScheduleMap(
+      toMonthlyCalendarSchedules(rounds, 2026, 11),
+      buildCalendarCells(2026, 11),
+    );
+
+    expect([...map.keys()].sort()).toEqual([
+      '2026-11-04',
+      '2026-11-11',
+      '2026-11-18',
+      '2026-11-25',
+    ]);
+  });
+
+  it('일반 일정은 이전 달에 시작했어도 기간 그대로 둔다', () => {
+    const event = createSchedule({ type: 'EVENT', start: '2026-10-30T00:00:00' });
+
+    expect(toMonthlyCalendarSchedules([event], 2026, 11)).toEqual([event]);
+  });
+
+  it.each([
+    ['종료 시각은 유지한다', '2026-12-16T20:00:00', '2026-11-11T20:00:00'],
+    ['자정을 넘기면 시작일의 끝으로 맞춘다', '2026-11-12T02:00:00', '2026-11-11T23:59:59'],
+  ])('정기모임의 종료일을 시작일로 맞추고 %s', (_, end, expected) => {
+    const [result] = toMonthlyCalendarSchedules([createSchedule({ end })], 2026, 11);
+
+    expect(result.end).toBe(expected);
   });
 });
 

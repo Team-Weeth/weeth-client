@@ -23,7 +23,11 @@ import {
   useAdminMonthlySchedules,
   useDeleteSchedule,
 } from '@/hooks/queries/admin/useAdminScheduleQueries';
-import { matchesScheduleQuery, toCalendarScheduleDetail } from '@/utils/admin/scheduleUtils';
+import {
+  matchesScheduleQuery,
+  toCalendarScheduleDetail,
+  toMonthlyCalendarSchedules,
+} from '@/utils/admin/scheduleUtils';
 import { toSessionStatus } from '@/utils/admin/sessionUtils';
 import { toDateInputValue } from '@/utils/shared/date';
 import type { Schedule, ScheduleType } from '@/types/admin/schedule';
@@ -57,7 +61,8 @@ function ScheduleManagementContent() {
     month,
     selectedCardinalId !== null ? activeCardinal?.cardinalNumber : undefined,
   );
-  const schedules = monthly?.schedules ?? [];
+  const monthlySchedules = monthly?.schedules ?? [];
+  const schedules = toMonthlyCalendarSchedules(monthlySchedules, year, month);
   const { mutate: deleteSchedule } = useDeleteSchedule();
   const { submitCreate, submitDeleteSession, forceConfirmDialog } = useSessionMutations();
 
@@ -112,7 +117,8 @@ function ScheduleManagementContent() {
   };
 
   const handleScheduleClick = (schedule: ScheduleDetail) => {
-    const original = schedules.find((s) => s.id === schedule.id);
+    // 달력용으로 보정한 종료 일시 대신 원본 사용. 일반 일정과 정기모임은 id가 겹칠 수 있어 유형도 비교
+    const original = monthlySchedules.find((s) => s.id === schedule.id && s.type === schedule.type);
     if (original) setDetailTarget(original);
   };
 

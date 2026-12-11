@@ -96,6 +96,34 @@ export function toCalendarScheduleDetail(s: Schedule): ScheduleDetail {
   };
 }
 
+/**
+ * 어드민 월간 달력에 그릴 일정으로 변환.
+ * 정기모임은 사용자 캘린더와 같이 회차 시작일 하루에만 표시하고, 이전 달에 시작한 회차는 제외.
+ * 일반 일정은 시작~종료 기간 그대로 표시
+ */
+// TODO: [기획] 반복 정기모임의 종료 일자가 회차마다 몇 주 뒤로 저장되는 문제 — 생성 폼의 종료 일자 제한 여부 확인 (WTH-75)
+export function toMonthlyCalendarSchedules(
+  schedules: Schedule[],
+  year: number,
+  month: number,
+): Schedule[] {
+  const monthStart = `${year}-${String(month).padStart(2, '0')}-01`;
+
+  return schedules.flatMap((schedule) => {
+    if (schedule.type !== 'SESSION') return [schedule];
+
+    const startDate = schedule.start.slice(0, 10);
+    if (startDate < monthStart) return [];
+    if (schedule.end.slice(0, 10) === startDate) return [schedule];
+
+    const sameDayEnd = `${startDate}T${schedule.end.slice(11, 19)}`;
+    // 자정을 넘기는 모임은 종료 시각이 시작보다 앞서므로 시작일의 끝으로 보정
+    return [
+      { ...schedule, end: sameDayEnd > schedule.start ? sameDayEnd : `${startDate}T23:59:59` },
+    ];
+  });
+}
+
 /** 일정 검색: 제목 또는 장소에 검색어가 포함되면 일치. 검색어는 앞뒤 공백·대소문자를 무시하고, 빈 검색어는 모두 일치. */
 export function matchesScheduleQuery(
   schedule: { title: string; location?: string | null },
