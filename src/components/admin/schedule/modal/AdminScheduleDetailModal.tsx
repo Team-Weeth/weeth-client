@@ -28,14 +28,21 @@ function AdminScheduleDetailModal({
 }: AdminScheduleDetailModalProps) {
   const [attendeeListOpen, setAttendeeListOpen] = useState(false);
 
-  const { detail } = useAdminScheduleDetailQuery(schedule);
+  // 닫힌 뒤에도 마운트가 유지되므로 다시 열 때 첫 화면(상세)으로 초기화
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    if (open) setAttendeeListOpen(false);
+  }
+
+  const { detail } = useAdminScheduleDetailQuery(schedule, { enabled: open });
 
   const handleClose = () => onOpenChange(false);
 
   return (
     <AlertDialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
-      <AlertDialogPortal>
-        <AlertDialogOverlay onClick={handleClose} />
+      <AlertDialogPortal animateExit>
+        <AlertDialogOverlay onClick={handleClose} className="motion-reduce:animate-none!" />
         <AlertDialogPrimitive.Content
           className={cn(
             'bg-background border-line border',
@@ -44,7 +51,7 @@ function AdminScheduleDetailModal({
             'data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
             'fixed top-1/2 left-1/2 z-[80] max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2',
             attendeeListOpen ? 'w-[688px]' : 'w-[600px]',
-            'flex flex-col rounded-lg duration-200',
+            'flex flex-col rounded-lg duration-200 motion-reduce:animate-none!',
             '[box-shadow:var(--shadow-dialog)]',
           )}
         >

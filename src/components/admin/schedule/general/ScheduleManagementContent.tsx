@@ -16,6 +16,7 @@ import { AdminScheduleDetailModal } from '@/components/admin/schedule/modal/Admi
 import { ScheduleDeleteAlertDialog } from '@/components/admin/schedule/modal/ScheduleDeleteAlertDialog';
 import { useClubId } from '@/stores';
 import { useCardinalSelector } from '@/hooks/useCardinalSelector';
+import { useLastTarget } from '@/hooks/useLastTarget';
 import { useMonthNavigator } from '@/hooks/useMonthNavigator';
 import { useIsTablet } from '@/hooks/useIsTablet';
 import { useSessionMutations } from '@/hooks/admin/useSessionMutations';
@@ -51,6 +52,9 @@ function ScheduleManagementContent() {
   const [deleteConfirmTarget, setDeleteConfirmTarget] = useState<Schedule | null>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const isTablet = useIsTablet();
+  // 닫히는 애니메이션 동안에도 모달 내용이 유지되도록 마지막 대상으로 렌더링
+  const detailModalTarget = useLastTarget(detailTarget);
+  const editModalTarget = useLastTarget(editTarget);
   const isMobileDetailOpen = detailTarget !== null && !isTablet;
 
   const {
@@ -259,45 +263,49 @@ function ScheduleManagementContent() {
       />
 
       {/* 태블릿 이상은 모달, 모바일은 위의 AdminScheduleMobileDetailView 화면으로 상세를 표시한다. */}
-      {detailTarget && isTablet && (
+      {detailModalTarget && isTablet && (
         <AdminScheduleDetailModal
-          key={`detail-${detailTarget.id}`}
-          open
+          key={`detail-${detailModalTarget.type}-${detailModalTarget.id}`}
+          open={detailTarget !== null}
           onOpenChange={(open) => {
             if (!open) setDetailTarget(null);
           }}
-          schedule={detailTarget}
+          schedule={detailModalTarget}
           onEdit={handleDetailEdit}
           onDelete={handleDetailDelete}
         />
       )}
 
-      {editTarget?.type === 'EVENT' && (
+      {editModalTarget?.type === 'EVENT' && (
         <EditScheduleModal
-          key={editTarget.id}
-          open
+          key={editModalTarget.id}
+          open={editTarget !== null}
           onOpenChange={(open) => {
             if (!open) setEditTarget(null);
           }}
-          schedule={editTarget}
+          schedule={editModalTarget}
           onDelete={handleEditDelete}
         />
       )}
 
-      {editTarget?.type === 'SESSION' && (
+      {editModalTarget?.type === 'SESSION' && (
         <EditSessionModal
-          key={editTarget.id}
-          open
+          key={editModalTarget.id}
+          open={editTarget !== null}
           onOpenChange={(open) => {
             if (!open) setEditTarget(null);
           }}
           target={{
-            id: editTarget.id,
-            cardinal: editTarget.cardinal,
-            title: editTarget.title,
-            start: editTarget.start,
-            end: editTarget.end,
-            status: toSessionStatus(editTarget.sessionStatus, editTarget.start, editTarget.end),
+            id: editModalTarget.id,
+            cardinal: editModalTarget.cardinal,
+            title: editModalTarget.title,
+            start: editModalTarget.start,
+            end: editModalTarget.end,
+            status: toSessionStatus(
+              editModalTarget.sessionStatus,
+              editModalTarget.start,
+              editModalTarget.end,
+            ),
           }}
         />
       )}

@@ -8,7 +8,11 @@ import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/Button';
 import { Divider } from '@/components/ui/Divider';
 import { Icon } from '@/components/ui/Icon';
-import { AdminScopeBoundary, useIsAdminScope } from '@/providers';
+import {
+  AdminScopeBoundary,
+  scopeEachChild,
+  useIsAdminScope,
+} from '@/providers/admin-scope-provider';
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />;
@@ -18,10 +22,23 @@ function DialogTrigger({ ...props }: React.ComponentProps<typeof DialogPrimitive
   return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />;
 }
 
-function DialogPortal({ children, ...props }: React.ComponentProps<typeof DialogPrimitive.Portal>) {
+function DialogPortal({
+  children,
+  animateExit = false,
+  ...props
+}: React.ComponentProps<typeof DialogPrimitive.Portal> & {
+  /** 닫힘 애니메이션이 끝날 때까지 마운트를 유지할지 여부. 기본은 닫는 즉시 제거 */
+  animateExit?: boolean;
+}) {
+  const isAdminScope = useIsAdminScope();
+
   return (
     <DialogPrimitive.Portal data-slot="dialog-portal" {...props}>
-      <AdminScopeBoundary>{children}</AdminScopeBoundary>
+      {animateExit ? (
+        scopeEachChild(children, isAdminScope)
+      ) : (
+        <AdminScopeBoundary>{children}</AdminScopeBoundary>
+      )}
     </DialogPrimitive.Portal>
   );
 }
@@ -52,17 +69,20 @@ function DialogContent({
   children,
   showCloseButton = true,
   adminMobileFullscreen = true,
+  animateExit,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
   overlayClassName?: string;
   /** admin 스코프에서 tablet 미만일 때 전체화면으로 전환할지 여부 (기본 true) */
   adminMobileFullscreen?: boolean;
+  /** 닫힘 애니메이션이 끝날 때까지 마운트를 유지할지 여부. 기본은 닫는 즉시 제거 */
+  animateExit?: boolean;
 }) {
   const isAdminScope = useIsAdminScope();
 
   return (
-    <DialogPortal data-slot="dialog-portal">
+    <DialogPortal data-slot="dialog-portal" animateExit={animateExit}>
       <DialogOverlay className={overlayClassName} />
       <DialogPrimitive.Content
         aria-describedby={undefined}

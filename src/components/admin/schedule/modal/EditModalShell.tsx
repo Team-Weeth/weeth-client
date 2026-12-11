@@ -3,8 +3,12 @@
 import { Suspense } from 'react';
 import type { ReactNode, RefObject } from 'react';
 
+import { cn } from '@/lib/cn';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { SCHEDULE_MODAL_CONTENT_CLASS } from '@/components/admin/schedule/modal/constants';
+import {
+  SCHEDULE_MODAL_CONTENT_CLASS,
+  SCHEDULE_MODAL_MOTION_CLASS,
+} from '@/components/admin/schedule/modal/constants';
 
 interface EditModalShellProps {
   open: boolean;
@@ -45,9 +49,11 @@ function EditModalShell({
       }}
     >
       <DialogContent
-        className={SCHEDULE_MODAL_CONTENT_CLASS}
+        className={cn(SCHEDULE_MODAL_CONTENT_CLASS, SCHEDULE_MODAL_MOTION_CLASS)}
+        overlayClassName={SCHEDULE_MODAL_MOTION_CLASS}
         showCloseButton={false}
         adminMobileFullscreen={false}
+        animateExit
         onPointerDownOutside={(e) => {
           if (hasChangesRef.current) e.preventDefault();
         }}
