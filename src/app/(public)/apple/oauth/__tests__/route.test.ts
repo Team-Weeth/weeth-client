@@ -206,13 +206,15 @@ describe('Apple OAuth route handler', () => {
       mockAppleApiSuccess();
 
       const response = await GET(
-        createRequest('/apple/oauth?code=auth_code&state=join-no-code:fromQuery', {
-          [APPLE_PENDING_STATE_KEY]: encodeURIComponent('join-no-code:fromCookie'),
+        createRequest('/apple/oauth?code=auth_code&state=join:fromQuery:inviteCode', {
+          [APPLE_PENDING_STATE_KEY]: encodeURIComponent('/mypage'),
         }),
       );
       const location = getRedirectLocation(response);
 
-      expect(location).toContain('/club/join');
+      // 쿼리의 join state가 적용되어 /joining으로 이동 (쿠키의 /mypage가 아님)
+      expect(location).toContain('/joining');
+      expect(location).toContain('clubId=fromQuery');
     });
   });
 });

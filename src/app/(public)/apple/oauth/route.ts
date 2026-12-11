@@ -22,25 +22,32 @@ async function resolveTokens(request: NextRequest) {
   const code = request.nextUrl.searchParams.get('code');
 
   if (code) {
-    const response = await fetch(`${API_BASE_PATH}/users/social/apple`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ authCode: code }),
-    });
+    try {
+      const response = await fetch(`${API_BASE_PATH}/users/social/apple`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ authCode: code }),
+      });
 
-    if (!response.ok) {
-      Sentry.captureException(new Error(`Apple OAuth failed: HTTP ${response.status}`), {
-        extra: { status: response.status, endpoint: `${API_BASE_PATH}/users/social/apple` },
+      if (!response.ok) {
+        Sentry.captureException(new Error(`Apple OAuth failed: HTTP ${response.status}`), {
+          extra: { status: response.status, endpoint: `${API_BASE_PATH}/users/social/apple` },
+        });
+        return null;
+      }
+
+      const json = await response.json();
+      const { accessToken, refreshToken, registered, name } = json.data;
+
+      if (!accessToken || !refreshToken) return null;
+
+      return { accessToken, refreshToken, registered: !!registered, name: name ?? null };
+    } catch (error) {
+      Sentry.captureException(error, {
+        extra: { endpoint: `${API_BASE_PATH}/users/social/apple`, code: 'exchange_failed' },
       });
       return null;
     }
-
-    const json = await response.json();
-    const { accessToken, refreshToken, registered, name } = json.data;
-
-    if (!accessToken || !refreshToken) return null;
-
-    return { accessToken, refreshToken, registered: !!registered, name: name ?? null };
   }
 
   // 기존 플로우: 백엔드가 Set-Cookie로 설정한 토큰 읽기
