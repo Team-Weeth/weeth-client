@@ -9,7 +9,11 @@ import { createQueryClient, createWrapper } from '@/test-utils/query';
 import { formatMobileDateHeader, toDateInputValue } from '@/utils/shared/date';
 import type { Schedule } from '@/types/admin/schedule';
 
-jest.mock('@/stores', () => ({ useClubId: () => 'club-1' }));
+jest.mock('@/stores', () => ({
+  useClubId: () => 'club-1',
+  useUserRole: () => 'ADMIN',
+}));
+jest.mock('@/hooks/useIsMobile', () => ({ useIsMobile: () => false }));
 jest.mock('@/hooks/useIsTablet', () => ({ useIsTablet: jest.fn(() => false) }));
 
 const mockDeleteSchedule = jest.fn();

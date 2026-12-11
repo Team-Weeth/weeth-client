@@ -11,16 +11,19 @@ import {
   AvatarGroupCount,
 } from '@/components/ui/avatar';
 const LABEL_CLASS = 'typo-button2 text-text-alternative w-[56px] shrink-0';
+import { MemberProfileTrigger } from '@/components/ui/schedule/MemberProfileTrigger';
 import { useScheduleDetailDerived } from '@/hooks/useScheduleDetailDerived';
 import { formatScheduleTimeRange } from '@/utils/shared/date';
 import TimeIcon from '@/assets/icons/time.svg';
 import LocationIcon from '@/assets/icons/location.svg';
 import DeleteIcon from '@/assets/icons/delete.svg';
-import type { ScheduleDetail } from '@/types/calendar';
+import type { AttendeeInfo, ScheduleDetail } from '@/types/calendar';
 
 interface ScheduleDetailContentProps {
   schedule: ScheduleDetail;
   onViewAttendees: () => void;
+  /** 지정하면 주최자를 눌러 멤버 상세를 열 수 있음 */
+  onMemberClick?: (member: AttendeeInfo) => void;
   onClose?: () => void;
   footer?: React.ReactNode;
   children?: React.ReactNode;
@@ -29,6 +32,7 @@ interface ScheduleDetailContentProps {
 function ScheduleDetailContent({
   schedule,
   onViewAttendees,
+  onMemberClick,
   onClose,
   footer,
   children,
@@ -84,7 +88,11 @@ function ScheduleDetailContent({
             {schedule.host && (
               <div className="flex items-center gap-300">
                 <span className={LABEL_CLASS}>주최</span>
-                <div className="flex items-center gap-200">
+                <MemberProfileTrigger
+                  member={schedule.host}
+                  onClick={onMemberClick}
+                  className="gap-200"
+                >
                   <Avatar size={28} type="round" colorScheme="white">
                     {schedule.host.imageUrl ? (
                       <AvatarImage src={schedule.host.imageUrl} alt={schedule.host.name} />
@@ -92,7 +100,7 @@ function ScheduleDetailContent({
                     <AvatarFallback variant="person" />
                   </Avatar>
                   <span className="typo-body2 text-text-normal">{schedule.host.name}</span>
-                </div>
+                </MemberProfileTrigger>
               </div>
             )}
             {(visibleAttendees.length > 0 || (schedule.attendeeCount ?? 0) > 0) && (
@@ -100,6 +108,7 @@ function ScheduleDetailContent({
                 <span className={LABEL_CLASS}>참석자</span>
                 <button
                   type="button"
+                  aria-label={`참석자 ${schedule.attendeeCount ?? visibleAttendees.length}명 목록 보기`}
                   className="flex cursor-pointer items-center gap-200 rounded-sm transition-opacity hover:opacity-75"
                   onClick={onViewAttendees}
                 >

@@ -6,7 +6,11 @@ import { AdminScheduleMobileDetailView } from '@/components/admin/schedule/gener
 import { createQueryClient, createWrapper } from '@/test-utils/query';
 import type { Schedule } from '@/types/admin/schedule';
 
-jest.mock('@/stores', () => ({ useClubId: () => 'club-1' }));
+jest.mock('@/stores', () => ({
+  useClubId: () => 'club-1',
+  useUserRole: () => 'ADMIN',
+}));
+jest.mock('@/hooks/useIsMobile', () => ({ useIsMobile: () => true }));
 jest.mock('@/hooks/useIsTablet', () => ({ useIsTablet: () => false }));
 
 const SCHEDULE: Schedule = {
@@ -104,5 +108,36 @@ describe('AdminScheduleMobileDetailView (integration)', () => {
 
     expect(screen.getByRole('heading', { name: '일정 상세' })).toBeInTheDocument();
     expect(onBack).not.toHaveBeenCalled();
+  });
+
+  it('참석자 이름을 누르면 멤버 상세 시트를 연다', async () => {
+    server.use(
+      http.get('/api/proxy/admin/clubs/:clubId/members/search', () =>
+        HttpResponse.json({
+          code: 200,
+          message: '성공',
+          data: [
+            {
+              userId: 1,
+              clubMemberId: 1,
+              name: '김철수',
+              email: 'member@weeth.kr',
+              department: '컴퓨터공학과',
+              cardinals: [7],
+              memberStatus: 'ACTIVE',
+              memberRole: 'USER',
+            },
+          ],
+        }),
+      ),
+    );
+    const { user } = renderDetailView();
+    await screen.findByRole('heading', { name: '상세 제목' });
+
+    await user.click(screen.getByRole('button', { name: '참석자 1명 목록 보기' }));
+    await user.click(screen.getByRole('button', { name: '김철수 멤버 상세 보기' }));
+
+    expect(await screen.findByRole('dialog', { name: '멤버 상세' })).toBeInTheDocument();
+    expect(screen.getByText('member@weeth.kr')).toBeInTheDocument();
   });
 });

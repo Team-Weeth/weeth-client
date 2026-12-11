@@ -7,6 +7,8 @@ import { CalendarAttendeeListContent } from '@/components/calendar/CalendarAtten
 import { CalendarMobileScheduleDetailContentSkeleton } from '@/components/calendar/skeleton/CalendarMobileScheduleDetailContentSkeleton';
 import { AdminScheduleMobileBackHeader } from '@/components/admin/schedule/general/AdminScheduleMobileBackHeader';
 import { AdminScheduleDetailActions } from '@/components/admin/schedule/modal/AdminScheduleDetailActions';
+import { ScheduleMemberModals } from '@/components/admin/schedule/modal/ScheduleMemberModals';
+import { useScheduleMemberDetail } from '@/hooks/admin/useScheduleMemberDetail';
 import { useAdminScheduleDetailQuery } from '@/hooks/queries/admin/useAdminScheduleDetailQuery';
 import { CONTENT_FADE_IN_CLASS } from '@/constants/admin/motion.constants';
 import { ADMIN_DEFAULT_TYPO } from '@/constants/admin/typography.constants';
@@ -28,6 +30,9 @@ function AdminScheduleMobileDetailView({
 }: AdminScheduleMobileDetailViewProps) {
   const [attendeeListOpen, setAttendeeListOpen] = useState(false);
   const { clubId, detail, isLoading } = useAdminScheduleDetailQuery(schedule);
+  const { member, openMember, closeMember } = useScheduleMemberDetail();
+
+  const memberModals = <ScheduleMemberModals member={member} onClose={closeMember} />;
 
   if (attendeeListOpen) {
     return (
@@ -43,8 +48,10 @@ function AdminScheduleMobileDetailView({
           <CalendarAttendeeListContent
             attendees={detail.attendees ?? []}
             onBack={() => setAttendeeListOpen(false)}
+            onMemberClick={openMember}
           />
         </div>
+        {memberModals}
       </div>
     );
   }
@@ -61,6 +68,7 @@ function AdminScheduleMobileDetailView({
             schedule={detail}
             clubId={clubId}
             onViewAttendees={() => setAttendeeListOpen(true)}
+            onMemberClick={openMember}
             // 디자인은 default Body2(14px). 어드민 영역의 typo-body2는 13px이다.
             valueTypography={ADMIN_DEFAULT_TYPO.body2}
           />
@@ -72,6 +80,7 @@ function AdminScheduleMobileDetailView({
         onDelete={() => onDelete(schedule)}
         className="bg-background shrink-0 px-450 pt-300 pb-800"
       />
+      {memberModals}
     </div>
   );
 }

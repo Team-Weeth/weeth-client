@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { ScheduleManagementContent } from '@/components/admin/schedule/general/ScheduleManagementContent';
+import { getClubFeatures } from '@/flags/club-features/server';
+import { ClubFeatureProvider } from '@/providers/club-feature-provider';
 import { toURLSearchParams } from '@/utils/shared/url';
 
 export const metadata: Metadata = { title: '운영진 · 일정 관리' };
@@ -19,5 +21,12 @@ export default async function SchedulePage({ params, searchParams }: SchedulePag
     redirect(`/${clubId}/admin/schedule/overview?${toURLSearchParams(resolvedSearchParams)}`);
   }
 
-  return <ScheduleManagementContent />;
+  // 일정 상세에서 여는 멤버 상세가 경고 사용 여부(`warningEnabled`)를 읽으므로 provider 필요
+  const features = await getClubFeatures(clubId);
+
+  return (
+    <ClubFeatureProvider key={clubId} features={features}>
+      <ScheduleManagementContent />
+    </ClubFeatureProvider>
+  );
 }

@@ -8,6 +8,8 @@ import { ScheduleDetailContent } from '@/components/ui/schedule/ScheduleDetailCo
 import { CalendarAttendeeListContent } from '@/components/calendar/CalendarAttendeeListContent';
 import { CalendarModalFooter } from '@/components/calendar/CalendarModalFooter';
 import { AdminScheduleDetailActions } from '@/components/admin/schedule/modal/AdminScheduleDetailActions';
+import { ScheduleMemberModals } from '@/components/admin/schedule/modal/ScheduleMemberModals';
+import { useScheduleMemberDetail } from '@/hooks/admin/useScheduleMemberDetail';
 import { useAdminScheduleDetailQuery } from '@/hooks/queries/admin/useAdminScheduleDetailQuery';
 import type { Schedule } from '@/types/admin/schedule';
 
@@ -37,50 +39,68 @@ function AdminScheduleDetailModal({
 
   const { detail } = useAdminScheduleDetailQuery(schedule, { enabled: open });
 
-  const handleClose = () => onOpenChange(false);
+  const { member, openMember, closeMember } = useScheduleMemberDetail();
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) closeMember();
+    onOpenChange(nextOpen);
+  };
+  const handleClose = () => handleOpenChange(false);
 
   return (
-    <AlertDialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
-      <AlertDialogPortal animateExit>
-        <AlertDialogOverlay onClick={handleClose} className="motion-reduce:animate-none!" />
-        <AlertDialogPrimitive.Content
-          className={cn(
-            'bg-background border-line border',
-            'data-[state=open]:animate-in data-[state=closed]:animate-out',
-            'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
-            'data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
-            'fixed top-1/2 left-1/2 z-[80] max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2',
-            attendeeListOpen ? 'w-[688px]' : 'w-[600px]',
-            'flex flex-col rounded-lg duration-200 motion-reduce:animate-none!',
-            '[box-shadow:var(--shadow-dialog)]',
-          )}
-        >
-          <AlertDialogPrimitive.Title className="sr-only">
-            {attendeeListOpen ? '참석자 목록' : detail.title}
-          </AlertDialogPrimitive.Title>
-          {attendeeListOpen ? (
-            <CalendarAttendeeListContent
-              attendees={detail.attendees ?? []}
-              onBack={() => setAttendeeListOpen(false)}
-            />
-          ) : (
-            <ScheduleDetailContent
-              schedule={detail}
-              onViewAttendees={() => setAttendeeListOpen(true)}
-              onClose={handleClose}
-              footer={
-                <CalendarModalFooter>
-                  <AdminScheduleDetailActions
-                    onEdit={() => onEdit(schedule)}
-                    onDelete={() => onDelete(schedule)}
-                  />
-                </CalendarModalFooter>
-              }
-            />
-          )}
-        </AlertDialogPrimitive.Content>
-      </AlertDialogPortal>
-    </AlertDialogPrimitive.Root>
+    <>
+      <AlertDialogPrimitive.Root open={open} onOpenChange={handleOpenChange}>
+        <AlertDialogPortal animateExit>
+          <AlertDialogOverlay onClick={handleClose} className="motion-reduce:animate-none!" />
+          <AlertDialogPrimitive.Content
+            className={cn(
+              'bg-background border-line border',
+              'data-[state=open]:animate-in data-[state=closed]:animate-out',
+              'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
+              'data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
+              'fixed top-1/2 left-1/2 z-[80] max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2',
+              attendeeListOpen ? 'w-[688px]' : 'w-[600px]',
+              'flex flex-col rounded-lg duration-200 motion-reduce:animate-none!',
+              '[box-shadow:var(--shadow-dialog)]',
+            )}
+          >
+            <AlertDialogPrimitive.Title className="sr-only">
+              {attendeeListOpen ? '참석자 목록' : detail.title}
+            </AlertDialogPrimitive.Title>
+            {attendeeListOpen ? (
+              <CalendarAttendeeListContent
+                attendees={detail.attendees ?? []}
+                onBack={() => setAttendeeListOpen(false)}
+                onMemberClick={openMember}
+              />
+            ) : (
+              <ScheduleDetailContent
+                schedule={detail}
+                onViewAttendees={() => setAttendeeListOpen(true)}
+                onMemberClick={openMember}
+                onClose={handleClose}
+                footer={
+                  <CalendarModalFooter>
+                    <AdminScheduleDetailActions
+                      onEdit={() => {
+                        closeMember();
+                        onEdit(schedule);
+                      }}
+                      onDelete={() => {
+                        closeMember();
+                        onDelete(schedule);
+                      }}
+                    />
+                  </CalendarModalFooter>
+                }
+              />
+            )}
+          </AlertDialogPrimitive.Content>
+        </AlertDialogPortal>
+      </AlertDialogPrimitive.Root>
+
+      <ScheduleMemberModals member={open ? member : null} onClose={closeMember} />
+    </>
   );
 }
 
