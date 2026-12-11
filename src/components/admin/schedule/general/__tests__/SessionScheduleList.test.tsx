@@ -108,6 +108,25 @@ describe('SessionScheduleList', () => {
     expect(screen.getByText('회차 접기')).toBeInTheDocument();
   });
 
+  it('월 이동으로 목록만 바뀌어도 새로 나타난 반복 그룹은 펼쳐져 있다', () => {
+    const { rerender } = render(<SessionScheduleList sessions={[]} />);
+
+    rerender(<SessionScheduleList sessions={[createGroup()]} />);
+
+    expect(screen.getByText('회차 접기')).toBeInTheDocument();
+  });
+
+  it('접은 그룹은 목록이 바뀌었다 돌아와도 접힌 상태를 유지한다', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<SessionScheduleList sessions={[createGroup()]} />);
+
+    await user.click(screen.getByText('회차 접기'));
+    rerender(<SessionScheduleList sessions={[]} />);
+    rerender(<SessionScheduleList sessions={[createGroup()]} />);
+
+    expect(screen.getByText('회차 펼치기')).toBeInTheDocument();
+  });
+
   it('검색어로 세션을 필터링한다', () => {
     render(
       <SessionScheduleList

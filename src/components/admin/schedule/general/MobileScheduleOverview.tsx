@@ -20,7 +20,6 @@ import SearchIcon from '@/assets/icons/search.svg';
 import { ADMIN_DEFAULT_TYPO } from '@/constants/admin/typography.constants';
 import { formatShortYearMonth } from '@/utils/admin/scheduleUtils';
 import { resolveSessionEditContext } from '@/utils/admin/scheduleFormUtils';
-import { isRepeating } from '@/utils/admin/sessionScheduleListUtils';
 import type { Schedule, ScheduleType } from '@/types/admin/schedule';
 import type { AdminSession, AdminSessionGroup } from '@/types/admin/session';
 
@@ -69,12 +68,11 @@ function MobileSessionCardList({
   onEditGroup,
   onEditSession,
 }: MobileSessionCardListProps) {
-  const [expandedGroups, setExpandedGroups] = useState<Set<number | null>>(
-    () => new Set(sessions.filter(isRepeating).map((g) => g.groupId)),
-  );
+  // 기본값이 펼침이라 접은 그룹만 기억. 월 이동으로 목록이 바뀌어도 새로 나타난 그룹은 펼친 상태로 표시
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<number | null>>(() => new Set());
 
   const toggle = (groupId: number | null) => {
-    setExpandedGroups((prev) => {
+    setCollapsedGroups((prev) => {
       const next = new Set(prev);
       if (next.has(groupId)) next.delete(groupId);
       else next.add(groupId);
@@ -95,7 +93,7 @@ function MobileSessionCardList({
               : `single-${group.sessions[0]?.id ?? index}`
           }
           group={group}
-          expanded={expandedGroups.has(group.groupId)}
+          expanded={!collapsedGroups.has(group.groupId)}
           onToggle={() => toggle(group.groupId)}
           onEditGroup={onEditGroup}
           onEditSession={onEditSession}

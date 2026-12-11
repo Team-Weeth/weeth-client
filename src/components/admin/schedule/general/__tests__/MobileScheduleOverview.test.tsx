@@ -166,6 +166,17 @@ describe('MobileScheduleOverview', () => {
     expect(props.onEditSchedule).toHaveBeenCalledWith(schedule);
   });
 
+  it('월 이동으로 목록만 바뀌어도 새로 나타난 반복 그룹은 펼쳐져 있다', () => {
+    const { rerender } = renderMobile({ activeFilter: 'SESSION', sessionGroups: [] });
+
+    rerender({ sessionGroups: [createSessionGroup()] });
+
+    expect(screen.getByRole('button', { name: '회차 접기' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+  });
+
   it('일정이 없으면 빈 상태 문구를 보여준다', () => {
     renderMobile({ schedules: [] });
 
