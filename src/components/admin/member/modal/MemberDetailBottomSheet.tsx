@@ -96,10 +96,7 @@ function MemberDetailBottomSheet({
                 variant="secondary"
                 size="md"
                 className="bg-neutral-0 rounded-sm hover:bg-neutral-100 active:bg-neutral-100"
-                onClick={() => {
-                  onOpenChange(false);
-                  onChangeCardinals();
-                }}
+                onClick={onChangeCardinals}
               >
                 기수 변경
               </Button>
