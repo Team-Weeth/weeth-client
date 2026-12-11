@@ -1,4 +1,4 @@
-import { type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 /**
  * 인증된 사용자의 clubId를 동적으로 가져온다.
@@ -22,8 +22,12 @@ export async function resolveClubId(page: Page): Promise<string> {
   if (singleClubId) return singleClubId;
 
   // ClubList는 router.push()를 사용하므로 <a href> 대신 버튼을 직접 클릭한다.
-  await firstButton.click();
-  await page.waitForURL(/\/[^/]+\/home/, { timeout: 15_000 });
+  // 하이드레이션 전 클릭은 무시되므로 이동할 때까지 재시도
+  await expect(async () => {
+    if (clubIdFromUrl()) return;
+    await firstButton.click({ timeout: 1_000 });
+    await page.waitForURL(/\/[^/]+\/home/, { timeout: 5_000 });
+  }).toPass({ timeout: 30_000 });
 
   const multiClubId = clubIdFromUrl();
   if (multiClubId) return multiClubId;
