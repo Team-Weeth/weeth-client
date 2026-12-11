@@ -5,6 +5,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { Box3, Layers, MathUtils, Vector3 } from 'three';
 import { WaxNameTagContext } from '@/components/minigame/wax/WaxNameTags';
 import { WAX_BLOCK_LAYER } from '@/components/minigame/wax/WaxSchool';
+import { fitWaxCamera } from '@/lib/minigame/waxCamera';
 import { buildObstacles, nearestSeat, slide, WAX_WALL_HEIGHT } from '@/lib/minigame/waxCollision';
 import type { RefObject } from 'react';
 import type { Mesh, MeshStandardMaterial, Object3D, PerspectiveCamera, Scene } from 'three';
@@ -48,6 +49,11 @@ function dampAngle(current: number, target: number, lambda: number, delta: numbe
 export function seatOf(layout: WaxLayout, room: number, seat: number | null) {
   if (seat === null) return null;
   return layout.rooms.find((candidate) => candidate.id === room)?.seats[seat] ?? null;
+}
+
+/** 랭킹·나가기·도움말 같은 모달이 열려 있는지(WaxGame 단축키와 같은 기준). 열려 있으면 키보드로 움직이지 않는다. */
+function isModalOpen() {
+  return document.querySelector('dialog[open], [role=alertdialog], [role=dialog]') !== null;
 }
 
 /** 함께 흐려지는 메시 묶음. 벽 조각 하나이거나 fadeUnit 그룹(사물함 한 줄, 게시판 등) 전체다. */
@@ -136,6 +142,13 @@ function segmentHitsRect(x0: number, z0: number, x1: number, z1: number, rect: W
   }
   // 캐릭터 바로 옆 벽까지 지우지 않도록 끝 0.6 구간은 제외한다.
   return t0 < 1 - 0.6 / Math.max(0.6, Math.hypot(dx, dz));
+}
+
+/** 점에서 사각형까지의 바닥 평면 거리(안에 있으면 0). */
+function distanceToRect(x: number, z: number, rect: WaxRect) {
+  const dx = Math.max(rect.minX - x, 0, x - rect.maxX);
+  const dz = Math.max(rect.minZ - z, 0, z - rect.maxZ);
+  return Math.hypot(dx, dz);
 }
 
 /** 벽 재질을 반투명으로 바꾸거나 원래 투명도(창유리, 투명 배경 표지판 등)로 되돌린다. */
@@ -251,6 +264,7 @@ export function WaxLocalController({
       if (event.metaKey || event.ctrlKey) return;
       if (event.target instanceof HTMLElement && event.target.closest('input,textarea,select'))
         return;
+      if (isModalOpen()) return;
       if (movement.includes(event.code)) {
         event.preventDefault();
         keys.current.add(event.code);
@@ -310,6 +324,9 @@ export function WaxLocalController({
       rig.tracking = false;
       let forward = 0;
       let side = 0;
+      // 키를 누른 채 마우스로 모달을 열면 keydown 차단만으로는 이미 눌린 키가 남는다(blur도 오지 않는다).
+      // 모달이 열린 동안은 눌린 키를 비우고 키보드 이동을 빼고 계산한다. 서버 동기화와 카메라는 그대로 돈다.
+      if (isModalOpen()) keys.current.clear();
       const k = keys.current;
       forward +=
         Number(k.has('KeyW') || k.has('ArrowUp')) - Number(k.has('KeyS') || k.has('ArrowDown'));
@@ -463,30 +480,28 @@ export function WaxLocalController({
       cam.fov = MathUtils.damp(cam.fov, 70, 6, delta);
     } else {
       const target = new Vector3(me.x, 1.05, me.z);
-      const pitch = MathUtils.clamp(rig.pitch + 0.35, 0.08, 1.35);
-      const direction = new Vector3(
-        Math.sin(rig.yaw) * Math.cos(pitch),
-        Math.sin(pitch),
-        Math.cos(rig.yaw) * Math.cos(pitch),
+      // 카메라는 건물 안에 머문다. 뒤가 막히면 거리를 줄이는 대신 벽을 따라 위로 올라간다(WTH-79).
+      const fitted = fitWaxCamera(
+        target,
+        rig.yaw,
+        MathUtils.clamp(rig.pitch + 0.35, 0.08, 1.35),
+        rig.distance,
+        interior.current,
       );
-      // 카메라는 건물 안(벽·천장 안쪽)에 머물도록 거리를 줄인다.
-      const limits = [rig.distance];
-      const room = interior.current;
-      if (direction.x > 1e-4) limits.push((room.maxX - target.x) / direction.x);
-      if (direction.x < -1e-4) limits.push((room.minX - target.x) / direction.x);
-      if (direction.z > 1e-4) limits.push((room.maxZ - target.z) / direction.z);
-      if (direction.z < -1e-4) limits.push((room.minZ - target.z) / direction.z);
-      if (direction.y > 1e-4) limits.push((room.maxY - target.y) / direction.y);
-      const distance = Math.max(1.2, Math.min(...limits));
-      const desired = target.clone().addScaledVector(direction, distance);
+      const desired = new Vector3(fitted.x, fitted.y, fitted.z);
       cam.position.lerp(desired, 1 - Math.exp(-delta * 14));
       // 카메라와 캐릭터 사이의 벽은 지우지 않고 반투명하게 만든다.
       // 바닥 평면에서 카메라→캐릭터 선분(벽은 좌우 0.9m 여유 포함)이 바닥면을 지나면 가린다고 본다.
       // 홀로 선 가구는 여유 없이 판정한다. 옆을 지나기만 해도 흐려지면 물체가 깜빡이는 것처럼 보인다.
+      // 카메라가 벽에 붙어 위에서 내려다볼 때는 등 뒤 벽이 화면 아래쪽을 덮으므로 카메라 바로 옆 벽도 흐린다.
       if (!walls.current.length) walls.current = collectWalls(scene);
       const hits = new Set<FadeTarget>();
-      const side = new Vector3(-direction.z, 0, direction.x).normalize().multiplyScalar(0.9);
+      const side = new Vector3(-Math.cos(rig.yaw), 0, Math.sin(rig.yaw)).multiplyScalar(0.9);
       for (const wall of walls.current) {
+        if (wall.margin && distanceToRect(cam.position.x, cam.position.z, wall.footprint) < 1) {
+          hits.add(wall);
+          continue;
+        }
         for (const offset of wall.margin ? [0, 1, -1] : [0])
           if (
             segmentHitsRect(

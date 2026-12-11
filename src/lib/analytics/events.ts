@@ -1,0 +1,80 @@
+import type { AttendanceMethod } from '@/lib/analytics/attendanceEvents';
+import type { LoginMethod } from '@/lib/analytics/authEvents';
+import type { FeedbackVariant } from '@/lib/analytics/feedbackEvents';
+import type { TourScope } from '@/tours/types';
+import type { BoardType } from '@/types/board';
+import type { FeedbackChannel } from '@/types/feedback';
+import type { FailureReason, Origin } from 'react-joyride';
+
+/**
+ * GA4 커스텀 이벤트 이름 → 파라미터 매핑. 커스텀 이벤트의 단일 소스다.
+ * 값은 GA4 제약에 맞춰 기본형(string/number/boolean/null)만 사용한다.
+ * 가입·게시판·출석 이벤트는 각 계측 작업(WTH-62~64)에서 이 맵에 항목을 추가한다.
+ */
+export interface AnalyticsEventParams {
+  // 투어 (src/tours/analytics.ts)
+  tour_started: TourEventParams & { step_count: number };
+  tour_step_viewed: TourEventParams & { step_id: string; step_index: number };
+  tour_completed: TourEventParams & { duration_ms: number };
+  tour_skipped: TourEventParams & { step_id: string; step_index: number; origin: Origin | null };
+  tour_step_failed: TourEventParams & { step_id: string; reason: FailureReason };
+
+  // 서비스 피드백 (src/lib/analytics/feedbackEvents.ts)
+  feedback_entry_clicked: FeedbackEventParams;
+  feedback_opened: FeedbackEventParams;
+  feedback_submitted: FeedbackEventParams & { channel: FeedbackChannel; content_length: number };
+
+  // 가입 퍼널 (src/lib/analytics/authEvents.ts)
+  sign_up_start: SignUpEventParams;
+  sign_up_submit: SignUpEventParams;
+  sign_up_complete: SignUpEventParams;
+  login: { method: LoginMethod };
+
+  // 게시판 (src/lib/analytics/boardEvents.ts)
+  post_write_start: Omit<PostEventParams, 'post_id'>;
+  post_create: PostEventParams;
+  comment_create: PostEventParams & { is_reply: boolean };
+  post_view: PostEventParams;
+
+  // 출석·마이페이지 (src/lib/analytics/attendanceEvents.ts)
+  attendance_check: AttendanceEventParams;
+  attendance_fail: AttendanceEventParams & { error_code: number | null };
+  profile_edit: { club_id: string };
+}
+
+export type AnalyticsEventName = keyof AnalyticsEventParams;
+
+/** 투어 이벤트 공통 파라미터. */
+interface TourEventParams {
+  tour_id: string;
+  tour_version: number;
+  club_id: string;
+  scope: TourScope;
+}
+
+/** 피드백 이벤트 공통 파라미터. */
+interface FeedbackEventParams {
+  variant: FeedbackVariant;
+  club_id: string;
+}
+
+/** 가입 퍼널 공통 파라미터. 초대 플로우가 아니면 null. */
+interface SignUpEventParams {
+  intent: string | null;
+  club_id: string | null;
+}
+
+/** 게시판 이벤트 공통 파라미터. board_type은 게시판 목록 로딩 전이면 null. */
+interface PostEventParams {
+  club_id: string;
+  board_id: number;
+  board_type: BoardType | null;
+  post_id: number;
+}
+
+/** 출석 이벤트 공통 파라미터. method로 QR·코드 출석을 구분한다. */
+interface AttendanceEventParams {
+  club_id: string;
+  session_id: number;
+  method: AttendanceMethod;
+}

@@ -6,6 +6,9 @@ import { preloadWaxCharacters } from '@/components/minigame/wax/WaxCharacter';
 import { WaxEntryScreen } from '@/components/minigame/wax/WaxEntryScreen';
 import { WaxExitDialog } from '@/components/minigame/wax/WaxExitDialog';
 import { WaxHelpDialog } from '@/components/minigame/wax/WaxHelpDialog';
+import { WaxNicknameDialog } from '@/components/minigame/wax/WaxNicknameDialog';
+import { WaxRankingDialog } from '@/components/minigame/wax/WaxRankingDialog';
+import { WaxRankingHud } from '@/components/minigame/wax/WaxRankingHud';
 import {
   ClassroomBadge,
   DepthButton,
@@ -21,7 +24,7 @@ import { lockPointer } from '@/lib/minigame/pointerLock';
 import { WaxAudio } from '@/lib/minigame/waxAudio';
 import { WAX_EMOTES } from '@/constants/wax';
 import { cn } from '@/lib/cn';
-import type { PointerEvent, RefObject } from 'react';
+import type { CSSProperties, PointerEvent, RefObject } from 'react';
 import type { WaxControls, WaxNearSeat, WaxView } from '@/components/minigame/wax/WaxScene';
 import type { WaxHeldBallInput } from '@/components/minigame/wax/WaxHeldBall';
 import type { WaxState } from '@/types/wax';
@@ -52,6 +55,13 @@ function roster(state: WaxState | null) {
     )
     .sort()
     .join('|');
+}
+
+function isTyping(target: EventTarget | null) {
+  return (
+    target instanceof HTMLElement &&
+    (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+  );
 }
 
 /** 화면 왼쪽 아래 가상 조이스틱. 터치 기기에서 걷기에 쓴다. 손잡이는 바깥 원 안에서만 움직인다. */
@@ -124,6 +134,17 @@ interface WaxGameProps {
   onLeave?: () => void;
 }
 
+/** PC 소리 게이지: 왁뿌볼 오른쪽 40px, 아래끝을 공 아래끝에 맞춘다. 변수는 WaxHeldBall이 매 프레임 갱신한다. */
+const NOISE_BESIDE_BALL: CSSProperties = {
+  left: 'calc(var(--wax-ball-right, 60%) + 40px)',
+  bottom: 'calc(100% - var(--wax-ball-bottom, 85%))',
+};
+
+/** PC 소리 게이지 높이 = 공 높이. 변수가 아직 없으면 0px이라 최소 높이(120px)가 쓰인다. */
+const NOISE_BAR_BALL_HEIGHT: CSSProperties = {
+  height: 'max(120px, calc(var(--wax-ball-bottom, 0px) - var(--wax-ball-top, 0px)))',
+};
+
 export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
   const game = useWaxConnection();
   const { state, layout, myId, status, pressing } = game;
@@ -141,6 +162,9 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
   /** 서버가 입력 없음으로 내보내기까지 남은 초. 20초 이하일 때만 값이 있다. */
   const [idleLeft, setIdleLeft] = useState<number | null>(null);
   const [exitOpen, setExitOpen] = useState(false);
+  /** 닉네임 결정 모달. 입장 버튼을 누르면 열리고, 이름을 고르거나 닫으면 닫힌다. 서버가 이름을 거절하면 다시 연다. */
+  const [choosing, setChoosing] = useState(false);
+  const [rankingOpen, setRankingOpen] = useState(false);
   const leaving = useRef(false);
   const sound = useRef<WaxAudio | null>(null);
   const controls = useRef<WaxControls>({
@@ -237,7 +261,9 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
     if (!started) return;
     function down(event: KeyboardEvent) {
       if (event.metaKey || event.ctrlKey) return;
-      if (document.querySelector('dialog[open], [role=alertdialog]')) return;
+      // 단축키는 물리 키(event.code)로 본다. 한글 입력 중 ㅂ·ㄷ도 Q·E라서, 입력칸이나 모달(닉네임 등)에서는 무시한다.
+      if (isTyping(event.target)) return;
+      if (document.querySelector('dialog[open], [role=alertdialog], [role=dialog]')) return;
       // 꾹 누르는 동안 오는 반복 keydown도 막아야 한다. 막지 않으면 포커스가 남은 HUD 버튼(시점 전환 등)이
       // Space를 뗄 때 클릭돼 앉아 있는 사이 몰래 1인칭으로 바뀐다.
       if (event.code === 'Space') {
@@ -349,6 +375,10 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
     if (game.error) setNotice(game.error);
   }, [game.error]);
 
+  useEffect(() => {
+    if (game.nameError) setChoosing(true);
+  }, [game.nameError]);
+
   async function start() {
     setStarting(true);
     sound.current ??= new WaxAudio();
@@ -358,13 +388,40 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
       setNotice('소리를 불러오지 못했어요. 소리 없이 시작합니다.');
     }
     setStarting(false);
+    leaving.current = false;
     setStarted(true);
-    game.join();
+    setChoosing(true);
+    // 연결해서 추천 닉네임을 받는다. 입장(join)은 모달에서 이름을 고른 뒤에 한다.
+    game.prepare();
+  }
+
+  function enter(name: string) {
+    setChoosing(false);
+    game.enter(name);
+  }
+
+  function cancelNaming() {
+    // 입장 시도 때 쌓은 뒤로가기 기록을 뺀다. 남기면 진입 화면에서 뒤로가기를 한 번 더 눌러야 이전 페이지로 간다.
+    // 빼면서 생기는 popstate를 나가기 시도로 보지 않도록 leaving을 켠다(다음 start에서 끈다).
+    if (window.history.state?.waxExitGuard) {
+      leaving.current = true;
+      window.history.back();
+    }
+    setChoosing(false);
+    setStarted(false);
+    game.cancelNaming();
   }
 
   const recentEjections = (state?.ejections ?? []).filter(
     (event) => (state?.now ?? 0) - event.at < 3200,
   );
+  /** 위 가운데(74px)에 안내가 떠 있는지. 좁은 화면에서는 안내가 오른쪽 위 랭킹까지 덮어서 그동안 랭킹을 숨긴다. */
+  const topNotice =
+    started &&
+    (recentEjections.length > 0 ||
+      status === 'reconnecting' ||
+      Boolean(notice) ||
+      idleLeft !== null);
 
   return (
     <main
@@ -417,26 +474,40 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
       {/* 상단 바: 가장자리에서 10px. 공유는 브라우저 기능으로 충분해 뺐고 도움말은 아래로 옮겼다. */}
       {started && (
         <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-200 px-[10px] pt-400">
-          <ClassroomBadge
-            label={room ? `${room.name} ${room.subject}` : '복도'}
-            shortLabel={room ? room.name : '복도'}
-            href={WEETH_URL}
-          />
-          <RoomControls
-            players={state?.players.length ?? 0}
-            muted={muted}
-            firstPerson={view === 'first'}
-            onToggleMute={() => {
-              const next = !muted;
-              setMuted(next);
-              if (sound.current) sound.current.muted = next;
-            }}
-            onToggleView={() => setView(toggleView(view, touch))}
-            onExit={() => {
-              if (document.pointerLockElement) document.exitPointerLock();
-              setExitOpen(true);
-            }}
-          />
+          {/*
+            왼쪽 열: 교실 배지 아래 10px에 랭킹 배지를 왼쪽 정렬로 붙인다.
+            위 가운데 안내는 가장 긴 문구가 약 440px라 폭 1024px 미만에서 랭킹 배지와 겹친다. 안내가 떠 있는 동안만 숨긴다.
+          */}
+          <div className="flex min-w-0 flex-col items-start gap-[10px]">
+            <ClassroomBadge
+              label={room ? `${room.name} ${room.subject}` : '복도'}
+              shortLabel={room ? room.name : '복도'}
+              href={WEETH_URL}
+            />
+            {sceneReady && layout && you && (
+              <WaxRankingHud
+                brokenNow={you.bigCracks}
+                className={cn(topNotice && 'max-[1023px]:hidden')}
+              />
+            )}
+          </div>
+          <div className="relative min-w-0">
+            <RoomControls
+              players={state?.players.length ?? 0}
+              muted={muted}
+              firstPerson={view === 'first'}
+              onToggleMute={() => {
+                const next = !muted;
+                setMuted(next);
+                if (sound.current) sound.current.muted = next;
+              }}
+              onToggleView={() => setView(toggleView(view, touch))}
+              onExit={() => {
+                if (document.pointerLockElement) document.exitPointerLock();
+                setExitOpen(true);
+              }}
+            />
+          </div>
         </header>
       )}
 
@@ -457,18 +528,26 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
         </div>
       )}
 
-      {/* 앉기: 조이스틱 오른쪽, 조이스틱 바닥보다 21px 위. 좁은 화면에서는 조이스틱(왼쪽 24px + 105px)과 12px 띄운다. */}
+      {/*
+        앉기. 모바일: 조이스틱 오른쪽, 조이스틱 바닥보다 21px 위. 좁은 화면에서는 조이스틱(왼쪽 24px + 105px)과 12px 띄운다.
+        PC: 키 안내 문구 위 가운데.
+      */}
       {started && near && you?.status === 'walking' && layout && (
         <DepthButton
           tone="primary"
           label="앉아서 왁뿌볼 깨기"
           shortcut={touch ? undefined : 'E'}
-          className="absolute right-[14px] bottom-[45px] w-[240px] max-w-[calc(100%-155px)]"
+          className={cn(
+            'absolute bottom-[45px] w-[240px]',
+            touch
+              ? 'right-[14px] max-w-[calc(100%-155px)]'
+              : 'left-1/2 max-w-[calc(100%-20px)] -translate-x-1/2',
+          )}
           onClick={() => (controls.current.sitRequest = true)}
         />
       )}
 
-      {/* 착석: 교수님 상태는 왁뿌볼 바로 위, 소리 게이지는 오른쪽, 일어나기는 아래. 표현 패널은 숨긴다. */}
+      {/* 착석: 교수님 상태는 왁뿌볼 바로 위, 소리 게이지는 오른쪽(PC는 왁뿌볼 옆), 일어나기는 아래. 표현 패널은 숨긴다. */}
       {started && seatedVariant !== null && you && (
         <>
           {professor && (
@@ -479,10 +558,20 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
               style={{ top: 'calc(var(--wax-ball-top, 55%) - 38px)' }}
             />
           )}
-          {/* "소리" 글자(21px)가 게이지(14px)보다 넓어 함께 가운데 정렬된다. 게이지가 오른쪽 28px에 오도록 맞춘 값 */}
+          {/*
+            모바일: 문구가 게이지(18px)보다 넓어 함께 가운데 정렬된다. 게이지가 오른쪽 28px 근처에 오도록 맞춘 값.
+            PC: 왁뿌볼 오른쪽 40px에 공 높이만큼 세운다. 공의 화면 위치는 장면이 CSS 변수로 알려준다.
+          */}
           <NoiseIndicator
             noise={you.noise}
-            className="pointer-events-none absolute right-[24.5px] bottom-[118px]"
+            count={you.layer}
+            pc={!touch}
+            className={cn(
+              'pointer-events-none absolute',
+              touch ? 'right-[24.5px] bottom-[118px]' : '-translate-x-1/2',
+            )}
+            style={touch ? undefined : NOISE_BESIDE_BALL}
+            barStyle={touch ? undefined : NOISE_BAR_BALL_HEIGHT}
           />
           <DepthButton
             tone="neutral"
@@ -540,15 +629,16 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
       {/* 내가 맞았을 때 */}
       {caught && (
         <div className="bg-state-error/10 pointer-events-none absolute inset-0 grid place-items-center">
-          <div className="text-center">
+          <div className="flex flex-col items-center">
             <p className="text-state-error animate-bounce text-[120px] leading-none font-black drop-shadow-lg">
               딱!
             </p>
-            <p
-              className={cn(glass, 'typo-sub3 text-text-strong mt-400 inline-block px-500 py-300')}
-            >
-              교수님한테 걸려서 복도로 쫓겨났어요
-            </p>
+            {/* 장면 위에서도 분홍 톤이 유지되도록 불투명 배경 위에 에러색 틴트를 겹친다. */}
+            <div className="bg-container-neutral mt-400 max-w-[calc(100vw-32px)] rounded-lg">
+              <p className="typo-sub2 border-state-error bg-state-error/15 text-state-error rounded-lg border-[3px] px-500 py-300 text-center font-bold">
+                교수님한테 걸려서 복도로 쫓겨났어요
+              </p>
+            </div>
           </div>
         </div>
       )}
@@ -579,6 +669,7 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
             loading={!assetsReady || starting || (started && !sceneReady)}
             actionLabel="소리 켜고 입장하기"
             onAction={() => void start()}
+            onRanking={started ? undefined : () => setRankingOpen(true)}
             error={game.error || undefined}
           />
         ))}
@@ -618,6 +709,14 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
           </div>
         )}
 
+      <WaxNicknameDialog
+        open={choosing}
+        suggestion={game.suggestion}
+        serverError={game.nameError || undefined}
+        onEnter={enter}
+        onCancel={cancelNaming}
+      />
+      <WaxRankingDialog open={rankingOpen} onClose={() => setRankingOpen(false)} />
       <WaxHelpDialog ref={help} weethUrl={WEETH_URL} />
       <WaxExitDialog
         open={exitOpen}
