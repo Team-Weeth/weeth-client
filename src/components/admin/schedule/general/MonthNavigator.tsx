@@ -13,6 +13,8 @@ interface MonthNavigatorProps extends React.HTMLAttributes<HTMLDivElement> {
   onNext: () => void;
   /** 주어지면 연·월 텍스트를 버튼으로 렌더링한다 (모바일 월 이동 화면 진입). */
   onLabelClick?: () => void;
+  /** 연·월 라벨 형식. 기본은 "2026.06" (일정 관리), 일정 모아보기는 formatShortYearMonth를 넘긴다. */
+  formatLabel?: (year: number, month: number) => string;
 }
 
 function MonthNavigator({
@@ -22,9 +24,10 @@ function MonthNavigator({
   onPrev,
   onNext,
   onLabelClick,
+  formatLabel = formatYearMonth,
   ...props
 }: MonthNavigatorProps) {
-  const label = formatYearMonth(year, month);
+  const label = formatLabel(year, month);
 
   return (
     <div className={cn('flex items-center justify-center gap-400', className)} {...props}>

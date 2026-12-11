@@ -1,0 +1,139 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import {
+  MobileSessionEditPage,
+  type MobileSessionEditPageProps,
+} from '@/components/admin/schedule/general/MobileSessionEditPage';
+import { useEditSessionForm } from '@/hooks/admin/useEditSessionForm';
+
+// 저장·삭제 로직은 PC 모달과 같은 훅이 맡는다(EditSessionModalContent.test.tsx).
+// 여기서는 페이지가 훅의 값을 올바르게 보여주고, 조작을 훅으로 넘기는지만 본다.
+jest.mock('@/hooks/admin/useEditSessionForm', () => ({ useEditSessionForm: jest.fn() }));
+
+const mockUseEditSessionForm = jest.mocked(useEditSessionForm);
+
+function createHookState(overrides: Partial<ReturnType<typeof useEditSessionForm>> = {}) {
+  return {
+    detail: { cardinal: 7 },
+    form: {
+      title: '7기 정기 모임',
+      startDate: '2026-07-18',
+      startTime: '00:00',
+      endDate: '2026-07-23',
+      endTime: '23:59',
+      location: '가천관 123호',
+      content: '',
+    },
+    updateForm: jest.fn(),
+    hasChanges: false,
+    isValid: true,
+    isPending: false,
+    submit: jest.fn(),
+    saveConfirmOpen: false,
+    setSaveConfirmOpen: jest.fn(),
+    confirmSave: jest.fn(),
+    deleteConfirmOpen: false,
+    setDeleteConfirmOpen: jest.fn(),
+    deleteDialogProps: {
+      title: '해당 세션을 삭제하시겠어요?',
+      actionLabel: '삭제',
+      onAction: jest.fn(),
+    },
+    discardSource: null,
+    tryClose: jest.fn(),
+    confirmDiscard: jest.fn(),
+    closeDiscardAlert: jest.fn(() => jest.fn()),
+    forceConfirmDialog: null,
+    ...overrides,
+  } as unknown as ReturnType<typeof useEditSessionForm>;
+}
+
+function renderPage(
+  hookOverrides: Partial<ReturnType<typeof useEditSessionForm>> = {},
+  props: Partial<MobileSessionEditPageProps> = {},
+) {
+  const state = createHookState(hookOverrides);
+  mockUseEditSessionForm.mockReturnValue(state);
+  render(
+    <MobileSessionEditPage
+      sessionId={10}
+      isRecurring
+      isChildOfRecurringGroup={false}
+      groupId={1}
+      recurrenceType="WEEKLY"
+      onClose={jest.fn()}
+      {...props}
+    />,
+  );
+  return state;
+}
+
+describe('MobileSessionEditPage', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('제목과 폼 값을 보여준다', () => {
+    renderPage();
+
+    expect(screen.getByRole('heading', { name: '세션 수정' })).toBeInTheDocument();
+    expect(screen.getByDisplayValue('7기 정기 모임')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('가천관 123호')).toBeInTheDocument();
+  });
+
+  it('기수와 반복 설정은 현재 값을 보여주되 바꿀 수 없다', () => {
+    renderPage();
+
+    expect(screen.getByRole('button', { name: '7기' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '매주' })).toBeDisabled();
+  });
+
+  it('훅에 세션 수정 대상 정보를 넘긴다', () => {
+    renderPage({}, { sessionId: 11, isChildOfRecurringGroup: true });
+
+    expect(mockUseEditSessionForm).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sessionId: 11,
+        isRecurring: true,
+        isChildOfRecurringGroup: true,
+        groupId: 1,
+      }),
+    );
+  });
+
+  it('뒤로 가기는 변경사항 확인 흐름(닫기)으로 넘긴다', async () => {
+    const user = userEvent.setup();
+    const state = renderPage();
+
+    await user.click(screen.getByRole('button', { name: '뒤로 가기' }));
+
+    expect(state.tryClose).toHaveBeenCalledWith('close');
+  });
+
+  it('저장 버튼은 훅의 저장을 부른다', async () => {
+    const user = userEvent.setup();
+    const state = renderPage();
+
+    await user.click(screen.getByRole('button', { name: '저장' }));
+    expect(state.submit).toHaveBeenCalled();
+  });
+
+  it.each([
+    ['입력이 올바르지 않으면', { isValid: false }],
+    ['저장 중이면', { isPending: true }],
+  ])('%s 저장할 수 없다', (_, overrides) => {
+    renderPage(overrides);
+
+    expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
+  });
+
+  it('더보기의 삭제하기는 삭제 확인을 연다', async () => {
+    const user = userEvent.setup();
+    const state = renderPage();
+
+    await user.click(screen.getByRole('button', { name: '더보기' }));
+    await user.click(await screen.findByRole('menuitem', { name: '삭제하기' }));
+
+    expect(state.setDeleteConfirmOpen).toHaveBeenCalledWith(true);
+  });
+});

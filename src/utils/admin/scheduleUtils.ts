@@ -79,6 +79,11 @@ export function formatYearMonth(year: number, month: number): string {
   return `${year}.${String(month).padStart(2, '0')}`;
 }
 
+/** 일정 모아보기 시안 형식의 연·월 라벨. 예: 2026, 6 → "26년 6월" */
+export function formatShortYearMonth(year: number, month: number): string {
+  return `${String(year).slice(-2)}년 ${month}월`;
+}
+
 /** admin Schedule → user-side ScheduleDetail 변환 (CalendarGrid/UpcomingPanel 공유용) */
 export function toCalendarScheduleDetail(s: Schedule): ScheduleDetail {
   return {
