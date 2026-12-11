@@ -1,8 +1,13 @@
+import { trackCommentCreate } from '@/lib/analytics/boardEvents';
 import { commentApi } from '@/lib/apis/comment';
+import { useBoardTypeMap } from '@/stores/useBoardNavStore';
+import { useClubId } from '@/stores/useClubStore';
 import type { CreatePostFile } from '@/types/file';
 import { useCommentMutation } from './useCommentMutation';
 
 export function useCreateComment(boardId: number, postId: number) {
+  const clubId = useClubId();
+  const boardTypeMap = useBoardTypeMap();
   const mutation = useCommentMutation({
     boardId,
     postId,
@@ -28,6 +33,15 @@ export function useCreateComment(boardId: number, postId: number) {
     if (mutation.isPending) return false;
     try {
       await mutation.mutateAsync({ content, parentCommentId, files });
+      if (clubId) {
+        trackCommentCreate({
+          clubId,
+          boardId,
+          boardType: boardTypeMap[boardId],
+          postId,
+          parentCommentId,
+        });
+      }
       return true;
     } catch {
       return false;

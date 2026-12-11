@@ -15,7 +15,13 @@ import {
 } from '@/components/minigame/wax/WaxLocalController';
 import { WaxNameTagContext, WaxNameTagLayer } from '@/components/minigame/wax/WaxNameTags';
 import { WaxSchool } from '@/components/minigame/wax/WaxSchool';
-import { WAX_PROFESSOR_HEIGHT, WAX_SCENE } from '@/constants/wax';
+import {
+  WAX_PROFESSOR_HEIGHT,
+  WAX_SCENE,
+  waxProfessorFace,
+  waxProfessorLookIndex,
+  waxStudentLookIndex,
+} from '@/constants/wax';
 import { roomAt, WAX_SIT_DISTANCE } from '@/lib/minigame/waxCollision';
 import { lockPointer } from '@/lib/minigame/pointerLock';
 import type { ReactNode, RefObject } from 'react';
@@ -113,6 +119,7 @@ function RemotePlayer({
   return (
     <WaxCharacter
       character={initial.character}
+      look={waxStudentLookIndex(id)}
       name={initial.name}
       pose={(): WaxPose | null => {
         const player = latest.current?.players.find((candidate) => candidate.id === id);
@@ -148,6 +155,7 @@ function Professor({ room, latest }: { room: WaxRoom; latest: RefObject<WaxState
   return (
     <WaxCharacter
       character={room.professorCharacter}
+      professor={waxProfessorLookIndex(room.id)}
       name={room.professorName}
       height={WAX_PROFESSOR_HEIGHT}
       rod
@@ -162,6 +170,7 @@ function Professor({ room, latest }: { room: WaxRoom; latest: RefObject<WaxState
           z: professor.z,
           yaw: professor.yaw,
           animation: professorAnimation(professor.mode),
+          face: waxProfessorFace(professor.mode),
           bubble:
             professor.mode === 'whacking' ? '딱!' : professor.mode === 'watching' ? '흠…' : null,
         };
@@ -420,6 +429,7 @@ function World(props: SceneProps) {
       {me && (
         <WaxCharacter
           character={me.character}
+          look={waxStudentLookIndex(myId)}
           name={me.name}
           own
           smooth={false}

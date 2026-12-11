@@ -209,13 +209,13 @@ function MobileScheduleOverview({
 
   // 수정 페이지는 목록과 같은 자리에 띄우고, 목록은 언마운트하지 않고 hidden으로 숨긴다.
   // 그래야 돌아왔을 때 검색·탭뿐 아니라 회차 펼침 상태와 목록 스크롤 위치까지 유지된다.
+  // `className`(`tablet:hidden`)은 목록에만 적용. 수정 중 폭이 넓어져도 입력하던 페이지를 그대로 유지
   const sessionEditContext = editSession
     ? resolveSessionEditContext(editSession.target, editSession.parentGroup)
     : null;
   const editPage = editSchedule ? (
     <MobileScheduleEditPage
       key={editSchedule.id}
-      className={className}
       schedule={editSchedule}
       onClose={onCloseEdit}
       onDelete={onDeleteSchedule}
@@ -223,7 +223,6 @@ function MobileScheduleOverview({
   ) : sessionEditContext && sessionEditContext.sessionId !== null ? (
     <MobileSessionEditPage
       key={sessionEditContext.sessionId}
-      className={className}
       sessionId={sessionEditContext.sessionId}
       isRecurring={sessionEditContext.isRecurring}
       isChildOfRecurringGroup={sessionEditContext.isChildOfRecurringGroup}

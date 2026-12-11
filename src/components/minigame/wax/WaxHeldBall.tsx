@@ -266,7 +266,12 @@ export function WaxHeldBall({
   const look = WAX_BALL_LOOKS[variant % WAX_BALL_LOOKS.length];
   const stack = [...look.layers, look.core];
   const { camera, scene, gl, size } = useThree();
-  const screenTop = useRef({ value: -1, point: new Vector3(), up: new Vector3() });
+  const screenTop = useRef({
+    key: '',
+    point: new Vector3(),
+    center: new Vector3(),
+    up: new Vector3(),
+  });
   const root = useRef<Group>(null);
   const ball = useRef<Group>(null);
   const shell = useRef<Mesh<BufferGeometry, MeshPhysicalMaterial>>(null);
@@ -364,21 +369,29 @@ export function WaxHeldBall({
     group.translateY(-0.062 - (1 - rise) * 0.18 - state.lower * 0.2);
     group.scale.setScalar((0.7 + rise * 0.3) * 1.12);
     group.visible = state.lower < 0.98;
-    // 교수님 상태 알림을 공 바로 위에 두도록 공 윗부분의 화면 y좌표를 CSS 변수로 알린다.
+    // 교수님 상태 알림(공 바로 위)과 PC 소리 게이지(공 오른쪽)를 공에 맞춰 두도록 공의 화면 위치를 CSS 변수로 알린다.
     // 들켜서 공을 내리는 동안에는 알림이 따라 내려가지 않게 마지막 위치를 둔다.
     const top = screenTop.current;
     if (state.lower <= 0.02) {
       top.up.set(0, 1, 0).applyQuaternion(camera.quaternion);
+      top.center.copy(group.position).project(camera);
       top.point
         .copy(group.position)
         .addScaledVector(top.up, RADIUS * group.scale.x)
         .project(camera);
       const y = Math.round(((1 - top.point.y) / 2) * size.height);
-      if (Math.abs(y - top.value) >= 1) {
-        top.value = y;
-        gl.domElement
-          .closest<HTMLElement>('[data-testid=wax-game]')
-          ?.style.setProperty('--wax-ball-top', `${y}px`);
+      const centerX = ((top.center.x + 1) / 2) * size.width;
+      const centerY = ((1 - top.center.y) / 2) * size.height;
+      const radius = Math.max(0, centerY - y);
+      const right = Math.round(centerX + radius);
+      const bottom = Math.round(centerY + radius);
+      const key = `${y}:${right}:${bottom}`;
+      if (key !== top.key) {
+        top.key = key;
+        const container = gl.domElement.closest<HTMLElement>('[data-testid=wax-game]');
+        container?.style.setProperty('--wax-ball-top', `${y}px`);
+        container?.style.setProperty('--wax-ball-right', `${right}px`);
+        container?.style.setProperty('--wax-ball-bottom', `${bottom}px`);
       }
     }
 

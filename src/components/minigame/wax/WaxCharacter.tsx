@@ -12,25 +12,38 @@ import {
   MathUtils,
   Mesh,
   MeshLambertMaterial,
+  MeshStandardMaterial,
   Sprite,
   Vector3,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { roundGeometry } from '@/lib/minigame/waxRounding';
+import {
+  WAX_ARM_Y,
+  WAX_CHARACTER_BONES,
+  WAX_CHARACTER_MODEL_HEIGHT,
+  WAX_HAND_REACH,
+} from '@/lib/minigame/waxCharacterParts';
+import { buildWaxProfessorGeometries } from '@/lib/minigame/waxProfessorModel';
+import { buildWaxStudentGeometries } from '@/lib/minigame/waxStudentModel';
 import { useWaxNameTag } from '@/components/minigame/wax/WaxNameTags';
 import { bubbleTexture, reactionBubbleTexture } from '@/components/minigame/wax/waxTextures';
 import {
   WAX_BALL_LOOKS,
   WAX_CHARACTERS,
   WAX_EMOTES,
+  WAX_PROFESSOR_LOOKS,
   WAX_SCENE,
   WAX_STUDENT_HEIGHT,
+  WAX_STUDENT_LOOKS,
   waxCharacterUrl,
 } from '@/constants/wax';
 import type { RefObject } from 'react';
-import type { AnimationAction, AnimationClip, Object3D, Texture } from 'three';
+import type { AnimationAction, AnimationClip, BufferGeometry, Object3D, Texture } from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import type { WaxProfessorFace } from '@/constants/wax';
+import type { WaxCharacterBone } from '@/lib/minigame/waxCharacterParts';
 import type { WaxEmoteKind } from '@/types/wax';
 
 export type WaxAnimation =
@@ -60,6 +73,8 @@ export interface WaxPose {
   holding?: number | null;
   bubble?: WaxBubble | null;
   visible?: boolean;
+  /** 교수님 표정(기본·주의·걸림). 학생은 쓰지 않는다. */
+  face?: WaxProfessorFace;
 }
 
 const models = new Map<string, Promise<GLTF>>();
@@ -83,14 +98,119 @@ function loadCharacter(character: string) {
   return promise;
 }
 
-/** 게임에 쓰는 캐릭터 GLB를 미리 받는다. 시작 버튼은 이 준비가 끝난 뒤 활성화한다. */
-export function preloadWaxCharacters() {
-  return Promise.all(WAX_CHARACTERS.map(loadCharacter));
+/**
+ * 게임에 쓰는 캐릭터 GLB를 미리 받고, 학생·교수님 클레이 도형도 모두 만들어 둔다.
+ * 시작 버튼은 이 준비가 끝난 뒤 활성화한다. 도형 생성은 메인 스레드에서 시트당 0.1~0.3초 걸려,
+ * 게임 중(다른 플레이어가 처음 들어올 때 등)에 만들면 화면이 멈춘다. 그래서 입장 화면에서 만들고,
+ * 시트 하나마다 브라우저에 양보해 로딩 화면이 굳지 않게 한다.
+ */
+export async function preloadWaxCharacters() {
+  const [first] = await Promise.all(WAX_CHARACTERS.map(loadCharacter));
+  const model = cloneSkinned(first.scene);
+  const looks: ClayLook[] = [
+    ...WAX_STUDENT_LOOKS.map((_, index) => ({ kind: 'student' as const, index })),
+    ...WAX_PROFESSOR_LOOKS.map((_, index) => ({ kind: 'professor' as const, index })),
+  ];
+  for (const look of looks) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    clayParts(look, model);
+  }
 }
 
-/** Kenney Mini Characters는 스킨드 메시라 뼈대까지 복제해야 인스턴스마다 따로 움직인다. */
-function prepare(gltf: GLTF, height: number) {
+/**
+ * 클레이 도형은 시트마다 한 벌만 만들어 같은 시트의 모든 인스턴스가 함께 쓴다.
+ * 처음 불러온 Kenney 모델의 뼈 위치로 만들지만, 8종의 바인드 자세 뼈 위치는 같아(female-c·male-d의
+ * leg-right만 0.0013 차이) 다른 캐릭터 모델에 붙여도 어긋나지 않는다. 뼈가 다른 모델을 추가하면 키에 캐릭터를 넣는다.
+ */
+const studentGeometries = new Map<number, Map<WaxCharacterBone, BufferGeometry>>();
+const professorGeometries = new Map<
+  number,
+  { parts: Map<WaxCharacterBone, BufferGeometry>; faces: Record<WaxProfessorFace, BufferGeometry> }
+>();
+let clayMaterial: MeshStandardMaterial | null = null;
+
+/** 클레이로 그릴 시트. 학생(WAX_STUDENT_LOOKS)과 교수님(WAX_PROFESSOR_LOOKS) 번호를 구분한다. */
+interface ClayLook {
+  kind: 'student' | 'professor';
+  index: number;
+}
+
+/** 각 뼈의 바인드 자세 모델 공간 위치. 뼈에는 회전이 없어 위치만 알면 된다. */
+function boneOrigins(model: Object3D) {
+  model.updateMatrixWorld(true);
+  return Object.fromEntries(
+    WAX_CHARACTER_BONES.map((bone) => {
+      const node = model.getObjectByName(bone);
+      return [bone, node ? node.getWorldPosition(new Vector3()) : new Vector3()];
+    }),
+  ) as Record<WaxCharacterBone, Vector3>;
+}
+
+function clayParts(look: ClayLook, model: Object3D) {
+  if (look.kind === 'professor') {
+    let built = professorGeometries.get(look.index);
+    if (!built) {
+      built = buildWaxProfessorGeometries(WAX_PROFESSOR_LOOKS[look.index], boneOrigins(model));
+      professorGeometries.set(look.index, built);
+    }
+    return built;
+  }
+  let parts = studentGeometries.get(look.index);
+  if (!parts) {
+    parts = buildWaxStudentGeometries(WAX_STUDENT_LOOKS[look.index], boneOrigins(model));
+    studentGeometries.set(look.index, parts);
+  }
+  return { parts, faces: null };
+}
+
+function clayMesh(geometry: BufferGeometry) {
+  // 시트의 무광 클레이 질감
+  clayMaterial ??= new MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 });
+  const mesh = new Mesh(geometry, clayMaterial);
+  mesh.castShadow = true;
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
+/** 교수님 표정 세 벌 중 face만 보이게 한다. */
+function showFace(meshes: Map<WaxProfessorFace, Object3D>, face: WaxProfessorFace) {
+  for (const [key, mesh] of meshes) mesh.visible = key === face;
+}
+
+/**
+ * Kenney Mini Characters는 스킨드 메시라 뼈대까지 복제해야 인스턴스마다 따로 움직인다.
+ * look이 있으면 원래 메시를 떼어 내고 시트 모양의 클레이 도형을 뼈마다 붙인다(애니메이션은 그대로).
+ * 교수님은 표정 세 벌을 머리 뼈에 함께 붙이고, 그중 하나만 보이게 돌려준다.
+ */
+function prepare(gltf: GLTF, height: number, look: ClayLook | null) {
   const model = cloneSkinned(gltf.scene);
+  if (look) {
+    const skinned: Object3D[] = [];
+    model.traverse((child) => {
+      if ((child as Mesh).isMesh) skinned.push(child);
+    });
+    for (const mesh of skinned) mesh.removeFromParent();
+    // 오른손(주먹) 가운데의 오른팔 뼈 기준 위치. 회초리를 이 손에 쥐여 준다.
+    const arm = boneOrigins(model)['arm-right'];
+    const grip = new Vector3(-WAX_HAND_REACH - arm.x, WAX_ARM_Y - arm.y, -0.018 - arm.z);
+    const { parts, faces } = clayParts(look, model);
+    for (const [bone, geometry] of parts) model.getObjectByName(bone)?.add(clayMesh(geometry));
+    let faceMeshes: Map<WaxProfessorFace, Object3D> | null = null;
+    if (faces) {
+      const head = model.getObjectByName('head');
+      faceMeshes = new Map(
+        (Object.keys(faces) as WaxProfessorFace[]).map((face) => {
+          const mesh = clayMesh(faces[face]);
+          mesh.visible = face === 'default';
+          head?.add(mesh);
+          return [face, mesh] as const;
+        }),
+      );
+    }
+    const scale = height / WAX_CHARACTER_MODEL_HEIGHT;
+    model.scale.setScalar(scale);
+    return { model, scale, faces: faceMeshes, grip };
+  }
   model.traverse((child) => {
     if ((child as Mesh).isMesh) {
       const mesh = child as Mesh;
@@ -103,7 +223,7 @@ function prepare(gltf: GLTF, height: number) {
   const size = new Box3().setFromObject(model).getSize(new Vector3()).y || 1;
   const scale = height / size;
   model.scale.setScalar(scale);
-  return { model, scale };
+  return { model, scale, faces: null, grip: null };
 }
 
 /**
@@ -174,9 +294,15 @@ function Bubble({ group, height }: { group: RefObject<Sprite | null>; height: nu
   );
 }
 
-/** 둥근 치비 캐릭터(Kenney Mini Characters). 위치는 매 프레임 pose()에서 읽는다. */
+/**
+ * 둥근 치비 캐릭터(Kenney Mini Characters). 위치는 매 프레임 pose()에서 읽는다.
+ * 학생은 look, 교수님은 professor(시트 번호)를 넘겨 클레이 캐릭터로 그린다. 교수님 표정은 pose().face로 바꾼다.
+ * 둘 다 없으면 Kenney 모델을 그대로 그린다.
+ */
 export function WaxCharacter({
   character,
+  look,
+  professor,
   name,
   own = false,
   height = WAX_STUDENT_HEIGHT,
@@ -186,6 +312,10 @@ export function WaxCharacter({
   npc = false,
 }: {
   character: string;
+  /** WAX_STUDENT_LOOKS 번호. look·professor가 모두 없으면 Kenney 모델을 그대로 그린다. */
+  look?: number;
+  /** WAX_PROFESSOR_LOOKS 번호. 표정은 pose().face로 바꾼다. */
+  professor?: number;
   name?: string;
   own?: boolean;
   height?: number;
@@ -204,7 +334,11 @@ export function WaxCharacter({
     actions: Map<string, AnimationAction>;
     hand: Object3D | null;
     scale: number;
+    /** 클레이 모델의 오른손 위치(팔 뼈 기준, 모델 단위). Kenney 모델이면 null */
+    grip: Vector3 | null;
   } | null>(null);
+  /** 교수님 표정 메시. 매 프레임 보이는 것을 바꾸므로 상태가 아닌 ref에 둔다. */
+  const faces = useRef<Map<WaxProfessorFace, Object3D> | null>(null);
   const current = useRef<string>('');
   const initialized = useRef(false);
 
@@ -213,7 +347,15 @@ export function WaxCharacter({
     let cleanup: (() => void) | undefined;
     void loadCharacter(character).then((gltf) => {
       if (disposed) return;
-      const { model, scale } = prepare(gltf, height);
+      const clay: ClayLook | null =
+        professor != null
+          ? { kind: 'professor', index: professor }
+          : look != null
+            ? { kind: 'student', index: look }
+            : null;
+      const prepared = prepare(gltf, height, clay);
+      const { model, scale, grip } = prepared;
+      faces.current = prepared.faces;
       const mixer = new AnimationMixer(model);
       const actions = new Map(
         gltf.animations.map((clip: AnimationClip) => [clip.name, mixer.clipAction(clip)]),
@@ -222,14 +364,21 @@ export function WaxCharacter({
         const action = actions.get(once);
         if (action) action.setLoop(LoopOnce, 1).clampWhenFinished = true;
       }
-      setRig({ model, mixer, actions, hand: model.getObjectByName('arm-right') ?? null, scale });
+      setRig({
+        model,
+        mixer,
+        actions,
+        hand: model.getObjectByName('arm-right') ?? null,
+        scale,
+        grip,
+      });
       cleanup = () => mixer.stopAllAction();
     });
     return () => {
       disposed = true;
       cleanup?.();
     };
-  }, [character, height]);
+  }, [character, height, look, professor]);
 
   useFrame((_, delta) => {
     const group = root.current;
@@ -253,6 +402,7 @@ export function WaxCharacter({
       group.rotation.y += diff * (1 - Math.exp(-14 * delta));
     }
     if (rig) {
+      if (faces.current) showFace(faces.current, next.face ?? 'default');
       if (current.current !== next.animation) {
         const action = rig.actions.get(next.animation);
         const previous = rig.actions.get(current.current);
@@ -270,8 +420,8 @@ export function WaxCharacter({
     if (ball.current) {
       ball.current.visible = next.holding != null;
       if (next.holding != null) {
-        const look = WAX_BALL_LOOKS[next.holding % WAX_BALL_LOOKS.length];
-        (ball.current.material as MeshLambertMaterial).color.set(look.layers[0]);
+        const ballLook = WAX_BALL_LOOKS[next.holding % WAX_BALL_LOOKS.length];
+        (ball.current.material as MeshLambertMaterial).color.set(ballLook.layers[0]);
       }
     }
     if (bubble.current) {
@@ -296,7 +446,7 @@ export function WaxCharacter({
   return (
     <group ref={root}>
       {rig && <primitive object={rig.model} />}
-      {rig?.hand && rod && <RodAttachment hand={rig.hand} scale={rig.scale} />}
+      {rig?.hand && rod && <RodAttachment hand={rig.hand} scale={rig.scale} grip={rig.grip} />}
       {/* 앉아서 무릎 위에 쥔 왁뿌볼 */}
       <mesh ref={ball} position={[0, height * 0.42, 0.2]} visible={false} castShadow>
         <sphereGeometry args={[0.075, 20, 14]} />
@@ -308,17 +458,49 @@ export function WaxCharacter({
   );
 }
 
-/** 교수님 오른손의 회초리. 팔 뼈에 붙여 휘두르는 애니메이션을 따라간다. 크기는 미터 단위로 맞춘다. */
-function RodAttachment({ hand, scale }: { hand: Object3D; scale: number }) {
+/** 클레이 교수님 회초리 길이(m). 시트처럼 손에 쥔 짧은 막대다. */
+const CLAY_ROD_LENGTH = 0.55;
+/** 회초리를 쥐는 곳: 아래 끝에서 이 비율만큼 올라간 지점 */
+const CLAY_ROD_GRIP = 0.3;
+/**
+ * 클레이 교수님 회초리 방향(오른팔 뼈 기준). 대기 자세에서 시트처럼 주먹에서 앞·위로 비스듬히 선다.
+ * 팔이 내려가 있을 때 +x는 위(어깨 쪽), +z는 앞이다.
+ */
+const CLAY_ROD_AXIS = new Vector3(0.5, 0.25, 0.83).normalize();
+const ROD_TILT = Math.PI / 2.4;
+
+/**
+ * 교수님 오른손의 회초리. 팔 뼈에 붙여 휘두르는 애니메이션을 따라간다. 크기는 미터 단위로 맞춘다.
+ * grip(클레이 모델의 손 위치)이 있으면 그 손에 쥐이고, 없으면 Kenney 모델에 맞춘 원래 자리에 둔다.
+ */
+function RodAttachment({
+  hand,
+  scale,
+  grip,
+}: {
+  hand: Object3D;
+  scale: number;
+  grip: Vector3 | null;
+}) {
   useEffect(() => {
     const holder = new Group();
     // 뼈 좌표는 모델 단위(키 약 0.75)라 미터로 되돌린다.
     holder.scale.setScalar(1 / scale);
-    const geometry = new CylinderGeometry(0.018, 0.028, 0.95, 6);
+    const length = grip ? CLAY_ROD_LENGTH : 0.95;
+    const geometry = new CylinderGeometry(0.018, 0.028, length, 6);
     const material = new MeshLambertMaterial({ color: WAX_SCENE.rod });
     const rod = new Mesh(geometry, material);
-    rod.rotation.x = Math.PI / 2.4;
-    rod.position.set(-0.04, -0.2, 0.42);
+    if (grip) {
+      rod.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), CLAY_ROD_AXIS);
+      // 막대 축 방향으로 가운데를 옮겨, 쥐는 곳이 손 가운데에 오게 한다.
+      rod.position
+        .copy(grip)
+        .multiplyScalar(scale)
+        .addScaledVector(CLAY_ROD_AXIS, length * (0.5 - CLAY_ROD_GRIP));
+    } else {
+      rod.rotation.x = ROD_TILT;
+      rod.position.set(-0.04, -0.2, 0.42);
+    }
     rod.castShadow = true;
     holder.add(rod);
     hand.add(holder);
@@ -327,6 +509,6 @@ function RodAttachment({ hand, scale }: { hand: Object3D; scale: number }) {
       geometry.dispose();
       material.dispose();
     };
-  }, [hand, scale]);
+  }, [hand, scale, grip]);
   return null;
 }
