@@ -97,6 +97,8 @@ function ScheduleOverviewContent() {
     target: AdminSession | AdminSessionGroup;
     parentGroup?: AdminSessionGroup;
   } | null>(null);
+  // 수정을 시작한 폭의 방식(모바일 페이지 / 모달)으로 고정. 편집 중 폭에 따라 바꾸면 편집기가 다시 마운트되어 입력값 유실
+  const [isEditingInPage, setIsEditingInPage] = useState(false);
 
   const {
     data: schedules = [],
@@ -155,17 +157,21 @@ function ScheduleOverviewContent() {
     });
   };
 
+  const handleEditSchedule = (schedule: Schedule) => {
+    setIsEditingInPage(!isTablet);
+    setEditTarget(schedule);
+  };
+
   const handleEditGroup = (group: AdminSessionGroup) => {
-    if (isRepeating(group)) {
-      setEditSessionTarget({ target: group });
-    } else {
-      const session = group.sessions[0];
-      if (session) setEditSessionTarget({ target: session });
-    }
+    const firstSession = group.sessions[0];
+    if (!firstSession) return;
+    setIsEditingInPage(!isTablet);
+    setEditSessionTarget({ target: isRepeating(group) ? group : firstSession });
   };
 
   const handleEditSession = (session: AdminSession) => {
     const parentGroup = sessionGroups.find((g) => g.sessions.some((s) => s.id === session.id));
+    setIsEditingInPage(!isTablet);
     setEditSessionTarget({ target: session, parentGroup });
   };
 
@@ -173,6 +179,10 @@ function ScheduleOverviewContent() {
     setCreateModalTab(tab);
     setCreateModalOpen(true);
   };
+
+  const pageEditSchedule = isEditingInPage && editTarget?.type === 'EVENT' ? editTarget : null;
+  const pageEditSession = isEditingInPage ? editSessionTarget : null;
+  const isEditPageOpen = pageEditSchedule !== null || pageEditSession !== null;
 
   return (
     <>
@@ -195,21 +205,22 @@ function ScheduleOverviewContent() {
         isSessionLoading={isSessionLoading}
         isSessionError={isSessionError}
         onRetrySessions={() => refetchSessions()}
-        onEditSchedule={setEditTarget}
+        onEditSchedule={handleEditSchedule}
         onDeleteSchedule={handleDelete}
         onEditGroup={handleEditGroup}
         onEditSession={handleEditSession}
         onCreate={openCreateModal}
-        // 모바일은 수정을 모달 대신 화면 안 페이지로 보여준다. 태블릿 이상은 아래 모달을 쓴다.
-        editSchedule={!isTablet && editTarget?.type === 'EVENT' ? editTarget : null}
-        editSession={isTablet ? null : editSessionTarget}
+        // 모바일에서 시작한 수정은 화면 안 페이지, 태블릿 이상에서 시작한 수정은 아래 모달
+        editSchedule={pageEditSchedule}
+        editSession={pageEditSession}
         onCloseEdit={() => {
           setEditTarget(null);
           setEditSessionTarget(null);
         }}
       />
 
-      <AdminPageContainer className="tablet:flex hidden h-full">
+      {/* 수정 페이지를 연 채 폭이 넓어지면 페이지가 이 자리를 대신하므로 숨김 */}
+      <AdminPageContainer className={cn('hidden h-full', !isEditPageOpen && 'tablet:flex')}>
         <div className="flex min-h-0 flex-1 flex-col">
           {/* Header */}
           <div className="flex shrink-0 flex-col items-start gap-300 p-700">
@@ -353,7 +364,7 @@ function ScheduleOverviewContent() {
                     <ScheduleList
                       className={sortedSchedules.length > 0 ? 'min-h-0 flex-1' : undefined}
                       schedules={sortedSchedules}
-                      onEdit={setEditTarget}
+                      onEdit={handleEditSchedule}
                       onDelete={handleDelete}
                     />
                   )}
@@ -371,7 +382,7 @@ function ScheduleOverviewContent() {
           onCreateSession={(body) => submitCreate(body)}
         />
 
-        {isTablet && editTarget?.type === 'EVENT' && (
+        {!isEditingInPage && editTarget?.type === 'EVENT' && (
           <EditScheduleModal
             key={editTarget.id}
             open
@@ -383,7 +394,7 @@ function ScheduleOverviewContent() {
           />
         )}
 
-        {isTablet &&
+        {!isEditingInPage &&
           editSessionTarget !== null &&
           (() => {
             const t = editSessionTarget.target;

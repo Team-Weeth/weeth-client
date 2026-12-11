@@ -352,10 +352,12 @@ test.describe('일정 모아보기 — 모바일', () => {
   test('세션 탭', async ({ page, design }) => {
     // 시안(16131:100135)과 같은 구성으로 세션 목록(GET)을 대체한다. 상태는 오늘 기준 날짜로 판정되므로
     // 날짜를 오늘에 맞춰 만든다: 반복 세션(종료·종료·진행 중·예정 회차), 단일 종료, 단일 예정, 긴 이름 반복 세션.
+    // 상태 판정이 로컬 날짜 기준이라 `toISOString()`(UTC) 대신 로컬 연·월·일 사용
+    const now = new Date();
     const day = (offset: number) => {
-      const d = new Date();
-      d.setDate(d.getDate() + offset);
-      return d.toISOString().slice(0, 10);
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      return `${d.getFullYear()}-${month}-${String(d.getDate()).padStart(2, '0')}`;
     };
     const session = (id: number, title: string, offset: number, status: string) => ({
       id,
@@ -783,6 +785,27 @@ test.describe('일정 모아보기 — 모바일 수정 페이지', () => {
     await expect(page.getByRole('tablist', { name: '일정 유형' })).toBeVisible();
   });
 
+  test('수정 중 폭이 넓어져도 입력값과 수정 페이지를 유지하고, 닫으면 PC 목록을 보여준다', async ({
+    page,
+  }) => {
+    const heading = await openEventEdit(page);
+    const titleInput = fieldInput(page, '일정 제목');
+    await titleInput.fill('기말고사 기간');
+
+    await page.setViewportSize({ width: 1440, height: 1024 });
+    await expect(heading).toBeVisible();
+    await expect(titleInput).toHaveValue('기말고사 기간');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: '일정 모아보기' })).toHaveCount(0);
+
+    await page.getByRole('button', { name: '뒤로 가기' }).click();
+    await page.getByRole('button', { name: '변경사항 폐기' }).click();
+    await expect(page.getByRole('heading', { name: '일정 모아보기' })).toBeVisible();
+
+    await page.getByRole('button', { name: '수정' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+  });
+
   test('세션 수정 페이지 — 기수·반복 설정은 현재 값만 보여준다', async ({ page, design }) => {
     const sessions = [
       {
@@ -889,10 +912,20 @@ test.describe('일정 모아보기 — 데스크톱 수정', () => {
     );
     await page.goto(`/${clubId}/admin/schedule/overview?year=2026&month=7`);
     const dialog = page.getByRole('dialog');
+    // 이미 열린 모달 뒤의 버튼은 누를 수 없으므로, 첫 컴파일로 늦게 떠도 다시 누르지 않도록 확인 후 클릭
     await expect(async () => {
-      await page.getByRole('button', { name: '수정' }).click();
-      await expect(dialog).toBeVisible({ timeout: 1_000 });
+      if (!(await dialog.isVisible())) {
+        await page.getByRole('button', { name: '수정' }).click({ timeout: 1_000 });
+      }
+      await expect(dialog).toBeVisible({ timeout: 3_000 });
     }).toPass();
     await expect(dialog.getByRole('heading', { name: '일반 일정 수정' })).toBeVisible();
+
+    // 모달로 시작한 수정은 폭이 좁아져도 모달과 입력값 유지
+    const titleInput = dialog.getByRole('textbox').first();
+    await titleInput.fill('기말고사 기간');
+    await page.setViewportSize({ width: 375, height: 812 });
+    await expect(dialog).toBeVisible();
+    await expect(titleInput).toHaveValue('기말고사 기간');
   });
 });
