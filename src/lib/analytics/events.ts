@@ -1,3 +1,4 @@
+import type { AttendanceMethod } from '@/lib/analytics/attendanceEvents';
 import type { LoginMethod } from '@/lib/analytics/authEvents';
 import type { FeedbackVariant } from '@/lib/analytics/feedbackEvents';
 import type { TourScope } from '@/tours/types';
@@ -30,7 +31,7 @@ export interface AnalyticsEventParams {
   login: { method: LoginMethod };
 
   // 게시판 (src/lib/analytics/boardEvents.ts)
-  post_write_start: Omit<PostEventParams, 'post_id'>;  
+  post_write_start: Omit<PostEventParams, 'post_id'>;
   post_create: PostEventParams;
   comment_create: PostEventParams & { is_reply: boolean };
   post_view: PostEventParams;
