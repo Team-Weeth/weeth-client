@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useLayoutEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { CategorySelector, PostEditorShell } from '@/components/board';
 import { useWritableBoards } from '@/hooks/board/useWritableBoards';
+import { trackPostWriteStart } from '@/lib/analytics/boardEvents';
 import { usePostStore } from '@/stores/usePostStore';
-import { useActiveBoardId } from '@/stores/useBoardNavStore';
+import { useActiveBoardId, useBoardTypeMap } from '@/stores/useBoardNavStore';
 import { useClubId } from '@/stores/useClubStore';
 import { toastError } from '@/stores/useToastStore';
 
@@ -22,9 +23,12 @@ export default function ClientEditor() {
       ? (writableItems.find((item) => item.type === typeParam)?.id ?? null)
       : null;
 
+  const boardTypeMap = useBoardTypeMap();
   const board = usePostStore((s) => s.board);
   const setBoard = usePostStore((s) => s.setBoard);
   const reset = usePostStore((s) => s.reset);
+
+  const hasTrackedWriteStart = useRef(false);
 
   useEffect(() => {
     if (boards && writableItems.length === 0) {
@@ -59,6 +63,13 @@ export default function ClientEditor() {
       setBoard(activeId);
     }
   }, [board, activeId, setBoard]);
+
+  // 작성 가능한 게시판이 처음 확정될 때 1회만. post_create와 비교해 에디터 이탈률을 본다.
+  useEffect(() => {
+    if (hasTrackedWriteStart.current || clubId === null || activeId === null) return;
+    hasTrackedWriteStart.current = true;
+    trackPostWriteStart({ clubId, boardId: activeId, boardType: boardTypeMap[activeId] });
+  }, [clubId, activeId, boardTypeMap]);
 
   return (
     <PostEditorShell

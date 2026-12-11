@@ -15,7 +15,8 @@ import {
   isAttachmentNodeInContent,
 } from '@/lib/board/getUnreferencedFiles';
 import { usePostDetailQuery } from '@/hooks/board/usePostDetailQuery';
-import { useSetActiveBoardId, useBoardTypeMap } from '@/stores/useBoardNavStore';
+import { trackPostView } from '@/lib/analytics/boardEvents';
+import { useBoardNavStore, useSetActiveBoardId, useBoardTypeMap } from '@/stores/useBoardNavStore';
 import { useClubId } from '@/stores/useClubStore';
 import { useUserId } from '@/stores/useUserStore';
 import { boardApi } from '@/lib/apis/board';
@@ -92,6 +93,17 @@ function PostDetailContent({ initialData }: PostDetailContentProps) {
   useEffect(() => {
     setActiveBoardId(currentPost.boardId);
   }, [currentPost.boardId, setActiveBoardId]);
+
+  // 게시판 목록이 늦게 로드돼도 조회가 중복 집계되지 않도록 종류는 발화 시점 스냅샷으로 읽는다.
+  useEffect(() => {
+    if (!clubId) return;
+    trackPostView({
+      clubId,
+      boardId: currentPost.boardId,
+      boardType: useBoardNavStore.getState().boardTypeMap[currentPost.boardId],
+      postId: currentPost.id,
+    });
+  }, [clubId, currentPost.boardId, currentPost.id]);
 
   useEffect(() => {
     if (clubId && boardTypeMap[currentPost.boardId] === 'NOTICE') {
