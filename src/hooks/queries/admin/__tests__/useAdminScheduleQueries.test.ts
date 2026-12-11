@@ -6,6 +6,7 @@ import {
   isSessionForceRequiredError,
   isSessionInProgressDeleteError,
   useAdminMonthlySessionList,
+  useAdminUpcomingSchedules,
   useCreateSchedule,
   useCreateSession,
   useUpdateSession,
@@ -17,6 +18,7 @@ import {
 
 jest.mock('@/lib/apis/adminSchedule', () => ({
   adminScheduleApi: {
+    getMonthlySchedules: jest.fn(),
     getSessionList: jest.fn(),
     createEvent: jest.fn(),
     createSession: jest.fn(),
@@ -83,6 +85,30 @@ describe('isSessionInProgressDeleteError', () => {
 
   it.each([20305, 20306, undefined])('코드가 %s이면 false를 반환한다', (code) => {
     expect(isSessionInProgressDeleteError(createAxiosError(code))).toBe(false);
+  });
+});
+
+describe('useAdminUpcomingSchedules', () => {
+  afterEach(() => jest.useRealTimers());
+
+  it('오늘부터 1년 범위를 조회한다', async () => {
+    jest.useFakeTimers({ doNotFake: ['setTimeout', 'setInterval'] });
+    jest.setSystemTime(new Date(2026, 11, 11, 9));
+    jest
+      .mocked(adminScheduleApi.getMonthlySchedules)
+      .mockResolvedValue({ data: { data: { schedules: [] } } } as never);
+
+    const { result } = renderHook(() => useAdminUpcomingSchedules(7), {
+      wrapper: createWrapper(createQueryClient()),
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(adminScheduleApi.getMonthlySchedules).toHaveBeenCalledWith(
+      'club-1',
+      '2026-12-11T00:00:00',
+      '2027-12-11T23:59:59',
+      7,
+    );
   });
 });
 

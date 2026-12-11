@@ -39,7 +39,11 @@ function CalendarUpcomingPanel({
           </p>
         ) : (
           schedules.map((schedule) => (
-            <UpcomingItem key={schedule.id} schedule={schedule} onScheduleClick={onScheduleClick} />
+            <UpcomingItem
+              key={`${schedule.type}-${schedule.id}`}
+              schedule={schedule}
+              onScheduleClick={onScheduleClick}
+            />
           ))
         )}
       </div>

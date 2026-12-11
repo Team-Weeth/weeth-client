@@ -17,6 +17,7 @@ import type {
 } from '@/types/admin/session';
 import { MutationCallbacks } from '@/types';
 import { adminScheduleDetailQueryOptions } from '@/hooks/queries/admin/useAdminScheduleDetailQuery';
+import { addYearsToDateInput, toDateInputValue } from '@/utils/shared/date';
 import { adminQueryKeys } from './adminQueryKeys';
 
 function getErrorCode(error: unknown): number | undefined {
@@ -54,6 +55,28 @@ export function useAdminMonthlySchedules(year: number, month: number, cardinal?:
     queryKey: adminQueryKeys.monthlySchedule(clubId, year, month, cardinal),
     queryFn: async () => {
       const res = await adminScheduleApi.getMonthlySchedules(clubId!, start, end, cardinal);
+      return res.data.data;
+    },
+    enabled: !!clubId,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+  });
+}
+
+/** 오늘부터 1년 안의 일정. 달력에서 보는 달과 무관하게 '다가오는 일정'에 사용 */
+export function useAdminUpcomingSchedules(cardinal?: number) {
+  const clubId = useClubId();
+  const today = toDateInputValue();
+
+  return useQuery({
+    queryKey: adminQueryKeys.upcomingSchedules(clubId, today, cardinal),
+    queryFn: async () => {
+      const res = await adminScheduleApi.getMonthlySchedules(
+        clubId!,
+        `${today}T00:00:00`,
+        `${addYearsToDateInput(today, 1)}T23:59:59`,
+        cardinal,
+      );
       return res.data.data;
     },
     enabled: !!clubId,

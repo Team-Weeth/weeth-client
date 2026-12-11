@@ -22,9 +22,11 @@ import { useIsTablet } from '@/hooks/useIsTablet';
 import { useSessionMutations } from '@/hooks/admin/useSessionMutations';
 import {
   useAdminMonthlySchedules,
+  useAdminUpcomingSchedules,
   useDeleteSchedule,
 } from '@/hooks/queries/admin/useAdminScheduleQueries';
 import {
+  filterUpcomingSchedules,
   matchesScheduleQuery,
   toCalendarScheduleDetail,
   toMonthlyCalendarSchedules,
@@ -57,26 +59,21 @@ function ScheduleManagementContent() {
   const editModalTarget = useLastTarget(editTarget);
   const isMobileDetailOpen = detailTarget !== null && !isTablet;
 
+  const cardinalNumber = selectedCardinalId !== null ? activeCardinal?.cardinalNumber : undefined;
   const {
     data: monthly,
     isPending,
     isError,
-  } = useAdminMonthlySchedules(
-    year,
-    month,
-    selectedCardinalId !== null ? activeCardinal?.cardinalNumber : undefined,
-  );
+  } = useAdminMonthlySchedules(year, month, cardinalNumber);
+  const { data: upcoming } = useAdminUpcomingSchedules(cardinalNumber);
   const monthlySchedules = monthly?.schedules ?? [];
   const schedules = toMonthlyCalendarSchedules(monthlySchedules, year, month);
   const { mutate: deleteSchedule } = useDeleteSchedule();
   const { submitCreate, submitDeleteSession, forceConfirmDialog } = useSessionMutations();
 
-  // filter by type
-  const typeFiltered =
-    activeFilter === 'all' ? schedules : schedules.filter((s) => s.type === activeFilter);
-
-  // filter by search
-  const filtered = typeFiltered.filter((s) => matchesScheduleQuery(s, searchValue));
+  const matchesFilters = (s: Schedule) =>
+    (activeFilter === 'all' || s.type === activeFilter) && matchesScheduleQuery(s, searchValue);
+  const filtered = schedules.filter(matchesFilters);
 
   // counts (before search filter, after type would be meaningless; use raw schedules)
   const totalCount = schedules.length;
@@ -88,11 +85,12 @@ function ScheduleManagementContent() {
   const allCalendarSchedules: ScheduleDetail[] = schedules.map(toCalendarScheduleDetail);
   const eventDates = calendarSchedules.map((s) => new Date(s.start));
 
-  const now = new Date();
+  const upcomingSource = upcoming?.schedules ?? [];
   // 서버가 시작 시각 오름차순으로 응답하므로 앞에서부터 가까운 일정
-  const upcomingSchedules = calendarSchedules
-    .filter((s) => new Date(s.end) > now)
-    .slice(0, MAX_UPCOMING_SCHEDULES);
+  const upcomingSchedules = filterUpcomingSchedules(upcomingSource, new Date())
+    .filter(matchesFilters)
+    .slice(0, MAX_UPCOMING_SCHEDULES)
+    .map(toCalendarScheduleDetail);
 
   // selected date schedules for mobile view
   // 사용자 캘린더(useCalendarScheduleData)와 같은 기준: 날짜를 고르지 않았으면 이번 달은 오늘, 다른 달은 그 달 1일.
@@ -131,7 +129,10 @@ function ScheduleManagementContent() {
 
   const handleScheduleClick = (schedule: ScheduleDetail) => {
     // 달력용으로 보정한 종료 일시 대신 원본 사용. 일반 일정과 정기모임은 id가 겹칠 수 있어 유형도 비교
-    const original = monthlySchedules.find((s) => s.id === schedule.id && s.type === schedule.type);
+    // 다가오는 일정은 보고 있는 달에 없을 수 있어 함께 검색
+    const original = [...monthlySchedules, ...upcomingSource].find(
+      (s) => s.id === schedule.id && s.type === schedule.type,
+    );
     if (original) setDetailTarget(original);
   };
 

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
@@ -19,6 +19,7 @@ jest.mock('@/hooks/useIsTablet', () => ({ useIsTablet: jest.fn(() => false) }));
 const mockDeleteSchedule = jest.fn();
 jest.mock('@/hooks/queries/admin/useAdminScheduleQueries', () => ({
   useAdminMonthlySchedules: jest.fn(),
+  useAdminUpcomingSchedules: jest.fn(),
   useDeleteSchedule: () => ({ mutate: mockDeleteSchedule }),
 }));
 
@@ -110,6 +111,10 @@ function setSchedules(schedules: Schedule[]) {
   });
 }
 
+function setUpcomingSchedules(schedules: Schedule[]) {
+  scheduleQueries.useAdminUpcomingSchedules.mockReturnValue({ data: { schedules } });
+}
+
 function renderContent() {
   render(<ScheduleManagementContent />, { wrapper: createWrapper(createQueryClient()) });
   return userEvent.setup();
@@ -126,6 +131,7 @@ describe('ScheduleManagementContent (integration)', () => {
     mockViewing.year = now.getFullYear();
     mockViewing.month = now.getMonth() + 1;
     jest.mocked(useIsTablet).mockReturnValue(false);
+    setUpcomingSchedules([]);
     setSchedules([
       createSchedule(),
       createSchedule({ id: 2, title: '정기 세션', type: 'SESSION', location: '공학관' }),
@@ -194,23 +200,42 @@ describe('ScheduleManagementContent (integration)', () => {
     expect(screen.getByText(formatMobileDateHeader(nextDate))).toBeInTheDocument();
   });
 
-  it('다가오는 일정은 지난 일정을 빼고 가까운 순서로 2개까지만 넘긴다', () => {
+  describe('다가오는 일정', () => {
     const nextYear = new Date().getFullYear() + 1;
-    setSchedules([
-      createSchedule({ id: 10, start: '2020-01-01T10:00:00', end: '2020-01-01T12:00:00' }),
-      ...[1, 2, 3, 4].map((day) =>
-        createSchedule({
-          id: 10 + day,
-          start: `${nextYear}-01-0${day}T10:00:00`,
-          end: `${nextYear}-01-0${day}T12:00:00`,
-        }),
-      ),
-    ]);
+    const upcoming = [1, 2, 3].map((day) =>
+      createSchedule({
+        id: 10 + day,
+        title: `신년 행사 ${day}`,
+        start: `${nextYear}-01-0${day}T10:00:00`,
+        end: `${nextYear}-01-0${day}T12:00:00`,
+      }),
+    );
+    const getSectionProps = () => jest.mocked(ScheduleCalendarSection).mock.lastCall![0];
 
-    renderContent();
+    it('다른 달을 보고 있어도 오늘 기준으로 가까운 2개를 넘긴다', () => {
+      mockViewing.year = 2020;
+      mockViewing.month = 1;
+      setSchedules([
+        createSchedule({ id: 10, start: '2020-01-01T10:00:00', end: '2020-01-01T12:00:00' }),
+      ]);
+      setUpcomingSchedules(upcoming);
 
-    const { upcomingSchedules } = jest.mocked(ScheduleCalendarSection).mock.lastCall![0];
-    expect(upcomingSchedules.map((s) => s.id)).toEqual([11, 12]);
+      renderContent();
+
+      expect(getSectionProps().upcomingSchedules.map((s) => s.id)).toEqual([11, 12]);
+    });
+
+    it('보고 있는 달에 없는 일정을 눌러도 상세가 열린다', async () => {
+      jest.mocked(useIsTablet).mockReturnValue(true);
+      setSchedules([]);
+      setUpcomingSchedules(upcoming);
+      renderContent();
+
+      const { onScheduleClick, upcomingSchedules } = getSectionProps();
+      act(() => onScheduleClick(upcomingSchedules[0]));
+
+      expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+    });
   });
 
   describe('모바일 일정 상세', () => {

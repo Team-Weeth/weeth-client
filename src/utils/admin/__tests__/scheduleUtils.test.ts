@@ -1,4 +1,5 @@
 import {
+  filterUpcomingSchedules,
   matchesScheduleQuery,
   formatShortYearMonth,
   toMonthlyCalendarSchedules,
@@ -77,6 +78,22 @@ describe('toMonthlyCalendarSchedules', () => {
     const [result] = toMonthlyCalendarSchedules([createSchedule({ end })], 2026, 11);
 
     expect(result.end).toBe(expected);
+  });
+});
+
+describe('filterUpcomingSchedules', () => {
+  const now = new Date('2026-12-11T13:00:00');
+  const base = { title: '', location: '', cardinal: 13 };
+
+  it('끝난 일정과, 종료일이 몇 주 뒤로 저장된 지난 회차를 뺀다', () => {
+    const schedules: Schedule[] = [
+      { ...base, id: 1, type: 'SESSION', start: '2026-11-11T18:00:00', end: '2026-12-16T20:00:00' },
+      { ...base, id: 2, type: 'EVENT', start: '2026-12-11T10:00:00', end: '2026-12-11T12:00:00' },
+      { ...base, id: 3, type: 'EVENT', start: '2026-12-10T10:00:00', end: '2026-12-12T12:00:00' },
+      { ...base, id: 4, type: 'SESSION', start: '2026-12-16T18:00:00', end: '2027-01-20T20:00:00' },
+    ];
+
+    expect(filterUpcomingSchedules(schedules, now).map((s) => s.id)).toEqual([3, 4]);
   });
 });
 
