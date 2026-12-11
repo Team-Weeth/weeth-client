@@ -11,7 +11,6 @@ export {
 } from './useAdminAttendanceQueries';
 export {
   useAdminMonthlySchedules,
-  useAdminSessionList,
   useAdminScheduleDetail,
   useAdminSessionDetail,
   useCreateSchedule,

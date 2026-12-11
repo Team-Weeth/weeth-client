@@ -79,23 +79,6 @@ export function useAdminMonthlySessionList(year: number, month: number, cardinal
   });
 }
 
-export function useAdminSessionList(cardinal?: number | null) {
-  const clubId = useClubId();
-
-  return useQuery({
-    queryKey: adminQueryKeys.sessionsByCardinal(clubId, cardinal ?? null),
-    queryFn: async () => {
-      const res = await adminScheduleApi.getSessionList(clubId!, {
-        cardinal: cardinal ?? undefined,
-      });
-      return res.data.data;
-    },
-    enabled: !!clubId,
-    staleTime: 5 * 60 * 1000,
-    gcTime: 10 * 60 * 1000,
-  });
-}
-
 /** 일정 상세 (수정 폼 초기값용, Suspense) */
 export function useAdminScheduleDetail(eventId: number) {
   const clubId = useClubId();

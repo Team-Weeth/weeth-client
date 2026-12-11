@@ -35,7 +35,7 @@ test.beforeAll(async ({ browser }) => {
 });
 
 test.describe('일정 모아보기 — 데스크톱', () => {
-  test.use({ ...FIGMA_VIEWPORTS.desktop, flagOverrides: { adminScheduleV2Enabled: true } });
+  test.use(FIGMA_VIEWPORTS.desktop);
 
   test('모바일 트리 없이 기존 화면을 유지한다', async ({ page, design }) => {
     await page.goto(`/${clubId}/admin/schedule/overview`);
@@ -74,7 +74,6 @@ test.describe('일정 모아보기 — 데스크톱', () => {
 test.describe('일정 모아보기 — 태블릿 최소 폭', () => {
   test.use({
     viewport: { width: 696, height: 1024 },
-    flagOverrides: { adminScheduleV2Enabled: true },
   });
 
   test('검색창이 줄어들어 생성 버튼 전체가 카드 안에 보인다', async ({ page }) => {
@@ -107,7 +106,7 @@ test.describe('일정 모아보기 — 태블릿 최소 폭', () => {
 });
 
 test.describe('일정 모아보기 — 모바일 → 데스크톱 전환', () => {
-  test.use({ ...FIGMA_VIEWPORTS.mobile, flagOverrides: { adminScheduleV2Enabled: true } });
+  test.use(FIGMA_VIEWPORTS.mobile);
 
   test('모바일 폭에서 열고 넓혀도 PC 탭의 선택 칩이 보인다', async ({ page }) => {
     await page.goto(`/${clubId}/admin/schedule/overview`);
@@ -143,7 +142,7 @@ test.describe('일정 모아보기 — 모바일 → 데스크톱 전환', () =>
 });
 
 test.describe('일정 모아보기 — 모바일', () => {
-  test.use({ ...FIGMA_VIEWPORTS.mobile, flagOverrides: { adminScheduleV2Enabled: true } });
+  test.use(FIGMA_VIEWPORTS.mobile);
 
   test('헤더·유형 탭·월 이동', async ({ page, design }) => {
     await page.goto(`/${clubId}/admin/schedule/overview`);
@@ -629,7 +628,7 @@ test.describe('일정 모아보기 — 모바일', () => {
 });
 
 test.describe('일정 모아보기 — 모바일 수정 페이지', () => {
-  test.use({ ...FIGMA_VIEWPORTS.mobile, flagOverrides: { adminScheduleV2Enabled: true } });
+  test.use(FIGMA_VIEWPORTS.mobile);
 
   // Figma 16148:103709 (일반 일정 수정) / 16149:104092 (세션 수정)
   const EVENT = {
@@ -892,7 +891,7 @@ test.describe('일정 모아보기 — 모바일 수정 페이지', () => {
 });
 
 test.describe('일정 모아보기 — 데스크톱 수정', () => {
-  test.use({ ...FIGMA_VIEWPORTS.desktop, flagOverrides: { adminScheduleV2Enabled: true } });
+  test.use(FIGMA_VIEWPORTS.desktop);
 
   test('PC에서는 수정이 여전히 모달로 열린다', async ({ page }) => {
     const event = {

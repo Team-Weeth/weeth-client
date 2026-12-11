@@ -14,8 +14,6 @@ function toDateTime(daysLater: number, time: string) {
 }
 
 test.describe('다가오는 일정', () => {
-  test.use({ flagOverrides: { adminScheduleV2Enabled: true } });
-
   let clubId: string;
   test.beforeAll(async ({ browser }) => {
     test.setTimeout(60_000);
