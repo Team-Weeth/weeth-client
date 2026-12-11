@@ -44,6 +44,14 @@ jest.mock('@/hooks/queries/useCardinalsQuery', () => ({
   }),
 }));
 
+let mockSessionOptionEditEnabled = false;
+jest.mock('@/constants/admin/session.constants', () => ({
+  ...jest.requireActual('@/constants/admin/session.constants'),
+  get SESSION_OPTION_EDIT_ENABLED() {
+    return mockSessionOptionEditEnabled;
+  },
+}));
+
 // ScheduleFormBody를 경량 대체체로 모킹 — 제목 필드와 세션 전용 슬롯(기수·반복 설정)만 노출
 jest.mock('@/components/admin/schedule/modal/ScheduleFormBody', () => ({
   ScheduleFormBody: ({
@@ -156,39 +164,56 @@ describe('EditSessionModalContent', () => {
     );
   });
 
-  it('기수를 바꿔 저장하면 cardinal을 함께 보낸다', async () => {
-    const user = userEvent.setup();
+  it('기수·반복 설정 칸은 서버 지원 전까지 보이지 않는다', () => {
     renderComponent({ isRecurring: false });
 
-    await user.click(screen.getByRole('button', { name: '7기' }));
-    await user.click(await screen.findByRole('menuitem', { name: '8기' }));
-    await user.click(screen.getByRole('button', { name: '저장' }));
-
-    expect(mockSubmitUpdate).toHaveBeenCalledWith(
-      1,
-      expect.objectContaining({ cardinal: 8 }),
-      'THIS_ONLY',
-      false,
-      expect.anything(),
-    );
+    expect(screen.queryByText('기수')).not.toBeInTheDocument();
+    expect(screen.queryByText('반복 설정')).not.toBeInTheDocument();
+    expect(screen.queryByText('반복 종료')).not.toBeInTheDocument();
   });
 
-  it('단일 세션에 반복을 설정하면 반복 종료 칸을 보여주고 유형과 종료일을 함께 보낸다', async () => {
-    const user = userEvent.setup();
-    renderComponent({ isRecurring: false });
+  describe('기수·반복 설정 칸 노출 시', () => {
+    beforeEach(() => {
+      mockSessionOptionEditEnabled = true;
+    });
+    afterEach(() => {
+      mockSessionOptionEditEnabled = false;
+    });
 
-    await user.click(screen.getByRole('button', { name: '안 함' }));
-    await user.click(await screen.findByRole('menuitem', { name: '매주' }));
-    expect(screen.getByText('반복 종료')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '저장' }));
+    it('기수를 바꿔 저장하면 cardinal을 함께 보낸다', async () => {
+      const user = userEvent.setup();
+      renderComponent({ isRecurring: false });
 
-    expect(mockSubmitUpdate).toHaveBeenCalledWith(
-      1,
-      expect.objectContaining({ recurrenceType: 'WEEKLY', recurrenceEndDate: '2026-06-10' }),
-      'THIS_ONLY',
-      false,
-      expect.anything(),
-    );
+      await user.click(screen.getByRole('button', { name: '7기' }));
+      await user.click(await screen.findByRole('menuitem', { name: '8기' }));
+      await user.click(screen.getByRole('button', { name: '저장' }));
+
+      expect(mockSubmitUpdate).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({ cardinal: 8 }),
+        'THIS_ONLY',
+        false,
+        expect.anything(),
+      );
+    });
+
+    it('단일 세션에 반복을 설정하면 반복 종료 칸을 보여주고 유형과 종료일을 함께 보낸다', async () => {
+      const user = userEvent.setup();
+      renderComponent({ isRecurring: false });
+
+      await user.click(screen.getByRole('button', { name: '안 함' }));
+      await user.click(await screen.findByRole('menuitem', { name: '매주' }));
+      expect(screen.getByText('반복 종료')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: '저장' }));
+
+      expect(mockSubmitUpdate).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({ recurrenceType: 'WEEKLY', recurrenceEndDate: '2026-06-10' }),
+        'THIS_ONLY',
+        false,
+        expect.anything(),
+      );
+    });
   });
 
   it('반복 세션 저장 시 범위 선택 다이얼로그를 표시한다', async () => {

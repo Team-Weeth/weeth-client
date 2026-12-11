@@ -156,6 +156,14 @@ describe('useEditSessionForm', () => {
     expect(mockSubmitUpdate.mock.calls[0][2]).toBe('THIS_ONLY');
   });
 
+  it('반복 설정을 바꾸지 않으면 종료 일자를 반복 종료일 뒤로 옮겨도 저장할 수 있다', () => {
+    const { result } = renderForm();
+
+    act(() => result.current.updateForm({ startDate: '2026-07-02', endDate: '2026-07-02' }));
+
+    expect(result.current.isValid).toBe(true);
+  });
+
   it('반복 종료일이 종료 일자보다 앞서면 저장할 수 없다', () => {
     const { result } = renderForm();
 

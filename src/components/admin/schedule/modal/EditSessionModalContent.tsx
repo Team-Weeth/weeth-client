@@ -17,6 +17,7 @@ import {
   SessionCardinalField,
   SessionRecurrenceFields,
 } from '@/components/admin/schedule/general/SessionOptionFields';
+import { SESSION_OPTION_EDIT_ENABLED } from '@/constants/admin/session.constants';
 import { useEditSessionForm } from '@/hooks/admin/useEditSessionForm';
 import { SCHEDULE_MODAL_FOOTER_CLASS } from './constants';
 import { DiscardConfirmArea } from './DiscardConfirmArea';
@@ -130,20 +131,24 @@ function EditSessionModalContent({
           titleLabel="세션 제목"
           titlePlaceholder="예 : 7기 정기 모임"
           afterTitle={
-            <SessionCardinalField
-              value={sessionOptions.cardinal}
-              onChange={(cardinal) => updateSessionOptions({ cardinal })}
-            />
+            SESSION_OPTION_EDIT_ENABLED && (
+              <SessionCardinalField
+                value={sessionOptions.cardinal}
+                onChange={(cardinal) => updateSessionOptions({ cardinal })}
+              />
+            )
           }
           afterDateRange={
-            <SessionRecurrenceFields
-              form={form}
-              options={sessionOptions}
-              onChange={updateSessionOptions}
-              currentRecurrenceType={detail.recurrenceType ?? 'NONE'}
-              canChangeRecurrenceType={canChangeRecurrenceType}
-              isRecurrenceEndValid={isRecurrenceEndValid}
-            />
+            SESSION_OPTION_EDIT_ENABLED && (
+              <SessionRecurrenceFields
+                form={form}
+                options={sessionOptions}
+                onChange={updateSessionOptions}
+                currentRecurrenceType={detail.recurrenceType ?? 'NONE'}
+                canChangeRecurrenceType={canChangeRecurrenceType}
+                isRecurrenceEndValid={isRecurrenceEndValid}
+              />
+            )
           }
         />
       </div>

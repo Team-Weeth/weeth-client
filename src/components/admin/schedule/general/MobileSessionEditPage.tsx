@@ -14,6 +14,7 @@ import {
 } from '@/components/admin/schedule/general/SessionOptionFields';
 import { ScheduleTextField } from '@/components/admin/schedule/general/ScheduleTextField';
 import { ScheduleTextareaField } from '@/components/admin/schedule/general/ScheduleTextareaField';
+import { SESSION_OPTION_EDIT_ENABLED } from '@/constants/admin/session.constants';
 import { useEditSessionForm } from '@/hooks/admin/useEditSessionForm';
 import { SCHEDULE_FIELD_LIMITS } from '@/utils/admin/scheduleFormUtils';
 
@@ -121,19 +122,23 @@ function MobileSessionEditPageContent({
             maxLength={SCHEDULE_FIELD_LIMITS.title}
             variant="page"
           />
-          <SessionCardinalField
-            value={sessionOptions.cardinal}
-            onChange={(cardinal) => updateSessionOptions({ cardinal })}
-          />
+          {SESSION_OPTION_EDIT_ENABLED && (
+            <SessionCardinalField
+              value={sessionOptions.cardinal}
+              onChange={(cardinal) => updateSessionOptions({ cardinal })}
+            />
+          )}
           <ScheduleDateRangeFields form={form} onFormChange={updateForm} variant="page" />
-          <SessionRecurrenceFields
-            form={form}
-            options={sessionOptions}
-            onChange={updateSessionOptions}
-            currentRecurrenceType={detail.recurrenceType ?? 'NONE'}
-            canChangeRecurrenceType={canChangeRecurrenceType}
-            isRecurrenceEndValid={isRecurrenceEndValid}
-          />
+          {SESSION_OPTION_EDIT_ENABLED && (
+            <SessionRecurrenceFields
+              form={form}
+              options={sessionOptions}
+              onChange={updateSessionOptions}
+              currentRecurrenceType={detail.recurrenceType ?? 'NONE'}
+              canChangeRecurrenceType={canChangeRecurrenceType}
+              isRecurrenceEndValid={isRecurrenceEndValid}
+            />
+          )}
           <ScheduleTextField
             label="모임 장소 (선택)"
             value={form.location}

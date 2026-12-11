@@ -116,8 +116,11 @@ function useEditSessionForm({
     isFormChanged(form, initialForm) ||
     sessionOptions.cardinal !== initialOptions.cardinal ||
     recurrenceChanged;
+  // 반복 설정을 바꾸지 않았으면 전송하지 않으므로 검증에서 제외 (칸이 숨겨진 동안 저장이 막히는 것도 방지)
   const isRecurrenceEndValid =
-    sessionOptions.recurrenceType === 'NONE' || sessionOptions.recurrenceEndDate >= form.endDate;
+    !recurrenceChanged ||
+    sessionOptions.recurrenceType === 'NONE' ||
+    sessionOptions.recurrenceEndDate >= form.endDate;
   const isValid =
     isScheduleTitleValid(form.title) && isDateRangeValid(form) && isRecurrenceEndValid;
 
