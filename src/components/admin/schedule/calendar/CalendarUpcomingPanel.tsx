@@ -109,7 +109,7 @@ function LocationTag({ location }: { location: string }) {
           {location}
         </Tag>
       </TooltipTrigger>
-      <TooltipContent variant="sm" side="top">
+      <TooltipContent variant="dark-sm" side="top" align="start">
         {location}
       </TooltipContent>
     </Tooltip>

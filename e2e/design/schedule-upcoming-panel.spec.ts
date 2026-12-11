@@ -108,6 +108,11 @@ test.describe('다가오는 일정 — 데스크톱', () => {
     const tooltipBox = await tooltip.boundingBox();
     const tagBox = await location.boundingBox();
     expect(tooltipBox!.y + tooltipBox!.height).toBeLessThanOrEqual(tagBox!.y);
+    expect(Math.abs(tooltipBox!.x - tagBox!.x)).toBeLessThanOrEqual(1);
+    await design.check('툴팁', tooltip, {
+      backgroundColor: 'var(--color-container-floating)',
+      color: 'var(--color-text-on-floating)',
+    });
     await design.screenshot('tooltip');
   });
 });
