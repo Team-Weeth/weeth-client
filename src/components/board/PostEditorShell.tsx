@@ -7,6 +7,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel } from '@/components/
 import { useNavigationGuard } from '@/hooks/useNavigationGuard';
 import { cn } from '@/lib/cn';
 import { usePostStore } from '@/stores/usePostStore';
+import type { OwnerType } from '@/lib/apis/file';
 
 import { BoundTitleInput } from './BoundTitleInput';
 
@@ -16,12 +17,19 @@ interface PostEditorShellProps {
   header: ReactNode;
   initialContent?: string;
   align?: 'start' | 'center';
+  /** 본문 업로드 파일의 소유 타입. 기본 'POST' */
+  ownerType?: OwnerType;
 }
 
 /**
  * 게시글 작성/수정 페이지 공통 레이아웃 Shell
  */
-function PostEditorShell({ header, initialContent, align = 'start' }: PostEditorShellProps) {
+function PostEditorShell({
+  header,
+  initialContent,
+  align = 'start',
+  ownerType,
+}: PostEditorShellProps) {
   const title = usePostStore((s) => s.title);
   const content = usePostStore((s) => s.content);
   const files = usePostStore((s) => s.files);
@@ -55,7 +63,7 @@ function PostEditorShell({ header, initialContent, align = 'start' }: PostEditor
       <div className="flex w-full flex-1 flex-col items-start">
         <BoundTitleInput />
         <div className="flex w-full flex-1 flex-col gap-200 rounded-lg p-100">
-          <Editor initialContent={initialContent} />
+          <Editor initialContent={initialContent} ownerType={ownerType} />
         </div>
       </div>
 
