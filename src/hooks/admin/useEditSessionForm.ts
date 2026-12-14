@@ -15,7 +15,12 @@ import type {
   SessionDeleteType,
   SessionSaveType,
 } from '@/components/admin/schedule/modal/types';
-import type { SessionUpdateScope, UpdateSessionBody } from '@/types/admin/session';
+import type { AdminScheduleDetail } from '@/types/admin/schedule';
+import type {
+  SessionRecurrenceType,
+  SessionUpdateScope,
+  UpdateSessionBody,
+} from '@/types/admin/session';
 
 interface UseEditSessionFormOptions {
   sessionId: number;
@@ -31,14 +36,54 @@ interface UseEditSessionFormOptions {
   onClose: () => void;
 }
 
-function toUpdateBody(form: ScheduleFormState): UpdateSessionBody {
+/** 기수·반복 설정 수정값 (WTH-84) */
+interface SessionOptionsState {
+  cardinal: number;
+  recurrenceType: SessionRecurrenceType;
+  /** YYYY-MM-DD */
+  recurrenceEndDate: string;
+}
+
+function toInitialSessionOptions(detail: AdminScheduleDetail): SessionOptionsState {
   return {
+    cardinal: detail.cardinal,
+    recurrenceType: detail.recurrenceType ?? 'NONE',
+    // 반복 종료일이 없으면 종료 일자를 기본값으로 사용 (반복을 새로 켤 때의 최소값)
+    recurrenceEndDate: detail.recurrenceEndDate ?? detail.end.slice(0, 10),
+  };
+}
+
+function isRecurrenceChanged(a: SessionOptionsState, b: SessionOptionsState): boolean {
+  if (a.recurrenceType !== b.recurrenceType) return true;
+  return a.recurrenceType !== 'NONE' && a.recurrenceEndDate !== b.recurrenceEndDate;
+}
+
+/** 기수·반복 설정은 바뀐 값만 전달 (생략 = 변경 없음) */
+function toUpdateBody(
+  form: ScheduleFormState,
+  options: SessionOptionsState,
+  initialOptions: SessionOptionsState,
+): UpdateSessionBody {
+  const body: UpdateSessionBody = {
     title: form.title.trim(),
     content: form.content,
     location: form.location,
     start: `${form.startDate}T${form.startTime}:00`,
     end: `${form.endDate}T${form.endTime}:00`,
   };
+  if (options.cardinal !== initialOptions.cardinal) body.cardinal = options.cardinal;
+  if (isRecurrenceChanged(options, initialOptions)) {
+    if (options.recurrenceType === 'NONE') {
+      body.recurrenceType = 'NONE';
+    } else if (options.recurrenceType === initialOptions.recurrenceType) {
+      // 주기는 그대로 두고 종료일만 변경
+      body.recurrenceEndDate = options.recurrenceEndDate;
+    } else {
+      body.recurrenceType = options.recurrenceType;
+      body.recurrenceEndDate = options.recurrenceEndDate;
+    }
+  }
+  return body;
 }
 
 /**
@@ -57,6 +102,8 @@ function useEditSessionForm({
 
   const [initialForm] = useState<ScheduleFormState>(() => toInitialScheduleForm(detail));
   const [form, setForm] = useState<ScheduleFormState>(initialForm);
+  const [initialOptions] = useState<SessionOptionsState>(() => toInitialSessionOptions(detail));
+  const [sessionOptions, setSessionOptions] = useState<SessionOptionsState>(initialOptions);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [saveConfirmOpen, setSaveConfirmOpen] = useState(false);
   const [discardSource, setDiscardSource] = useState<DiscardSource | null>(null);
@@ -64,11 +111,25 @@ function useEditSessionForm({
   const { submitUpdate, submitDeleteSession, submitDeleteGroup, isUpdating, forceConfirmDialog } =
     useSessionMutations();
 
-  const hasChanges = isFormChanged(form, initialForm);
-  const isValid = isScheduleTitleValid(form.title) && isDateRangeValid(form);
+  const recurrenceChanged = isRecurrenceChanged(sessionOptions, initialOptions);
+  const hasChanges =
+    isFormChanged(form, initialForm) ||
+    sessionOptions.cardinal !== initialOptions.cardinal ||
+    recurrenceChanged;
+  // 반복 설정을 바꾸지 않았으면 전송하지 않으므로 검증에서 제외 (칸이 숨겨진 동안 저장이 막히는 것도 방지)
+  const isRecurrenceEndValid =
+    !recurrenceChanged ||
+    sessionOptions.recurrenceType === 'NONE' ||
+    sessionOptions.recurrenceEndDate >= form.endDate;
+  const isValid =
+    isScheduleTitleValid(form.title) && isDateRangeValid(form) && isRecurrenceEndValid;
 
   const updateForm = (patch: Partial<ScheduleFormState>) => {
     setForm((prev) => ({ ...prev, ...patch }));
+  };
+
+  const updateSessionOptions = (patch: Partial<SessionOptionsState>) => {
+    setSessionOptions((prev) => ({ ...prev, ...patch }));
   };
 
   const tryClose = (source: DiscardSource) => {
@@ -87,13 +148,19 @@ function useEditSessionForm({
 
   const runUpdate = (type: SessionSaveType) => {
     const scope: SessionUpdateScope = type === 'all' ? 'THIS_AND_FUTURE' : 'THIS_ONLY';
-    submitUpdate(sessionId, toUpdateBody(form), scope, false, { onSuccess: onClose });
+    submitUpdate(sessionId, toUpdateBody(form, sessionOptions, initialOptions), scope, false, {
+      onSuccess: onClose,
+    });
   };
 
-  /** 반복 세션이면 저장 범위를 묻고, 단일 세션이면 바로 저장한다. */
+  /**
+   * 반복 세션이면 저장 범위를 묻고, 단일 세션이면 바로 저장.
+   * 반복 세션의 반복 설정 변경은 '이 세션 및 이후'로만 가능해(서버 20312) 범위를 묻지 않음
+   */
   const submit = () => {
     if (!isValid || isUpdating) return;
-    if (isRecurring) setSaveConfirmOpen(true);
+    if (isRecurring && recurrenceChanged) runUpdate('all');
+    else if (isRecurring) setSaveConfirmOpen(true);
     else runUpdate('this');
   };
 
@@ -143,6 +210,9 @@ function useEditSessionForm({
     detail,
     form,
     updateForm,
+    sessionOptions,
+    updateSessionOptions,
+    isRecurrenceEndValid,
     hasChanges,
     isValid,
     isPending: isUpdating,
@@ -161,4 +231,4 @@ function useEditSessionForm({
   };
 }
 
-export { useEditSessionForm, type UseEditSessionFormOptions };
+export { useEditSessionForm, type SessionOptionsState, type UseEditSessionFormOptions };

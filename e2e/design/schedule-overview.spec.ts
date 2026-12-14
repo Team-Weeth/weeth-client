@@ -10,6 +10,20 @@ test.describe.configure({ mode: 'serial' });
 
 let clubId: string;
 
+interface EventFixture {
+  type: string;
+  content: string;
+  name: string;
+}
+
+function toMonthlyData(event: EventFixture) {
+  return { eventCount: 1, sessionGroupCount: 0, schedules: [{ ...event, sessionStatus: null }] };
+}
+
+function toDetailData({ content, name, ...event }: EventFixture) {
+  return { ...event, description: content, creatorName: name };
+}
+
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(60_000);
   const context = await browser.newContext({ storageState: 'e2e/.auth/user.json' });
@@ -212,9 +226,9 @@ test.describe('일정 모아보기 — 모바일', () => {
   test('일반 일정 목록', async ({ page, design }) => {
     // 계정에 일반 일정이 없어도 비교할 수 있도록 목록 조회(GET)만 시안과 같은 데이터로 바꾼다.
     // Figma 16131:99441 — 제목 "7기 1차 정기모임", 장소 "가천대 체육관"
-    await page.route('**/admin/clubs/*/events?**', async (route) => {
+    await page.route(/\/admin\/clubs\/[^/]+\/schedules\?/, async (route) => {
       if (route.request().method() !== 'GET') return route.fallback();
-      const data = Array.from({ length: 8 }, (_, i) => ({
+      const schedules = Array.from({ length: 8 }, (_, i) => ({
         id: 900_000 + i,
         title: '7기 1차 정기모임',
         type: 'EVENT',
@@ -222,7 +236,9 @@ test.describe('일정 모아보기 — 모바일', () => {
         end: `2026-06-${String(12 + i).padStart(2, '0')}T22:00:00`,
         location: '가천대 체육관',
         cardinal: 7,
+        sessionStatus: null,
       }));
+      const data = { eventCount: schedules.length, sessionGroupCount: 0, schedules };
       await route.fulfill({ json: { code: 200, message: 'OK', data } });
     });
     await page.goto(`/${clubId}/admin/schedule/overview?year=2026&month=6`);
@@ -636,15 +652,15 @@ test.describe('일정 모아보기 — 모바일 수정 페이지', () => {
       if (route.request().method() === 'GET') return route.fallback();
       await route.fulfill({ json: { code: 200, message: 'OK', data: null } });
     });
-    await page.route('**/admin/clubs/*/events?**', (route) =>
+    await page.route(/\/admin\/clubs\/[^/]+\/schedules\?/, (route) =>
       route.request().method() !== 'GET'
         ? route.fallback()
-        : route.fulfill({ json: { code: 200, message: 'OK', data: [EVENT] } }),
+        : route.fulfill({ json: { code: 200, message: 'OK', data: toMonthlyData(EVENT) } }),
     );
-    await page.route(`**/clubs/*/events/${EVENT.id}`, (route) =>
+    await page.route(new RegExp(`/admin/clubs/[^/]+/schedules/${EVENT.id}\?`), (route) =>
       route.request().method() !== 'GET'
         ? route.fallback()
-        : route.fulfill({ json: { code: 200, message: 'OK', data: EVENT } }),
+        : route.fulfill({ json: { code: 200, message: 'OK', data: toDetailData(EVENT) } }),
     );
   });
 
@@ -806,7 +822,7 @@ test.describe('일정 모아보기 — 모바일 수정 페이지', () => {
     await expect(page.getByRole('dialog')).toBeVisible();
   });
 
-  test('세션 수정 페이지 — 기수·반복 설정은 현재 값만 보여준다', async ({ page, design }) => {
+  test('세션 수정 페이지 — 기수·반복 설정 칸을 숨긴다', async ({ page, design }) => {
     const sessions = [
       {
         groupId: 77,
@@ -835,7 +851,7 @@ test.describe('일정 모아보기 — 모바일 수정 페이지', () => {
         ? route.fallback()
         : route.fulfill({ json: { code: 200, message: 'OK', data: { thisWeek: [], sessions } } }),
     );
-    await page.route('**/clubs/*/sessions/920001', (route) =>
+    await page.route(/\/admin\/clubs\/[^/]+\/schedules\/920001\?/, (route) =>
       route.request().method() !== 'GET'
         ? route.fallback()
         : route.fulfill({
@@ -843,7 +859,7 @@ test.describe('일정 모아보기 — 모바일 수정 페이지', () => {
               code: 200,
               message: 'OK',
               data: {
-                ...EVENT,
+                ...toDetailData(EVENT),
                 id: 920_001,
                 type: 'SESSION',
                 title: '7기 정기 모임',
@@ -863,21 +879,9 @@ test.describe('일정 모아보기 — 모바일 수정 페이지', () => {
     await page.getByRole('button', { name: '7기 정기 모임 수정' }).click();
     await expect(page.getByRole('heading', { name: '세션 수정' })).toBeVisible();
 
-    // Dropdown 120 wide, padding 8/8/12, container/neutral-interaction (16149:104109, 16149:104131)
-    for (const [name, label] of [
-      ['기수', '7기'],
-      ['반복 설정', '매주'],
-    ] as const) {
-      const dropdown = page.getByRole('button', { name: label, exact: true });
-      await expect(dropdown).toBeDisabled();
-      await design.check(`${name} 드롭다운`, dropdown, {
-        width: 120,
-        paddingLeft: 12,
-        paddingRight: 8,
-        borderRadius: 8,
-        backgroundColor: 'var(--color-container-neutral-interaction)',
-      });
-    }
+    // 서버가 기수·반복 변경을 받기 전까지 두 칸은 숨김 (SESSION_OPTION_EDIT_ENABLED)
+    await expect(page.getByRole('button', { name: '7기', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: '매주', exact: true })).toHaveCount(0);
     await design.check('세션 저장', page.getByRole('button', { name: '저장' }), {
       width: 339,
       height: 48,
@@ -904,11 +908,11 @@ test.describe('일정 모아보기 — 데스크톱 수정', () => {
       createdAt: '2026-07-01T00:00:00',
       modifiedAt: '2026-07-01T00:00:00',
     };
-    await page.route('**/admin/clubs/*/events?**', (route) =>
-      route.fulfill({ json: { code: 200, message: 'OK', data: [event] } }),
+    await page.route(/\/admin\/clubs\/[^/]+\/schedules\?/, (route) =>
+      route.fulfill({ json: { code: 200, message: 'OK', data: toMonthlyData(event) } }),
     );
-    await page.route(`**/clubs/*/events/${event.id}`, (route) =>
-      route.fulfill({ json: { code: 200, message: 'OK', data: event } }),
+    await page.route(new RegExp(`/admin/clubs/[^/]+/schedules/${event.id}\?`), (route) =>
+      route.fulfill({ json: { code: 200, message: 'OK', data: toDetailData(event) } }),
     );
     await page.goto(`/${clubId}/admin/schedule/overview?year=2026&month=7`);
     const dialog = page.getByRole('dialog');

@@ -1,4 +1,5 @@
 import { DAY_META } from '@/constants/shared/date';
+import type { ScheduleSessionStatus } from '@/types/admin/schedule';
 import type { SessionStatus } from '@/types/admin/session';
 
 const INVALID_DATE_FALLBACK = '-';
@@ -117,10 +118,16 @@ export function deriveChildSessionStatus(status: SessionStatus, start: string): 
   return deriveSessionStatus(status, start, start);
 }
 
-// 월간 일정 목록(Schedule)에는 세션 상태가 없어, 오늘이 시작일~종료일 사이면 진행 중으로 판정한다.
-// 여러 날짜에 걸친 세션도 종료일까지 진행 중으로 본다(삭제 차단 조건이라 놓치지 않는 쪽을 택함).
-// TODO: [백엔드] 월간 일정 응답(GET /admin/clubs/{clubId}/events)에 세션 status(OPEN·COMPLETED·CANCELED 등)를
-// 포함해 달라고 요청. 날짜 추정은 당일 조기 종료·취소된 세션도 진행 중으로 오판한다. 받게 되면 status 기준으로 교체.
-export function isSessionInProgress(start: string, end: string): boolean {
-  return deriveStatusFromDateRange(start, end) === 'OPEN';
+/**
+ * 월간 일정 목록의 서버 정기모임 상태(OPEN·CLOSED)를 화면용 SessionStatus로 변환.
+ * CLOSED는 완료(COMPLETED), OPEN(마감 전)은 날짜로 예정·진행 중을 구분.
+ * 서버에는 취소 상태가 없어 CANCELED로는 변환하지 않음
+ */
+export function toSessionStatus(
+  sessionStatus: ScheduleSessionStatus | null | undefined,
+  start: string,
+  end: string,
+): SessionStatus {
+  if (sessionStatus === 'CLOSED') return 'COMPLETED';
+  return deriveStatusFromDateRange(start, end);
 }

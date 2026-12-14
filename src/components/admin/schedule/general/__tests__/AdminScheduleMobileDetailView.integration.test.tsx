@@ -38,7 +38,7 @@ function renderDetailView() {
 describe('AdminScheduleMobileDetailView (integration)', () => {
   beforeEach(() => {
     server.use(
-      http.get('/api/proxy/clubs/:clubId/schedules/:id', ({ params }) =>
+      http.get('/api/proxy/admin/clubs/:clubId/schedules/:id', ({ params }) =>
         HttpResponse.json({
           code: 200,
           message: '성공',

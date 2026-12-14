@@ -86,7 +86,15 @@ function useEditScheduleForm({ scheduleId, onClose, onDelete }: UseEditScheduleF
   const confirmDelete = () => {
     setDeleteConfirmOpen(false);
     onClose();
-    onDelete?.(detail);
+    onDelete?.({
+      id: detail.id,
+      title: detail.title,
+      type: detail.type,
+      start: detail.start,
+      end: detail.end,
+      location: detail.location ?? '',
+      cardinal: detail.cardinal,
+    });
   };
 
   return {

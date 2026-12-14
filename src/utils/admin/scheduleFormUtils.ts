@@ -1,4 +1,4 @@
-import type { ScheduleDetail } from '@/types/admin/schedule';
+import type { AdminScheduleDetail } from '@/types/admin/schedule';
 import type { AdminSession, AdminSessionGroup, SessionRecurrenceType } from '@/types/admin/session';
 
 import type { ScheduleFormState } from '../../components/admin/schedule/modal/types';
@@ -37,6 +37,8 @@ export interface SessionEditContext {
   groupId: number | null;
   /** 반복 설정 칸에 보여줄 값. 세션 상세 응답에는 없어 그룹에서 가져온다 */
   recurrenceType: SessionRecurrenceType;
+  /** 반복 주기 변경 가능 여부. 이전 회차가 있는 반복 정기모임은 첫 회차에서만 변경 가능(서버 20315) */
+  canChangeRecurrenceType: boolean;
 }
 
 /** 수정 대상(그룹·회차)과 부모 그룹으로 세션 수정에 필요한 값을 정한다. PC 모달과 모바일 페이지가 함께 쓴다. */
@@ -46,24 +48,27 @@ export function resolveSessionEditContext(
 ): SessionEditContext {
   const group = isSessionGroup(target) ? target : parentGroup;
   const isChildOfRecurringGroup = !isSessionGroup(target) && parentGroup !== undefined;
+  const hasPreviousRounds =
+    !isSessionGroup(target) && (parentGroup?.sessions.some((s) => s.start < target.start) ?? false);
   return {
     sessionId: isSessionGroup(target) ? (target.sessions[0]?.id ?? null) : target.id,
     isRecurring: isSessionGroup(target) || isChildOfRecurringGroup,
     isChildOfRecurringGroup,
     groupId: group?.groupId ?? null,
     recurrenceType: group?.recurrenceType ?? 'NONE',
+    canChangeRecurrenceType: !hasPreviousRounds,
   };
 }
 
-export function toInitialScheduleForm(detail: ScheduleDetail): ScheduleFormState {
+export function toInitialScheduleForm(detail: AdminScheduleDetail): ScheduleFormState {
   return {
     title: detail.title,
     startDate: detail.start.slice(0, 10),
     startTime: detail.start.slice(11, 16),
     endDate: detail.end.slice(0, 10),
     endTime: detail.end.slice(11, 16),
-    location: detail.location,
-    content: detail.content,
+    location: detail.location ?? '',
+    content: detail.description ?? '',
   };
 }
 

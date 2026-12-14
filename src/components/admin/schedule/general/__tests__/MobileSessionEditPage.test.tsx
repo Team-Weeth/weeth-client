@@ -9,12 +9,31 @@ import { useEditSessionForm } from '@/hooks/admin/useEditSessionForm';
 // 저장·삭제 로직은 PC 모달과 같은 훅이 맡는다(EditSessionModalContent.test.tsx).
 // 여기서는 페이지가 훅의 값을 올바르게 보여주고, 조작을 훅으로 넘기는지만 본다.
 jest.mock('@/hooks/admin/useEditSessionForm', () => ({ useEditSessionForm: jest.fn() }));
+jest.mock('@/hooks/queries/useCardinalsQuery', () => ({
+  useCardinals: () => ({
+    data: [
+      { id: 1, cardinalNumber: 7 },
+      { id: 2, cardinalNumber: 8 },
+    ],
+  }),
+}));
+
+let mockSessionOptionEditEnabled = false;
+jest.mock('@/constants/admin/session.constants', () => ({
+  ...jest.requireActual('@/constants/admin/session.constants'),
+  get SESSION_OPTION_EDIT_ENABLED() {
+    return mockSessionOptionEditEnabled;
+  },
+}));
 
 const mockUseEditSessionForm = jest.mocked(useEditSessionForm);
 
 function createHookState(overrides: Partial<ReturnType<typeof useEditSessionForm>> = {}) {
   return {
-    detail: { cardinal: 7 },
+    detail: { cardinal: 7, recurrenceType: 'WEEKLY' },
+    sessionOptions: { cardinal: 7, recurrenceType: 'WEEKLY', recurrenceEndDate: '2026-09-30' },
+    updateSessionOptions: jest.fn(),
+    isRecurrenceEndValid: true,
     form: {
       title: '7기 정기 모임',
       startDate: '2026-07-18',
@@ -60,7 +79,7 @@ function renderPage(
       isRecurring
       isChildOfRecurringGroup={false}
       groupId={1}
-      recurrenceType="WEEKLY"
+      canChangeRecurrenceType
       onClose={jest.fn()}
       {...props}
     />,
@@ -81,11 +100,66 @@ describe('MobileSessionEditPage', () => {
     expect(screen.getByDisplayValue('가천관 123호')).toBeInTheDocument();
   });
 
-  it('기수와 반복 설정은 현재 값을 보여주되 바꿀 수 없다', () => {
+  it('기수·반복 설정 칸은 서버 지원 전까지 보이지 않는다', () => {
     renderPage();
 
-    expect(screen.getByRole('button', { name: '7기' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: '매주' })).toBeDisabled();
+    expect(screen.queryByText('기수')).not.toBeInTheDocument();
+    expect(screen.queryByText('반복 설정')).not.toBeInTheDocument();
+    expect(screen.queryByText('반복 종료')).not.toBeInTheDocument();
+  });
+
+  describe('기수·반복 설정 칸 노출 시', () => {
+    beforeEach(() => {
+      mockSessionOptionEditEnabled = true;
+    });
+    afterEach(() => {
+      mockSessionOptionEditEnabled = false;
+    });
+
+    it('기수를 고르면 훅의 기수 값을 바꾼다', async () => {
+      const user = userEvent.setup();
+      const state = renderPage();
+
+      await user.click(screen.getByRole('button', { name: '7기' }));
+      await user.click(await screen.findByRole('menuitem', { name: '8기' }));
+
+      expect(state.updateSessionOptions).toHaveBeenCalledWith({ cardinal: 8 });
+    });
+
+    it('반복 설정을 고르면 훅의 반복 주기를 바꾼다', async () => {
+      const user = userEvent.setup();
+      const state = renderPage();
+
+      await user.click(screen.getByRole('button', { name: '매주' }));
+      await user.click(await screen.findByRole('menuitem', { name: '매월' }));
+
+      expect(state.updateSessionOptions).toHaveBeenCalledWith({ recurrenceType: 'MONTHLY' });
+    });
+
+    it('이전 회차가 있으면 현재 주기 외의 반복 설정은 고를 수 없다', async () => {
+      const user = userEvent.setup();
+      renderPage({}, { canChangeRecurrenceType: false });
+
+      await user.click(screen.getByRole('button', { name: '매주' }));
+
+      expect(await screen.findByRole('menuitem', { name: '매월' })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      );
+      expect(screen.getByRole('menuitem', { name: '매주' })).not.toHaveAttribute('aria-disabled');
+    });
+
+    it('반복 중이면 반복 종료 칸을 보여준다', () => {
+      renderPage();
+      expect(screen.getByText('반복 종료')).toBeInTheDocument();
+    });
+
+    it('반복 안 함이면 반복 종료 칸이 없다', () => {
+      renderPage({
+        sessionOptions: { cardinal: 7, recurrenceType: 'NONE', recurrenceEndDate: '2026-07-23' },
+      });
+      expect(screen.queryByText('반복 종료')).not.toBeInTheDocument();
+    });
   });
 
   it('훅에 세션 수정 대상 정보를 넘긴다', () => {

@@ -4,6 +4,7 @@ import { isAxiosError } from 'axios';
 import {
   SCHEDULE_ERROR_MESSAGE,
   SESSION_FORCE_REQUIRED_CODES,
+  SESSION_IN_PROGRESS_DELETE_CODE,
 } from '@/constants/admin/schedule.constants';
 import { adminScheduleApi } from '@/lib/apis/adminSchedule';
 import { useClubId } from '@/stores';
@@ -15,7 +16,12 @@ import type {
   UpdateSessionBody,
 } from '@/types/admin/session';
 import { MutationCallbacks } from '@/types';
+import { adminScheduleDetailQueryOptions } from '@/hooks/queries/admin/useAdminScheduleDetailQuery';
 import { adminQueryKeys } from './adminQueryKeys';
+
+function getErrorCode(error: unknown): number | undefined {
+  return isAxiosError(error) ? error.response?.data?.code : undefined;
+}
 
 /** 세션 update(20305)/delete(20306) 응답이 "CLOSED 포함, force 필요" 에러인지 판별 */
 function isSessionForceRequiredError(error: unknown): boolean {
@@ -24,7 +30,12 @@ function isSessionForceRequiredError(error: unknown): boolean {
   return SESSION_FORCE_REQUIRED_CODES.includes(code);
 }
 
-export { isSessionForceRequiredError };
+/** 출석 진행 중인 정기모임 삭제 거부(20310) 여부. 삭제 불가 안내 다이얼로그로 처리 */
+function isSessionInProgressDeleteError(error: unknown): boolean {
+  return getErrorCode(error) === SESSION_IN_PROGRESS_DELETE_CODE;
+}
+
+export { isSessionForceRequiredError, isSessionInProgressDeleteError };
 
 function toMonthRange(year: number, month: number) {
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -42,7 +53,7 @@ export function useAdminMonthlySchedules(year: number, month: number, cardinal?:
   return useQuery({
     queryKey: adminQueryKeys.monthlySchedule(clubId, year, month, cardinal),
     queryFn: async () => {
-      const res = await adminScheduleApi.getEventList(clubId!, start, end, cardinal);
+      const res = await adminScheduleApi.getMonthlySchedules(clubId!, start, end, cardinal);
       return res.data.data;
     },
     enabled: !!clubId,
@@ -51,13 +62,15 @@ export function useAdminMonthlySchedules(year: number, month: number, cardinal?:
   });
 }
 
+/** 해당 월에 걸친 정기모임 목록. 기간에 걸친 반복 그룹은 그룹 전체 회차로 채워서 응답 */
 export function useAdminMonthlySessionList(year: number, month: number, cardinal?: number) {
   const clubId = useClubId();
+  const period = toMonthRange(year, month);
 
   return useQuery({
     queryKey: adminQueryKeys.monthlySession(clubId, year, month, cardinal),
     queryFn: async () => {
-      const res = await adminScheduleApi.getSessionList(clubId!, cardinal);
+      const res = await adminScheduleApi.getSessionList(clubId!, { cardinal, period });
       return res.data.data;
     },
     enabled: !!clubId,
@@ -72,7 +85,9 @@ export function useAdminSessionList(cardinal?: number | null) {
   return useQuery({
     queryKey: adminQueryKeys.sessionsByCardinal(clubId, cardinal ?? null),
     queryFn: async () => {
-      const res = await adminScheduleApi.getSessionList(clubId!, cardinal ?? undefined);
+      const res = await adminScheduleApi.getSessionList(clubId!, {
+        cardinal: cardinal ?? undefined,
+      });
       return res.data.data;
     },
     enabled: !!clubId,
@@ -81,29 +96,16 @@ export function useAdminSessionList(cardinal?: number | null) {
   });
 }
 
-// TODO: getEventDetail은 유저 경로(/clubs/{clubId}/events/{id})를 사용 중.
-// 어드민 전용 상세 API 제공 시 adminScheduleApi 엔드포인트를 교체해야 한다.
+/** 일정 상세 (수정 폼 초기값용, Suspense) */
 export function useAdminScheduleDetail(eventId: number) {
   const clubId = useClubId();
-
-  return useSuspenseQuery({
-    queryKey: adminQueryKeys.scheduleDetail(clubId, eventId),
-    queryFn: () => adminScheduleApi.getEventDetail(clubId!, eventId).then((res) => res.data.data),
-    staleTime: 5 * 60 * 1000,
-  });
+  return useSuspenseQuery(adminScheduleDetailQueryOptions(clubId, eventId, 'EVENT'));
 }
 
-// TODO: getSessionDetail은 유저 경로(/clubs/{clubId}/sessions/{id})를 사용 중.
-// 어드민 전용 상세 API 제공 시 adminScheduleApi 엔드포인트를 교체해야 한다.
+/** 정기모임 상세 (수정 폼 초기값용, Suspense). 기수·반복 설정 초기값 포함 */
 export function useAdminSessionDetail(sessionId: number) {
   const clubId = useClubId();
-
-  return useSuspenseQuery({
-    queryKey: adminQueryKeys.sessionDetail(clubId, sessionId),
-    queryFn: () =>
-      adminScheduleApi.getSessionDetail(clubId!, sessionId).then((res) => res.data.data),
-    staleTime: 60 * 1000,
-  });
+  return useSuspenseQuery(adminScheduleDetailQueryOptions(clubId, sessionId, 'SESSION'));
 }
 
 export function useCreateSchedule() {
@@ -156,9 +158,8 @@ export function useUpdateSession(callback?: MutationCallbacks) {
   return useMutation({
     mutationFn: ({ sessionId, body, scope, force }: UpdateSessionVariables) =>
       adminScheduleApi.updateSession(clubId!, sessionId, body, { scope, force }),
-    onSuccess: (_, { sessionId }) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.sessions(clubId) });
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.sessionDetail(clubId, sessionId) });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.schedules(clubId) });
       toastSuccess('세션이 수정되었습니다');
       callback?.onSuccess?.();
@@ -196,8 +197,8 @@ export function useDeleteSession(callback?: MutationCallbacks) {
       callback?.onSuccess?.();
     },
     onError: (error) => {
-      // CLOSED 포함 → force=true 재요청 필요한 케이스는 호출자(UI)가 처리
-      if (isSessionForceRequiredError(error)) {
+      // CLOSED 포함(force 재요청)·출석 진행 중(삭제 불가 안내)은 호출자(UI)가 처리
+      if (isSessionForceRequiredError(error) || isSessionInProgressDeleteError(error)) {
         callback?.onError?.(error);
         return;
       }
@@ -227,7 +228,7 @@ export function useDeleteSessionGroup(callback?: MutationCallbacks) {
       callback?.onSuccess?.();
     },
     onError: (error) => {
-      if (isSessionForceRequiredError(error)) {
+      if (isSessionForceRequiredError(error) || isSessionInProgressDeleteError(error)) {
         callback?.onError?.(error);
         return;
       }

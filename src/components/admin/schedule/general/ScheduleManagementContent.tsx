@@ -23,8 +23,12 @@ import {
   useAdminMonthlySchedules,
   useDeleteSchedule,
 } from '@/hooks/queries/admin/useAdminScheduleQueries';
-import { matchesScheduleQuery, toCalendarScheduleDetail } from '@/utils/admin/scheduleUtils';
-import { isSessionInProgress } from '@/utils/admin/sessionUtils';
+import {
+  matchesScheduleQuery,
+  toCalendarScheduleDetail,
+  toMonthlyCalendarSchedules,
+} from '@/utils/admin/scheduleUtils';
+import { toSessionStatus } from '@/utils/admin/sessionUtils';
 import { toDateInputValue } from '@/utils/shared/date';
 import type { Schedule, ScheduleType } from '@/types/admin/schedule';
 import type { ScheduleDetail } from '@/types/calendar';
@@ -49,7 +53,7 @@ function ScheduleManagementContent() {
   const isMobileDetailOpen = detailTarget !== null && !isTablet;
 
   const {
-    data: schedules = [],
+    data: monthly,
     isPending,
     isError,
   } = useAdminMonthlySchedules(
@@ -57,6 +61,8 @@ function ScheduleManagementContent() {
     month,
     selectedCardinalId !== null ? activeCardinal?.cardinalNumber : undefined,
   );
+  const monthlySchedules = monthly?.schedules ?? [];
+  const schedules = toMonthlyCalendarSchedules(monthlySchedules, year, month);
   const { mutate: deleteSchedule } = useDeleteSchedule();
   const { submitCreate, submitDeleteSession, forceConfirmDialog } = useSessionMutations();
 
@@ -111,7 +117,8 @@ function ScheduleManagementContent() {
   };
 
   const handleScheduleClick = (schedule: ScheduleDetail) => {
-    const original = schedules.find((s) => s.id === schedule.id);
+    // 달력용으로 보정한 종료 일시 대신 원본 사용. 일반 일정과 정기모임은 id가 겹칠 수 있어 유형도 비교
+    const original = monthlySchedules.find((s) => s.id === schedule.id && s.type === schedule.type);
     if (original) setDetailTarget(original);
   };
 
@@ -279,7 +286,7 @@ function ScheduleManagementContent() {
             title: editTarget.title,
             start: editTarget.start,
             end: editTarget.end,
-            status: 'SCHEDULED',
+            status: toSessionStatus(editTarget.sessionStatus, editTarget.start, editTarget.end),
           }}
         />
       )}
@@ -288,13 +295,6 @@ function ScheduleManagementContent() {
         open={isDeleteDialogOpen}
         onOpenChange={setIsDeleteDialogOpen}
         scheduleType={deleteConfirmTarget?.type}
-        // TODO: [백엔드] 출석 진행 중인 세션 삭제를 서버에서도 거부하고 전용 에러 코드를 내려 달라고 요청.
-        // 지금은 클라이언트 날짜 추정으로만 막고 있어 우회·오판이 가능하다. 코드가 정해지면 삭제 onError에서
-        // 이 안내(inProgress)를 띄우도록 useSessionMutations의 force-confirm 처리와 같은 방식으로 연결한다.
-        inProgress={
-          deleteConfirmTarget?.type === 'SESSION' &&
-          isSessionInProgress(deleteConfirmTarget.start, deleteConfirmTarget.end)
-        }
         onConfirm={handleDeleteConfirm}
       />
 

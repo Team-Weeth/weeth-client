@@ -8,7 +8,7 @@ import { ScheduleDetailContent } from '@/components/ui/schedule/ScheduleDetailCo
 import { CalendarAttendeeListContent } from '@/components/calendar/CalendarAttendeeListContent';
 import { CalendarModalFooter } from '@/components/calendar/CalendarModalFooter';
 import { AdminScheduleDetailActions } from '@/components/admin/schedule/modal/AdminScheduleDetailActions';
-import { toCalendarScheduleDetail } from '@/utils/admin/scheduleUtils';
+import { useAdminScheduleDetailQuery } from '@/hooks/queries/admin/useAdminScheduleDetailQuery';
 import type { Schedule } from '@/types/admin/schedule';
 
 interface AdminScheduleDetailModalProps {
@@ -28,9 +28,7 @@ function AdminScheduleDetailModal({
 }: AdminScheduleDetailModalProps) {
   const [attendeeListOpen, setAttendeeListOpen] = useState(false);
 
-  // TODO: 어드민 전용 일정 상세 API 연결 필요 — 현재는 목록 데이터(제목·일시·장소)만 표시됨.
-  // admin detail API 제공 시 description·attendees·host 등 전체 필드를 채워야 한다.
-  const detail = toCalendarScheduleDetail(schedule);
+  const { detail } = useAdminScheduleDetailQuery(schedule);
 
   const handleClose = () => onOpenChange(false);
 

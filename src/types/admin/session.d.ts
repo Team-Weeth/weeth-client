@@ -58,6 +58,12 @@ export interface UpdateSessionBody {
   /** ISO 8601 (로컬 타임, 초 포함) — "2026-03-27T10:00:00" */
   start: string;
   end: string;
+  /** 기수. 생략 시 변경 없음. 반복 정기모임은 scope와 무관하게 그룹 전체에 적용 */
+  cardinal?: number;
+  /** 반복 설정. 생략 시 변경 없음, NONE은 반복 해제. 반복 정기모임은 THIS_AND_FUTURE로만 변경 가능 */
+  recurrenceType?: SessionRecurrenceType;
+  /** YYYY-MM-DD. 생략 시 변경 없음. 시작일 기준 최대 1년 */
+  recurrenceEndDate?: string;
 }
 
 /** 정기모임 수정 적용 범위 */

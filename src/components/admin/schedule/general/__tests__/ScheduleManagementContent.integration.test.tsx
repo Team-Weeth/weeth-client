@@ -95,7 +95,11 @@ function createSchedule(overrides: Partial<Schedule> = {}): Schedule {
 
 function setSchedules(schedules: Schedule[]) {
   scheduleQueries.useAdminMonthlySchedules.mockReturnValue({
-    data: schedules,
+    data: {
+      eventCount: schedules.filter((s) => s.type === 'EVENT').length,
+      sessionGroupCount: schedules.filter((s) => s.type === 'SESSION').length,
+      schedules,
+    },
     isPending: false,
     isError: false,
   });
@@ -122,7 +126,7 @@ describe('ScheduleManagementContent (integration)', () => {
       createSchedule({ id: 2, title: '정기 세션', type: 'SESSION', location: '공학관' }),
     ]);
     server.use(
-      http.get('/api/proxy/clubs/:clubId/schedules/:id', ({ params, request }) =>
+      http.get('/api/proxy/admin/clubs/:clubId/schedules/:id', ({ params, request }) =>
         HttpResponse.json({
           code: 200,
           message: '성공',
@@ -205,28 +209,33 @@ describe('ScheduleManagementContent (integration)', () => {
       expect(mockDeleteSchedule).toHaveBeenCalledWith(1, expect.anything());
     });
 
-    it('출석 진행 중인 세션은 삭제 불가 안내를 띄우고 삭제를 요청하지 않는다', async () => {
+    it('세션은 날짜와 관계없이 삭제 확인 후 세션 삭제를 요청한다 (진행 중 여부는 서버가 판정)', async () => {
       const user = renderContent();
       await openMobileDetail(user, '정기 세션');
 
       await user.click(screen.getByRole('button', { name: '삭제' }));
       expect(
-        screen.getByRole('alertdialog', { name: /출석 진행 중인 세션은\s*삭제 할 수 없어요\./ }),
+        screen.getByRole('alertdialog', { name: '해당 세션을 삭제하시겠어요?' }),
       ).toBeInTheDocument();
-      await user.click(screen.getByRole('button', { name: '확인' }));
+      await user.click(screen.getByRole('button', { name: '삭제' }));
 
-      expect(mockSubmitDeleteSession).not.toHaveBeenCalled();
-      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+      expect(mockSubmitDeleteSession).toHaveBeenCalledWith(
+        2,
+        'THIS_ONLY',
+        false,
+        expect.anything(),
+      );
     });
   });
 
-  it('태블릿 이상에서는 일정을 누르면 상세 모달을 연다', async () => {
+  it('태블릿 이상에서는 일정을 누르면 상세 모달을 열고 어드민 상세 API 내용으로 채운다', async () => {
     jest.mocked(useIsTablet).mockReturnValue(true);
     const user = renderContent();
 
     await user.click(screen.getByRole('button', { name: /팀 회의/ }));
 
-    expect(screen.getByRole('alertdialog', { name: '팀 회의' })).toBeInTheDocument();
+    // 응답 전에는 목록 데이터, 응답 후에는 상세 API 데이터
+    expect(await screen.findByRole('alertdialog', { name: '상세 일정' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: '일정 상세' })).not.toBeInTheDocument();
   });
 

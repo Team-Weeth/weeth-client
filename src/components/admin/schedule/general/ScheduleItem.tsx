@@ -5,7 +5,6 @@ import { ScheduleDeleteAlertDialog } from '@/components/admin/schedule/modal/Sch
 import { SCHEDULE_TYPE_LABEL } from '@/constants/admin/schedule.constants';
 import type { Schedule } from '@/types/admin/schedule';
 import { getDayLabel, getDayOfMonth, formatScheduleDateTime } from '@/utils/admin/scheduleUtils';
-import { isSessionInProgress } from '@/utils/admin/sessionUtils';
 
 interface ScheduleItemProps extends React.HTMLAttributes<HTMLDivElement> {
   schedule: Schedule;
@@ -63,9 +62,6 @@ function ScheduleItem({
             </Button>
           }
           scheduleType={schedule.type}
-          inProgress={
-            schedule.type === 'SESSION' && isSessionInProgress(schedule.start, schedule.end)
-          }
           onConfirm={() => onDelete?.()}
         />
       </div>

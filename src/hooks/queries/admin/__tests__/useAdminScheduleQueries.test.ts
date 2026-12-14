@@ -4,6 +4,7 @@ import { adminScheduleApi } from '@/lib/apis/adminSchedule';
 import { createQueryClient, createWrapper } from '@/test-utils/query';
 import {
   isSessionForceRequiredError,
+  isSessionInProgressDeleteError,
   useAdminMonthlySessionList,
   useCreateSchedule,
   useCreateSession,
@@ -12,7 +13,7 @@ import {
   useDeleteSessionGroup,
   useUpdateSchedule,
   useDeleteSchedule,
-} from '../useAdminScheduleQueries';
+} from '@/hooks/queries/admin/useAdminScheduleQueries';
 
 jest.mock('@/lib/apis/adminSchedule', () => ({
   adminScheduleApi: {
@@ -75,6 +76,16 @@ describe('isSessionForceRequiredError', () => {
   });
 });
 
+describe('isSessionInProgressDeleteError', () => {
+  it('출석 진행 중 삭제 거부 코드(20310)이면 true를 반환한다', () => {
+    expect(isSessionInProgressDeleteError(createAxiosError(20310))).toBe(true);
+  });
+
+  it.each([20305, 20306, undefined])('코드가 %s이면 false를 반환한다', (code) => {
+    expect(isSessionInProgressDeleteError(createAxiosError(code))).toBe(false);
+  });
+});
+
 describe('useAdminMonthlySessionList', () => {
   it('세션 목록을 조회한다', async () => {
     const mockData = { thisWeek: [], sessions: [] };
@@ -88,7 +99,10 @@ describe('useAdminMonthlySessionList', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toEqual(mockData);
-    expect(adminScheduleApi.getSessionList).toHaveBeenCalledWith('club-1', undefined);
+    expect(adminScheduleApi.getSessionList).toHaveBeenCalledWith('club-1', {
+      cardinal: undefined,
+      period: { start: '2026-06-01T00:00:00', end: '2026-06-30T23:59:59' },
+    });
   });
 
   it('기수 필터를 전달한다', async () => {
@@ -101,7 +115,10 @@ describe('useAdminMonthlySessionList', () => {
     });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(adminScheduleApi.getSessionList).toHaveBeenCalledWith('club-1', 7);
+    expect(adminScheduleApi.getSessionList).toHaveBeenCalledWith('club-1', {
+      cardinal: 7,
+      period: { start: '2026-02-01T00:00:00', end: '2026-02-28T23:59:59' },
+    });
   });
 });
 
@@ -252,6 +269,23 @@ describe('useDeleteSession', () => {
 
   it('force 필요 에러(20306) 시 토스트 없이 콜백만 호출한다', async () => {
     (adminScheduleApi.deleteSession as jest.Mock).mockRejectedValue(createAxiosError(20306));
+    const onError = jest.fn();
+
+    const { result } = renderHook(() => useDeleteSession({ onError }), {
+      wrapper: createWrapper(createQueryClient()),
+    });
+
+    await act(async () => {
+      result.current.mutate({ sessionId: 1 });
+    });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(mockToastError).not.toHaveBeenCalled();
+    expect(onError).toHaveBeenCalled();
+  });
+
+  it('출석 진행 중 에러(20310) 시 토스트 없이 콜백만 호출한다', async () => {
+    (adminScheduleApi.deleteSession as jest.Mock).mockRejectedValue(createAxiosError(20310));
     const onError = jest.fn();
 
     const { result } = renderHook(() => useDeleteSession({ onError }), {

@@ -77,18 +77,15 @@ describe('ScheduleItem', () => {
       },
     );
 
-    it('출석 진행 중인 세션은 삭제 불가 안내만 띄우고 onDelete를 호출하지 않는다', async () => {
+    it('오늘 시작하는 세션도 삭제 확인 후 onDelete를 호출한다 (진행 중 여부는 서버가 판정)', async () => {
       const { user, onDelete } = renderItem(
         createSchedule({ type: 'SESSION', start: '2026-06-15T19:00:00' }),
       );
 
       await user.click(screen.getByRole('button', { name: '삭제' }));
-      expect(
-        screen.getByRole('alertdialog', { name: /출석 진행 중인 세션은\s*삭제 할 수 없어요\./ }),
-      ).toBeInTheDocument();
-      await user.click(screen.getByRole('button', { name: '확인' }));
+      await user.click(screen.getByRole('button', { name: '삭제' }));
 
-      expect(onDelete).not.toHaveBeenCalled();
+      expect(onDelete).toHaveBeenCalledTimes(1);
     });
 
     it('취소하면 onDelete를 호출하지 않는다', async () => {

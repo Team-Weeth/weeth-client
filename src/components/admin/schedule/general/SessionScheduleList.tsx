@@ -22,15 +22,14 @@ function SessionScheduleList({
   onEditGroup,
   onEditSession,
 }: SessionScheduleListProps) {
-  const [expandedGroups, setExpandedGroups] = useState<Set<number | null>>(
-    () => new Set(sessions.filter(isRepeating).map((g) => g.groupId)),
-  );
+  // 기본값이 펼침이라 접은 그룹만 기억. 월 이동으로 목록이 바뀌어도 새로 나타난 그룹은 펼친 상태로 표시
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<number | null>>(() => new Set());
 
   const query = searchValue.trim().toLowerCase();
   const filtered = query ? sessions.filter((g) => g.title.toLowerCase().includes(query)) : sessions;
 
   const toggle = (groupId: number | null) => {
-    setExpandedGroups((prev) => {
+    setCollapsedGroups((prev) => {
       const next = new Set(prev);
       if (next.has(groupId)) next.delete(groupId);
       else next.add(groupId);
@@ -78,7 +77,7 @@ function SessionScheduleList({
           </div>
         ) : (
           filtered.map((group, groupIndex) => {
-            const expanded = expandedGroups.has(group.groupId);
+            const expanded = !collapsedGroups.has(group.groupId);
             return (
               <div
                 key={group.groupId ?? group.sessions[0]?.id ?? groupIndex}
