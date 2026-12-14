@@ -19,7 +19,11 @@ const initialState = {
   description: '',
   // Step 2: 납부 대상
   selectedMemberIds: [] as number[],
-  memberIdsInitialized: false,
+  // selectedMemberIds를 서버 값으로 복원한 장부의 식별자(duesMemberIdsScope).
+  // 단순 boolean이면 localStorage에 남은 "복원 완료" 표시 때문에 다른 기수·동아리의
+  // 장부를 열어도 이전 선택이 그대로 남아, 실제 납부 대상이 선택되지 않은 것으로
+  // 보였다(WTH-91). 장부가 바뀌면 값이 달라져 서버 기준으로 다시 복원된다.
+  memberIdsScope: null as string | null,
   // Step 3: 이월 설정
   carryOverOption: 'none' as 'none' | 'carry',
   // Step3에서 조회한 이전 기수 잔액 정보 (메모리 전용 — partialize 제외)
@@ -38,6 +42,11 @@ const initialState = {
 };
 
 export type DuesSetupState = typeof initialState;
+
+/** memberIdsScope 값. 동아리와 장부(accountId)가 함께 바뀌어야 같은 선택으로 취급한다. */
+export function duesMemberIdsScope(clubId: string, accountId: number) {
+  return `${clubId}:${accountId}`;
+}
 
 export const useDuesSetupStore = create(
   devtools(
@@ -59,7 +68,7 @@ export const useDuesSetupStore = create(
           name: state.name,
           description: state.description,
           selectedMemberIds: state.selectedMemberIds,
-          memberIdsInitialized: state.memberIdsInitialized,
+          memberIdsScope: state.memberIdsScope,
           carryOverOption: state.carryOverOption,
           carryOverAmount: state.carryOverAmount,
           carryOverDescription: state.carryOverDescription,
@@ -93,7 +102,7 @@ export const useDuesSetupValues = () =>
       name: state.name,
       description: state.description,
       selectedMemberIds: state.selectedMemberIds,
-      memberIdsInitialized: state.memberIdsInitialized,
+      memberIdsScope: state.memberIdsScope,
       carryOverOption: state.carryOverOption,
       previousAccount: state.previousAccount,
       carryOverAmount: state.carryOverAmount,

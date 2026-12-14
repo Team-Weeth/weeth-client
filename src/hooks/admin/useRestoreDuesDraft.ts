@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 
-import { useDuesSetupActions } from '@/stores/useDuesSetupStore';
+import { duesMemberIdsScope, useDuesSetupActions } from '@/stores/useDuesSetupStore';
 import {
   duesRegistrationStatusQueryOptions,
   duesPaymentTargetsQueryOptions,
@@ -90,7 +90,10 @@ function useRestoreDuesDraft(clubId: string, accountId: number | null, cardinalN
       const targetedIds = targetsData.targets.content
         .filter((t) => t.targetStatus === 'TARGETED')
         .map((t) => t.paymentTargetInfo.clubMemberId);
-      setField({ selectedMemberIds: targetedIds, memberIdsInitialized: true });
+      setField({
+        selectedMemberIds: targetedIds,
+        memberIdsScope: duesMemberIdsScope(clubId, accountId),
+      });
     }
 
     // registrationStep은 "마지막 저장 완료" 스텝이므로, 이어서 작성은 그다음 스텝부터 시작한다.
