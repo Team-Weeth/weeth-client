@@ -93,7 +93,7 @@ function AttendanceTodayCard({
               icon={RushIcon}
               alt="출석 진행"
               title="출석을 진행해주세요!"
-              description="운영진이 공유한 코드를 통해 출석을 진행하세요."
+              description="운영진이 공유한 코드를 통해 출석을 진행하세요. 출석은 모임 시작 10분 전부터 종료 10분 후까지 할 수 있어요."
             />
           )
         )}
