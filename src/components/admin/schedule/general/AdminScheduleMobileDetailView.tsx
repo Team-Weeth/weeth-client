@@ -7,6 +7,7 @@ import { CalendarAttendeeListContent } from '@/components/calendar/CalendarAtten
 import { CalendarMobileScheduleDetailContentSkeleton } from '@/components/calendar/skeleton/CalendarMobileScheduleDetailContentSkeleton';
 import { AdminScheduleMobileBackHeader } from '@/components/admin/schedule/general/AdminScheduleMobileBackHeader';
 import { AdminScheduleDetailActions } from '@/components/admin/schedule/modal/AdminScheduleDetailActions';
+import { ScheduleDetailErrorNotice } from '@/components/admin/schedule/modal/ScheduleDetailErrorNotice';
 import { ScheduleMemberModals } from '@/components/admin/schedule/modal/ScheduleMemberModals';
 import { useScheduleMemberDetail } from '@/hooks/admin/useScheduleMemberDetail';
 import { useAdminScheduleDetailQuery } from '@/hooks/queries/admin/useAdminScheduleDetailQuery';
@@ -29,7 +30,8 @@ function AdminScheduleMobileDetailView({
   onDelete,
 }: AdminScheduleMobileDetailViewProps) {
   const [attendeeListOpen, setAttendeeListOpen] = useState(false);
-  const { clubId, detail, isLoading } = useAdminScheduleDetailQuery(schedule);
+  const { clubId, detail, isLoading, isError, isFetching, refetch } =
+    useAdminScheduleDetailQuery(schedule);
   const { member, openMember, closeMember } = useScheduleMemberDetail();
 
   const memberModals = <ScheduleMemberModals member={member} onClose={closeMember} />;
@@ -71,6 +73,13 @@ function AdminScheduleMobileDetailView({
             onMemberClick={openMember}
             // 디자인은 default Body2(14px). 어드민 영역의 typo-body2는 13px이다.
             valueTypography={ADMIN_DEFAULT_TYPO.body2}
+          />
+        )}
+        {isError && (
+          <ScheduleDetailErrorNotice
+            className="mx-450 mb-600"
+            isRetrying={isFetching}
+            onRetry={refetch}
           />
         )}
       </div>

@@ -156,3 +156,51 @@ describe('AdminScheduleDetailModal — 멤버 상세', () => {
     expect(screen.queryByRole('heading', { name: '멤버 상세' })).not.toBeInTheDocument();
   });
 });
+
+describe('AdminScheduleDetailModal — 상세 조회 실패', () => {
+  it('조회 실패 시 목록 데이터와 함께 실패 안내를 보여주고, 다시 시도로 상세를 불러온다', async () => {
+    let failing = true;
+    server.use(
+      http.get('/api/proxy/admin/clubs/:clubId/schedules/:id', ({ params }) =>
+        failing
+          ? HttpResponse.json({ code: 500, message: '서버 오류' }, { status: 500 })
+          : HttpResponse.json({
+              code: 200,
+              message: '성공',
+              data: {
+                id: Number(params.id),
+                type: 'EVENT',
+                title: '정기 회의',
+                start: SCHEDULE.start,
+                end: SCHEDULE.end,
+                creatorName: '홍길동',
+                totalAttendees: 0,
+                attendees: [],
+              },
+            }),
+      ),
+    );
+    render(
+      <TooltipProvider>
+        <AdminScheduleDetailModal
+          open
+          onOpenChange={jest.fn()}
+          schedule={SCHEDULE}
+          onEdit={jest.fn()}
+          onDelete={jest.fn()}
+        />
+      </TooltipProvider>,
+      { wrapper: createWrapper(createQueryClient()) },
+    );
+    const user = userEvent.setup();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('상세 정보를 불러오지 못했습니다.');
+    expect(screen.getByRole('alertdialog', { name: '정기 회의' })).toBeInTheDocument();
+
+    failing = false;
+    await user.click(screen.getByRole('button', { name: '다시 시도' }));
+
+    expect(await screen.findByText('홍길동')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});

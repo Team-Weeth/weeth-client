@@ -72,6 +72,42 @@ describe('AdminScheduleMobileDetailView (integration)', () => {
     expect(await screen.findByRole('heading', { name: '상세 제목' })).toBeInTheDocument();
     expect(screen.getByText('홍길동')).toBeInTheDocument();
     expect(screen.getByText('상세 설명입니다')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('상세 조회가 실패하면 목록 데이터와 함께 실패 안내를 보여주고, 다시 시도로 상세를 불러온다', async () => {
+    let failing = true;
+    server.use(
+      http.get('/api/proxy/admin/clubs/:clubId/schedules/:id', ({ params }) =>
+        failing
+          ? HttpResponse.json({ code: 500, message: '서버 오류' }, { status: 500 })
+          : HttpResponse.json({
+              code: 200,
+              message: '성공',
+              data: {
+                id: Number(params.id),
+                type: 'EVENT',
+                title: '상세 제목',
+                start: SCHEDULE.start,
+                end: SCHEDULE.end,
+                description: '상세 설명입니다',
+                creatorName: '홍길동',
+                totalAttendees: 0,
+                attendees: [],
+              },
+            }),
+      ),
+    );
+    const { user } = renderDetailView();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('상세 정보를 불러오지 못했습니다.');
+    expect(screen.getByRole('heading', { name: '목록 제목' })).toBeInTheDocument();
+
+    failing = false;
+    await user.click(screen.getByRole('button', { name: '다시 시도' }));
+
+    expect(await screen.findByText('상세 설명입니다')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('뒤로 가기를 누르면 onBack을 호출한다', async () => {

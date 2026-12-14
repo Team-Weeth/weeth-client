@@ -8,6 +8,7 @@ import { ScheduleDetailContent } from '@/components/ui/schedule/ScheduleDetailCo
 import { CalendarAttendeeListContent } from '@/components/calendar/CalendarAttendeeListContent';
 import { CalendarModalFooter } from '@/components/calendar/CalendarModalFooter';
 import { AdminScheduleDetailActions } from '@/components/admin/schedule/modal/AdminScheduleDetailActions';
+import { ScheduleDetailErrorNotice } from '@/components/admin/schedule/modal/ScheduleDetailErrorNotice';
 import { ScheduleMemberModals } from '@/components/admin/schedule/modal/ScheduleMemberModals';
 import { useScheduleMemberDetail } from '@/hooks/admin/useScheduleMemberDetail';
 import { useAdminScheduleDetailQuery } from '@/hooks/queries/admin/useAdminScheduleDetailQuery';
@@ -37,7 +38,9 @@ function AdminScheduleDetailModal({
     if (open) setAttendeeListOpen(false);
   }
 
-  const { detail } = useAdminScheduleDetailQuery(schedule, { enabled: open });
+  const { detail, isError, isFetching, refetch } = useAdminScheduleDetailQuery(schedule, {
+    enabled: open,
+  });
 
   const { member, openMember, closeMember } = useScheduleMemberDetail();
 
@@ -80,18 +83,27 @@ function AdminScheduleDetailModal({
                 onMemberClick={openMember}
                 onClose={handleClose}
                 footer={
-                  <CalendarModalFooter>
-                    <AdminScheduleDetailActions
-                      onEdit={() => {
-                        closeMember();
-                        onEdit(schedule);
-                      }}
-                      onDelete={() => {
-                        closeMember();
-                        onDelete(schedule);
-                      }}
-                    />
-                  </CalendarModalFooter>
+                  <>
+                    {isError && (
+                      <ScheduleDetailErrorNotice
+                        className="mx-700 mb-400"
+                        isRetrying={isFetching}
+                        onRetry={refetch}
+                      />
+                    )}
+                    <CalendarModalFooter>
+                      <AdminScheduleDetailActions
+                        onEdit={() => {
+                          closeMember();
+                          onEdit(schedule);
+                        }}
+                        onDelete={() => {
+                          closeMember();
+                          onDelete(schedule);
+                        }}
+                      />
+                    </CalendarModalFooter>
+                  </>
                 }
               />
             )}
