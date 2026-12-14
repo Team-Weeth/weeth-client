@@ -4,7 +4,6 @@ import {
   formatShortYearMonth,
   toMonthlyCalendarSchedules,
 } from '@/utils/admin/scheduleUtils';
-import { buildCalendarCells, buildScheduleMap } from '@/utils/shared/calendar';
 import type { Schedule } from '@/types/admin/schedule';
 
 describe('matchesScheduleQuery', () => {
@@ -52,16 +51,17 @@ describe('toMonthlyCalendarSchedules', () => {
       createSchedule({ id: 87, start: '2026-11-25T18:00:00', end: '2026-12-30T20:00:00' }),
     ];
 
-    const map = buildScheduleMap(
-      toMonthlyCalendarSchedules(rounds, 2026, 11),
-      buildCalendarCells(2026, 11),
-    );
+    // `buildScheduleMap`은 실행 환경 시간대에 따라 날짜가 달라지므로 변환 결과의 날짜만 비교
+    const days = toMonthlyCalendarSchedules(rounds, 2026, 11).map(({ start, end }) => [
+      start.slice(0, 10),
+      end.slice(0, 10),
+    ]);
 
-    expect([...map.keys()].sort()).toEqual([
-      '2026-11-04',
-      '2026-11-11',
-      '2026-11-18',
-      '2026-11-25',
+    expect(days).toEqual([
+      ['2026-11-04', '2026-11-04'],
+      ['2026-11-11', '2026-11-11'],
+      ['2026-11-18', '2026-11-18'],
+      ['2026-11-25', '2026-11-25'],
     ]);
   });
 
