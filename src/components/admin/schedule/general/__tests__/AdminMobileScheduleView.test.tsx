@@ -23,6 +23,7 @@ function renderView(props: Partial<AdminMobileScheduleViewProps> = {}) {
     onGoToToday: jest.fn(),
     onOpenMonthPicker: jest.fn(),
     onDateClick: jest.fn(),
+    onCrossMonthDateClick: jest.fn(),
     onCardinalSelect: jest.fn(),
     onCardinalSelectAll: jest.fn(),
     onSearchClick: jest.fn(),

@@ -15,11 +15,6 @@ describe('club feature definitions', () => {
     expect(DEFAULT_CLUB_FEATURES.feedbackFabEnabled).toBe(false);
   });
 
-  it('어드민 일정 관리 개편 플래그를 등록하고 기본값은 OFF(개편 전 화면)로 둔다', () => {
-    expect(CLUB_FEATURE_FLAGS.adminScheduleV2Enabled).toBe('club_admin_schedule_v2_enabled');
-    expect(DEFAULT_CLUB_FEATURES.adminScheduleV2Enabled).toBe(false);
-  });
-
   it('모든 등록 플래그에 기본값이 있다', () => {
     expect(Object.keys(DEFAULT_CLUB_FEATURES).sort()).toEqual(
       Object.keys(CLUB_FEATURE_FLAGS).sort(),
@@ -33,7 +28,6 @@ describe('getClubFeatures', () => {
     mockGetFeatureFlags.mockResolvedValueOnce({
       club_warning_enabled: false,
       wax_enabled: true,
-      club_admin_schedule_v2_enabled: true,
     });
     // 유저 identity 조회 결과
     mockGetFeatureFlags.mockResolvedValueOnce({
@@ -44,7 +38,6 @@ describe('getClubFeatures', () => {
       warningEnabled: false,
       feedbackFabEnabled: true,
       waxEventEnabled: true,
-      adminScheduleV2Enabled: true,
     });
     expect(mockGetFeatureFlags).toHaveBeenCalledWith(
       expect.arrayContaining(['club_warning_enabled', 'wax_enabled']),
@@ -60,14 +53,12 @@ describe('getClubFeatures', () => {
     mockGetFeatureFlags.mockResolvedValueOnce({
       club_warning_enabled: true,
       wax_enabled: false,
-      club_admin_schedule_v2_enabled: false,
     });
 
     await expect(getClubFeatures('club-b')).resolves.toEqual({
       warningEnabled: true,
       feedbackFabEnabled: false,
       waxEventEnabled: false,
-      adminScheduleV2Enabled: false,
     });
     // 유저 플래그 조회는 호출하지 않는다
     expect(mockGetFeatureFlags).toHaveBeenCalledTimes(1);

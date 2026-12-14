@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MonthGrid } from '@/components/calendar/MonthGrid';
 import type { MonthGridProps } from '@/components/calendar/MonthGrid';
@@ -47,6 +47,19 @@ describe('MonthGrid', () => {
     // 2026년 6월 1일은 월요일이라 첫 칸(일요일)은 5월 31일이다.
     expect(screen.getByRole('button', { name: '2026-05-31' })).toBeDisabled();
     expect(screen.getByRole('button', { name: '2026-07-01' })).toBeDisabled();
+  });
+
+  it.each([
+    ['2026-05-31', 2026, 5],
+    ['2026-07-01', 2026, 7],
+  ])('앞뒤 달 날짜 %s를 누르면 해당 연·월을 함께 넘긴다', async (dateStr, year, month) => {
+    const onCrossMonthDateClick = jest.fn();
+    const { user, onDateClick } = renderGrid({ onCrossMonthDateClick });
+
+    await user.click(screen.getByRole('button', { name: dateStr }));
+
+    expect(onCrossMonthDateClick).toHaveBeenCalledWith(dateStr, year, month);
+    expect(onDateClick).not.toHaveBeenCalled();
   });
 
   it('오늘 날짜에 (오늘) 라벨을 붙인다', () => {
@@ -99,6 +112,38 @@ describe('MonthGrid', () => {
     expect(screen.getByRole('button', { name: '2026-06-12, 일반 일정 있음' })).toBeEnabled();
     expect(screen.getByRole('button', { name: '2026-06-11' })).toBeEnabled();
     expect(screen.getByRole('button', { name: '2026-07-01' })).toBeDisabled();
+  });
+
+  const JUNE_10_SCHEDULES = [
+    createSchedule({ id: 1, type: 'SESSION' }),
+    createSchedule({ id: 2, type: 'SESSION' }),
+    createSchedule({ id: 3, type: 'EVENT' }),
+  ];
+
+  it('기본은 일정이 여러 개여도 유형별로 점을 하나씩 표시한다', () => {
+    renderGrid({ schedules: JUNE_10_SCHEDULES });
+
+    const day = screen.getByRole('button', { name: '2026-06-10, 세션·일반 일정 있음' });
+    expect(within(day).getAllByTestId('schedule-dot')).toHaveLength(2);
+  });
+
+  it('showDotPerSchedule이면 일정 개수만큼 점을 표시한다', () => {
+    renderGrid({ schedules: JUNE_10_SCHEDULES, showDotPerSchedule: true });
+
+    const day = screen.getByRole('button', { name: '2026-06-10, 세션 2개·일반 일정 1개 있음' });
+    expect(within(day).getAllByTestId('schedule-dot')).toHaveLength(3);
+  });
+
+  it('showDotPerSchedule이면 기간 일정을 해당하는 날짜마다 센다', () => {
+    renderGrid({
+      schedules: [createSchedule({ end: '2026-06-12T12:00:00' })],
+      showDotPerSchedule: true,
+    });
+
+    ['2026-06-10', '2026-06-11', '2026-06-12'].forEach((date) => {
+      expect(screen.getByRole('button', { name: `${date}, 일반 일정 1개 있음` })).toBeEnabled();
+    });
+    expect(screen.getByRole('button', { name: '2026-06-13' })).toBeEnabled();
   });
 
   it('1월이면 이전 칸을 전년도 12월 날짜로 채운다', () => {

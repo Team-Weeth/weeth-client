@@ -27,7 +27,11 @@ export const adminQueryKeys = {
   schedules: (clubId: string | null) => ['admin', 'schedules', clubId] as const,
   monthlySchedule: (clubId: string | null, year: number, month: number, cardinal?: number) =>
     ['admin', 'schedules', clubId, year, month, cardinal ?? null] as const,
+  // 다가오는 일정 — 달력에서 보는 달과 무관하게 기준일부터 조회
+  upcomingSchedules: (clubId: string | null, date: string, cardinal?: number) =>
+    ['admin', 'schedules', clubId, 'upcoming', date, cardinal ?? null] as const,
   // 일정 상세 — schedules prefix 아래에 두어 일정·세션 뮤테이션의 schedules invalidate에 함께 포함
+  scheduleDetails: (clubId: string | null) => ['admin', 'schedules', clubId, 'detail'] as const,
   scheduleDetail: (clubId: string | null, type: ScheduleType, id: number | null) =>
     ['admin', 'schedules', clubId, 'detail', type, id] as const,
 

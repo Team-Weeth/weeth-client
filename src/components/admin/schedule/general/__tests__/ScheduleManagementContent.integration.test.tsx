@@ -1,19 +1,25 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { ScheduleManagementContent } from '@/components/admin/schedule/general/ScheduleManagementContent';
+import { ScheduleCalendarSection } from '@/components/admin/schedule/general/ScheduleCalendarSection';
 import { useIsTablet } from '@/hooks/useIsTablet';
 import { createQueryClient, createWrapper } from '@/test-utils/query';
 import { formatMobileDateHeader, toDateInputValue } from '@/utils/shared/date';
 import type { Schedule } from '@/types/admin/schedule';
 
-jest.mock('@/stores', () => ({ useClubId: () => 'club-1' }));
+jest.mock('@/stores', () => ({
+  useClubId: () => 'club-1',
+  useUserRole: () => 'ADMIN',
+}));
+jest.mock('@/hooks/useIsMobile', () => ({ useIsMobile: () => false }));
 jest.mock('@/hooks/useIsTablet', () => ({ useIsTablet: jest.fn(() => false) }));
 
 const mockDeleteSchedule = jest.fn();
 jest.mock('@/hooks/queries/admin/useAdminScheduleQueries', () => ({
   useAdminMonthlySchedules: jest.fn(),
+  useAdminUpcomingSchedules: jest.fn(),
   useDeleteSchedule: () => ({ mutate: mockDeleteSchedule }),
 }));
 
@@ -59,7 +65,7 @@ jest.mock('@/components/admin/schedule/general/ScheduleFilterChips', () => ({
   ScheduleFilterChips: () => null,
 }));
 jest.mock('@/components/admin/schedule/general/ScheduleCalendarSection', () => ({
-  ScheduleCalendarSection: () => null,
+  ScheduleCalendarSection: jest.fn(() => null),
 }));
 jest.mock('@/components/admin/schedule/modal/CreateScheduleModal', () => ({
   CreateScheduleModal: () => null,
@@ -105,6 +111,10 @@ function setSchedules(schedules: Schedule[]) {
   });
 }
 
+function setUpcomingSchedules(schedules: Schedule[]) {
+  scheduleQueries.useAdminUpcomingSchedules.mockReturnValue({ data: { schedules } });
+}
+
 function renderContent() {
   render(<ScheduleManagementContent />, { wrapper: createWrapper(createQueryClient()) });
   return userEvent.setup();
@@ -121,6 +131,7 @@ describe('ScheduleManagementContent (integration)', () => {
     mockViewing.year = now.getFullYear();
     mockViewing.month = now.getMonth() + 1;
     jest.mocked(useIsTablet).mockReturnValue(false);
+    setUpcomingSchedules([]);
     setSchedules([
       createSchedule(),
       createSchedule({ id: 2, title: '정기 세션', type: 'SESSION', location: '공학관' }),
@@ -174,6 +185,57 @@ describe('ScheduleManagementContent (integration)', () => {
     expect(screen.getByText(formatMobileDateHeader(firstDay))).toBeInTheDocument();
     expect(screen.getByText('일정 1개')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /월초 행사/ })).toBeInTheDocument();
+  });
+
+  it('다음 달 날짜를 누르면 그 달로 이동하고 누른 날짜의 목록을 표시한다', async () => {
+    const now = new Date();
+    const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const nextDate = toDateInputValue(next);
+    const user = renderContent();
+
+    // 다음 달 패널에도 같은 날짜가 있어 이번 달 패널의 칸(먼저 그려진 쪽)을 선택
+    await user.click(screen.getAllByRole('button', { name: nextDate })[0]);
+
+    expect(mockGoToYearMonth).toHaveBeenCalledWith(next.getFullYear(), next.getMonth() + 1);
+    expect(screen.getByText(formatMobileDateHeader(nextDate))).toBeInTheDocument();
+  });
+
+  describe('다가오는 일정', () => {
+    const nextYear = new Date().getFullYear() + 1;
+    const upcoming = [1, 2, 3].map((day) =>
+      createSchedule({
+        id: 10 + day,
+        title: `신년 행사 ${day}`,
+        start: `${nextYear}-01-0${day}T10:00:00`,
+        end: `${nextYear}-01-0${day}T12:00:00`,
+      }),
+    );
+    const getSectionProps = () => jest.mocked(ScheduleCalendarSection).mock.lastCall![0];
+
+    it('다른 달을 보고 있어도 오늘 기준으로 가까운 2개를 넘긴다', () => {
+      mockViewing.year = 2020;
+      mockViewing.month = 1;
+      setSchedules([
+        createSchedule({ id: 10, start: '2020-01-01T10:00:00', end: '2020-01-01T12:00:00' }),
+      ]);
+      setUpcomingSchedules(upcoming);
+
+      renderContent();
+
+      expect(getSectionProps().upcomingSchedules.map((s) => s.id)).toEqual([11, 12]);
+    });
+
+    it('보고 있는 달에 없는 일정을 눌러도 상세가 열린다', async () => {
+      jest.mocked(useIsTablet).mockReturnValue(true);
+      setSchedules([]);
+      setUpcomingSchedules(upcoming);
+      renderContent();
+
+      const { onScheduleClick, upcomingSchedules } = getSectionProps();
+      act(() => onScheduleClick(upcomingSchedules[0]));
+
+      expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+    });
   });
 
   describe('모바일 일정 상세', () => {

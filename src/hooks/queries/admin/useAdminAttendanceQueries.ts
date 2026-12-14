@@ -50,6 +50,10 @@ export function useUpdateAttendanceStatus(sessionId: number) {
       ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.attendance(clubId, sessionId) });
+      // 일정 상세의 참석자 목록·인원이 출석 결과 기준이라 함께 갱신
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.scheduleDetail(clubId, 'SESSION', sessionId),
+      });
       toastSuccess('출석 상태가 저장되었습니다.');
     },
     onError: (error: AxiosError<ApiResponse<unknown>>) => {

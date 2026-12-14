@@ -12,8 +12,12 @@ interface SwipeableMonthCalendarProps {
   selectedDate: string | null;
   schedules?: ScheduleDetail[];
   onDateClick: (dateStr: string) => void;
+  /** 앞뒤 달 날짜를 눌렀을 때 호출 (MonthGrid 참고) */
+  onCrossMonthDateClick?: (dateStr: string, year: number, month: number) => void;
   onPrevMonth: () => void;
   onNextMonth: () => void;
+  /** 점을 일정 개수만큼 표시할지 여부 (MonthGrid 참고) */
+  showDotPerSchedule?: boolean;
   className?: string;
 }
 
@@ -27,8 +31,10 @@ function SwipeableMonthCalendar({
   selectedDate,
   schedules,
   onDateClick,
+  onCrossMonthDateClick,
   onPrevMonth,
   onNextMonth,
+  showDotPerSchedule,
   className,
 }: SwipeableMonthCalendarProps) {
   const prevMonthData = month === 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 };
@@ -90,6 +96,8 @@ function SwipeableMonthCalendar({
               selectedDate={selectedDate}
               schedules={panel.schedules}
               onDateClick={onDateClick}
+              onCrossMonthDateClick={onCrossMonthDateClick}
+              showDotPerSchedule={showDotPerSchedule}
             />
           </div>
         ))}
