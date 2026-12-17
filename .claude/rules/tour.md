@@ -40,6 +40,7 @@ This project uses `useJoyride()` only — never the `<Joyride>` component. The h
 | `src/components/tour/TourMount.tsx` | `'use client'` — cheap gate + `next/dynamic` boundary |
 | `src/components/tour/TourRunner.tsx` | `'use client'` — `useJoyride`. The only place that imports react-joyride at runtime |
 | `src/components/tour/TourTooltip.tsx` | `'use client'` — cva + design tokens |
+| `src/components/tour/TourArrow.tsx` | `arrowComponent` — 밑변을 툴팁 테두리 위로 겹치고 빗변에 같은 테두리를 그려 박스와 이어지게 함 (기본 화살표는 테두리가 없어 끊겨 보임) |
 | `src/hooks/tour/useEligibleTour.ts` | resolves `selectEligibleTour()` against store + route + role + flags |
 | `src/stores/useTourStore.ts` | seen state (persisted) + active-tour lock (memory) |
 | `src/lib/analytics.ts` | PostHog wrapper (first custom event producer in this repo) |
@@ -145,7 +146,7 @@ const TOUR_BASE_OPTIONS = {
 
 | Fixed — do not change per tour | Overridable per tour/step |
 | --- | --- |
-| `continuous`, `scrollToFirstStep`, `tooltipComponent`, `locale`, every color, `width`, `zIndex`, `skipBeacon`, `showProgress`, `buttons`, `overlayClickAction`, `dismissKeyAction`, `targetWaitTimeout`, `closeButtonAction`, `styles.spotlight`, `floatingOptions` | `step.target`, `step.id`, `step.title`, `step.content`, `step.placement`, `step.spotlightPadding`, `step.isFixed`, `step.blockTargetInteraction`, `definition.startDelayMs` |
+| `continuous`, `scrollToFirstStep`, `tooltipComponent`, `arrowComponent`, `locale`, every color, `width`, `zIndex`, `skipBeacon`, `showProgress`, `buttons`, `overlayClickAction`, `dismissKeyAction`, `targetWaitTimeout`, `closeButtonAction`, `styles.spotlight`, `floatingOptions` | `step.target`, `step.id`, `step.title`, `step.content`, `step.placement`, `step.spotlightPadding`, `step.isFixed`, `step.blockTargetInteraction`, `definition.startDelayMs` |
 
 ## Gating Matrix
 

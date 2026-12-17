@@ -12,6 +12,7 @@ import {
   trackTourStepViewed,
 } from '@/tours/analytics';
 import { getTourSeenKey } from '@/tours/registry';
+import { TourArrow } from '@/components/tour/TourArrow';
 import { TourTooltip } from './TourTooltip';
 
 import type { TourDefinition } from '@/tours/types';
@@ -48,6 +49,7 @@ function TourRunner({ clubId, tour }: TourRunnerProps) {
     steps: tour.steps,
     scrollToFirstStep: true,
     tooltipComponent: TourTooltip,
+    arrowComponent: TourArrow,
     locale: TOUR_LOCALE,
     options: { ...TOUR_BASE_OPTIONS, scrollDuration: prefersReducedMotion ? 0 : 300 },
     styles: {
