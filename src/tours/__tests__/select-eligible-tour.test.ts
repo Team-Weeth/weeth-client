@@ -21,6 +21,7 @@ function buildInput(overrides: Partial<SelectEligibleTourInput> = {}): SelectEli
     isSuppressed: false,
     isTabletUp: true,
     activeContexts: [],
+    hasOpenModal: false,
     seenKeyFor: (tourId) => `seen:${tourId}`,
     ...overrides,
   };
@@ -53,6 +54,19 @@ describe('selectEligibleTour — context', () => {
     expect(
       selectEligibleTour([modalTour], buildInput({ activeContexts: ['session-create-modal'] }))
         ?.id,
+    ).toBe('admin-warning');
+  });
+
+  it('context가 없는 투어는 모달이 열려 있으면 null을 반환한다', () => {
+    expect(selectEligibleTour(tours, buildInput({ hasOpenModal: true }))).toBeNull();
+  });
+
+  it('context가 있는 투어는 자신의 모달이 열려 있으면(모달 보류 중에도) 반환한다', () => {
+    expect(
+      selectEligibleTour(
+        [modalTour],
+        buildInput({ activeContexts: ['session-create-modal'], hasOpenModal: true }),
+      )?.id,
     ).toBe('admin-warning');
   });
 

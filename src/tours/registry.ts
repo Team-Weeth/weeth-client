@@ -36,6 +36,8 @@ interface SelectEligibleTourInput {
   isTabletUp: boolean;
   /** 지금 열려 있는 투어 컨텍스트(`TourDefinition.context`) */
   activeContexts: string[];
+  /** 모달(ui/dialog·alert-dialog·Sheet·BottomSheet)이 하나라도 열려 있는지 — 열려 있으면 페이지 투어 보류 */
+  hasOpenModal: boolean;
   seenKeyFor: (tourId: string) => string;
 }
 
@@ -59,7 +61,7 @@ function selectEligibleTour(
     .filter((tour) =>
       tour.context
         ? input.activeContexts.includes(tour.context)
-        : input.activeContexts.length === 0,
+        : input.activeContexts.length === 0 && !input.hasOpenModal,
     )
     .filter((tour) => (input.completed[input.seenKeyFor(tour.id)] ?? -1) < tour.version)
     .sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id));

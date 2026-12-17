@@ -12,9 +12,18 @@ import {
 
 const mockMarkSeen = jest.fn();
 const mockFinish = jest.fn();
+const mockSaveProgress = jest.fn();
+const mockClearProgress = jest.fn();
+const mockGetProgress = jest.fn();
 
 jest.mock('@/stores', () => ({
-  useTourActions: () => ({ markSeen: mockMarkSeen, finish: mockFinish }),
+  useTourActions: () => ({
+    markSeen: mockMarkSeen,
+    finish: mockFinish,
+    saveProgress: mockSaveProgress,
+    clearProgress: mockClearProgress,
+    getProgress: mockGetProgress,
+  }),
   useUserId: () => 1,
 }));
 
@@ -71,6 +80,11 @@ beforeEach(() => {
   mock.controls.start.mockClear();
   mockMarkSeen.mockClear();
   mockFinish.mockClear();
+  mockSaveProgress.mockClear();
+  mockClearProgress.mockClear();
+  mockGetProgress.mockReset();
+  jest.mocked(trackTourStarted).mockClear();
+  jest.mocked(trackTourStepViewed).mockClear();
 });
 
 describe('TourRunner', () => {
@@ -190,5 +204,64 @@ describe('TourRunner', () => {
 
     expect(mockMarkSeen).not.toHaveBeenCalled();
     expect(mockFinish).toHaveBeenCalledTimes(1);
+  });
+
+  describe('모달 보류 후 재개', () => {
+    const savedProgress = { index: 1, startedAt: 1000, viewedStepIds: ['type-toggle'] };
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it('저장된 진행 상태가 있으면 그 단계부터 시작한다', () => {
+      jest.useFakeTimers();
+      mockGetProgress.mockReturnValue(savedProgress);
+      render(<TourRunner clubId="club-1" tour={EXAMPLE_ADMIN_WARNING_TOUR} />);
+
+      act(() => {
+        jest.advanceTimersByTime(EXAMPLE_ADMIN_WARNING_TOUR.startDelayMs ?? 0);
+      });
+
+      expect(getMock().controls.start).toHaveBeenCalledWith(1);
+    });
+
+    it('재개된 TOUR_START에서는 tour_started를 다시 기록하지 않는다', () => {
+      mockGetProgress.mockReturnValue(savedProgress);
+      render(<TourRunner clubId="club-1" tour={EXAMPLE_ADMIN_WARNING_TOUR} />);
+
+      emit('tour:start', { size: 2 });
+
+      expect(trackTourStarted).not.toHaveBeenCalled();
+    });
+
+    it('재개 전에 본 단계는 tour_step_viewed를 다시 기록하지 않는다', () => {
+      mockGetProgress.mockReturnValue(savedProgress);
+      render(<TourRunner clubId="club-1" tour={EXAMPLE_ADMIN_WARNING_TOUR} />);
+
+      emit('tour:start', { size: 2 });
+      emit('tooltip', { step: { id: 'type-toggle' }, index: 0 });
+
+      expect(trackTourStepViewed).not.toHaveBeenCalled();
+    });
+
+    it('TOOLTIP마다 현재 단계를 진행 상태로 저장한다', () => {
+      render(<TourRunner clubId="club-1" tour={EXAMPLE_ADMIN_WARNING_TOUR} />);
+
+      emit('tour:start', { size: 1 });
+      emit('tooltip', { step: { id: 'type-toggle' }, index: 0 });
+
+      expect(mockSaveProgress).toHaveBeenCalledWith(
+        'admin-warning',
+        expect.objectContaining({ index: 0, viewedStepIds: ['type-toggle'] }),
+      );
+    });
+
+    it('TOUR_END에서 진행 상태를 지운다', () => {
+      render(<TourRunner clubId="club-1" tour={EXAMPLE_ADMIN_WARNING_TOUR} />);
+
+      emit('tour:end', { status: 'finished', action: 'next', step: { id: 'type-toggle' }, index: 0 });
+
+      expect(mockClearProgress).toHaveBeenCalledWith('admin-warning');
+    });
   });
 });

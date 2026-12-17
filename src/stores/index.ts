@@ -63,5 +63,7 @@ export {
   useActiveTourId,
   useTourActions,
   useTourContexts,
+  useHasOpenModal,
+  type TourProgress,
   type TourState,
 } from './useTourStore';

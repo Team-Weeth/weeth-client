@@ -44,7 +44,8 @@ This project uses `useJoyride()` only — never the `<Joyride>` component. The h
 | `src/hooks/tour/useEligibleTour.ts` | resolves `selectEligibleTour()` against store + route + role + flags |
 | `src/hooks/tour/useTourContext.ts` | 투어 대상을 가진 모달이 열려 있는 동안 투어 컨텍스트를 등록 (`useTourContext(id, open)`) |
 | `src/tours/dom.ts` | 투어 레이어 DOM 판별 (`isInsideTourLayer`, `isTourTooltipOpen`) — `ui/dialog`가 투어 조작으로 모달이 닫히지 않게 할 때 사용. react-joyride 런타임 import 없음 |
-| `src/stores/useTourStore.ts` | seen state (persisted) + active-tour lock, suppressors, contexts (memory) |
+| `src/components/tour/TourModalHold.tsx` | 모달 콘텐츠 안에서 마운트된 동안 페이지 투어 보류 — `ui/dialog`·`alert-dialog`·`Sheet`·`BottomSheet`에 내장 |
+| `src/stores/useTourStore.ts` | seen state (persisted) + active-tour lock, suppressors, contexts, open modals, paused progress (memory) |
 | `src/lib/analytics.ts` | PostHog wrapper (first custom event producer in this repo) |
 
 ## Hard Rules
@@ -163,11 +164,18 @@ const TOUR_BASE_OPTIONS = {
 | Feature flag on | `features[requiresFeature]` (prop from the RSC layout) | Tour skipped |
 | Viewport | `definition.minViewport === 'tablet'` → `useIsTablet()` (≥696px) | Tour skipped |
 | Context matches | `definition.context` ? `contexts.includes(context)` : `contexts.length === 0` | Tour skipped |
+| No open modal (page tours only) | `!definition.context` → `openModals.length === 0` | Tour skipped — held, resumes when the modal closes |
 | Not seen at this version | `completed[key] < version` | Tour skipped |
 | No suppressors | `suppressors.length === 0` | Render nothing |
 | Lock acquired | `requestStart(tour.id) === true` | Render nothing |
 
-Only one tour is active at a time — a single `activeTourId` slot in `useTourStore`. Any modal/overlay that can occupy the screen over a tour target must register itself as a suppressor while open — there is no automatic coverage. `HomeTutorialDialog` and `NoticePopup` both do this today; a new overlay component needs the same four lines (`suppress()` on open, `release()` on close/unmount) wired into its own component.
+Only one tour is active at a time — a single `activeTourId` slot in `useTourStore`. Modals built on `components/ui` hold page tours automatically (see "Modal hold" below). Suppressors are still needed for overlays that are not one of those modals, or that must block every tour including context tours: `HomeTutorialDialog` and `NoticePopup` both register one; a new overlay of that kind needs the same four lines (`suppress()` on open, `release()` on close/unmount) wired into its own component.
+
+### Modal hold
+
+Every modal in `components/ui` — `DialogContent`, `AlertDialogContent`, `SheetContent`, `BottomSheetContent` — renders `<TourModalHold />` inside its Radix/vaul `Content`, so page tours (no `context`) are held while any of them is open; a context tour still runs inside its own modal. The hold lives inside `Content` on purpose: the wrapper components render even while closed, `Content` only mounts when open. A new modal primitive outside these four must render `<TourModalHold />` the same way.
+
+A page tour interrupted by a modal (or by any other gate dropping mid-run, e.g. the viewport shrinking below `minViewport`) is not marked seen. `TourRunner` saves `{ index, startedAt, viewedStepIds }` to the memory-only `progress` map on every `EVENTS.TOOLTIP`; when the tour becomes eligible again it calls `controls.start(savedIndex)`, skips `tour_started`, and does not re-count already viewed steps. `TOUR_END` clears the entry. Progress does not survive a reload.
 
 ## Tours Inside a Dialog
 
@@ -177,7 +185,7 @@ A tour whose target lives inside a modal sets `definition.context` (`TourContext
 useTourContext('session-create-modal', open && activeTab === 'SESSION');
 ```
 
-- A tour with a `context` runs only while that context is open; while any context is open, tours without one are excluded, so a page tour never runs over the modal.
+- A tour with a `context` runs only while that context is open; while any context or modal is open, tours without one are held (see "Modal hold"), so a page tour never runs over the modal.
 - `TourRunner` gives context tours `pointer-events: auto` on the overlay/floater (overriding the `<body>` `pointer-events: none`) and wraps the tooltip in `DialogTourTooltip` — a nested Radix `FocusScope` that pauses the dialog's focus trap so Tab reaches the tooltip buttons.
 - `DialogContent` in `@/components/ui/dialog` ignores outside pointer-down/interact on the tour layer and ESC while a tooltip is open (`src/tours/dom.ts`), so tour interaction never closes the modal. Other dialog implementations (`alert-dialog`, `Sheet`) have no such guard — don't target them.
 - Context tours usually need `step.isFixed: true` (the modal is `position: fixed`).

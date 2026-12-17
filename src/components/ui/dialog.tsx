@@ -14,6 +14,7 @@ import {
   useIsAdminScope,
 } from '@/providers/admin-scope-provider';
 import { isInsideTourLayer, isTourTooltipOpen } from '@/tours/dom';
+import { TourModalHold } from '@/components/tour/TourModalHold';
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />;
@@ -123,6 +124,7 @@ function DialogContent({
         }}
         {...props}
       >
+        <TourModalHold />
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close

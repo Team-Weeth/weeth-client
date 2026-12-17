@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import {
   useActiveTourId,
+  useHasOpenModal,
   useIsTourSuppressed,
   useTourActions,
   useTourCompleted,
@@ -35,6 +36,7 @@ function useEligibleTour({ clubId, scope, features }: UseEligibleTourInput): Tou
   const activeTourId = useActiveTourId();
   const isTabletUp = useIsTablet();
   const activeContexts = useTourContexts();
+  const hasOpenModal = useHasOpenModal();
   const { requestStart, finish } = useTourActions();
 
   const candidate = hasHydrated
@@ -47,6 +49,7 @@ function useEligibleTour({ clubId, scope, features }: UseEligibleTourInput): Tou
         isSuppressed,
         isTabletUp,
         activeContexts,
+        hasOpenModal,
         seenKeyFor: (tourId) => getTourSeenKey(userId, clubId, tourId),
       })
     : null;
