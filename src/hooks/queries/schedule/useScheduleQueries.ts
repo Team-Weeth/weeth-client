@@ -2,17 +2,9 @@ import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 
 import { scheduleApi } from '@/lib/apis/schedule';
 import { useClubId } from '@/stores';
+import { toCalendarGridRange } from '@/utils/shared/calendar';
 import type { ScheduleType } from '@/types/api/schedule';
 import { scheduleQueryKeys } from './scheduleQueryKeys';
-
-function toMonthRange(year: number, month: number) {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const lastDay = new Date(year, month, 0).getDate();
-  return {
-    start: `${year}-${pad(month)}-01T00:00:00`,
-    end: `${year}-${pad(month)}-${pad(lastDay)}T23:59:59`,
-  };
-}
 
 export function useMonthlySchedulesQuery(
   year: number,
@@ -20,7 +12,8 @@ export function useMonthlySchedulesQuery(
   cardinal: number | undefined,
 ) {
   const clubId = useClubId();
-  const { start, end } = toMonthRange(year, month);
+  // 그리드 6주 전체를 조회해 앞뒤 회색 칸에 걸친 다른 달 일정도 이어서 표시한다.
+  const { start, end } = toCalendarGridRange(year, month);
 
   return useQuery({
     queryKey: scheduleQueryKeys.monthly(clubId, year, month, cardinal ?? 0),
