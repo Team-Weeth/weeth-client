@@ -11,6 +11,7 @@ import {
   useUserId,
   useUserRole,
 } from '@/stores';
+import { useIsTablet } from '@/hooks/useIsTablet';
 import { getTourSeenKey, listRegisteredTours, selectEligibleTour } from '@/tours/registry';
 
 import type { ClubFeatures } from '@/flags/club-features/definitions';
@@ -31,6 +32,7 @@ function useEligibleTour({ clubId, scope, features }: UseEligibleTourInput): Tou
   const hasHydrated = useTourHasHydrated();
   const isSuppressed = useIsTourSuppressed();
   const activeTourId = useActiveTourId();
+  const isTabletUp = useIsTablet();
   const { requestStart, finish } = useTourActions();
 
   const candidate = hasHydrated
@@ -41,6 +43,7 @@ function useEligibleTour({ clubId, scope, features }: UseEligibleTourInput): Tou
         features,
         completed,
         isSuppressed,
+        isTabletUp,
         seenKeyFor: (tourId) => getTourSeenKey(userId, clubId, tourId),
       })
     : null;

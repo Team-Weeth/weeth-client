@@ -12,6 +12,8 @@ import { MonthNavigator } from '@/components/admin/schedule/general/MonthNavigat
 import { useHasChanged } from '@/hooks/useHasChanged';
 import AdminPlusIcon from '@/assets/icons/admin/ic_admin_plus.svg';
 import ArrowRightIcon from '@/assets/icons/arrow_right.svg';
+import { tourTarget } from '@/tours/target';
+import { ADMIN_SCHEDULE_TARGETS } from '@/tours/definitions/admin-schedule';
 import type { ScheduleType } from '@/types/admin/schedule';
 import type { ScheduleDetail } from '@/types/calendar';
 
@@ -76,7 +78,11 @@ function ScheduleCalendarSection({
 
         <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild>
-            <Button variant="primary" size="md">
+            <Button
+              variant="primary"
+              size="md"
+              {...tourTarget(ADMIN_SCHEDULE_TARGETS.createButton)}
+            >
               <Icon src={AdminPlusIcon} size={20} className="text-text-inverse mr-1" />
               일정 생성
             </Button>
@@ -142,6 +148,7 @@ function ScheduleCalendarSection({
           fadeOnMonthChange={hasMonthChanged}
           onScheduleClick={onScheduleClick}
           className="desktop:col-start-1 desktop:row-start-2 min-w-0"
+          {...tourTarget(ADMIN_SCHEDULE_TARGETS.calendar)}
         />
       )}
 
@@ -150,6 +157,7 @@ function ScheduleCalendarSection({
         <Link
           href={`/${clubId}/admin/schedule/overview?year=${year}&month=${month}`}
           className={cn(buttonVariants({ variant: 'secondary', size: 'md' }), 'w-full gap-100')}
+          {...tourTarget(ADMIN_SCHEDULE_TARGETS.overviewLink)}
         >
           일정 모아보기
           <Icon src={ArrowRightIcon} size={10} />

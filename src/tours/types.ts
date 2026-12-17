@@ -4,11 +4,10 @@ import type { Step } from 'react-joyride';
 
 /**
  * Union of ids that are actually registered in TOUR_REGISTRY and shipped to users.
- * No tour ships yet — `never` until "Adding a Tour" step 5 adds a real id here.
  * A tour definition's own generic (below) is NOT constrained to this — see src/tours/examples/
  * for a reference implementation that is never registered.
  */
-type TourId = never;
+type TourId = 'admin-schedule' | 'admin-schedule-overview';
 
 type TourScope = 'main' | 'admin';
 
@@ -26,6 +25,11 @@ interface TourDefinition<T extends string = string> {
   /** Empty/omitted allows every role. */
   roles?: Role[];
   requiresFeature?: keyof ClubFeatures;
+  /**
+   * `'tablet'`이면 뷰포트 696px 이상에서만 실행. 데스크톱 트리에만 대상이 있는 투어용 —
+   * 모바일에서는 대상을 못 찾아 실패로 기록되고 매 진입마다 재시도되므로 미리 제외
+   */
+  minViewport?: 'tablet';
   /** Skeleton → content render buffer, in ms. */
   startDelayMs?: number;
   steps: Step[];

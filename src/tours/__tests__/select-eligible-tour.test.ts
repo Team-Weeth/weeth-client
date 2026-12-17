@@ -19,10 +19,27 @@ function buildInput(overrides: Partial<SelectEligibleTourInput> = {}): SelectEli
     features: { ...DEFAULT_CLUB_FEATURES, warningEnabled: true },
     completed: {},
     isSuppressed: false,
+    isTabletUp: true,
     seenKeyFor: (tourId) => `seen:${tourId}`,
     ...overrides,
   };
 }
+
+describe('selectEligibleTour — minViewport', () => {
+  const tabletOnlyTour = { ...EXAMPLE_ADMIN_WARNING_TOUR, minViewport: 'tablet' as const };
+
+  it('minViewport가 tablet이면 696px 미만에서 null을 반환한다', () => {
+    expect(selectEligibleTour([tabletOnlyTour], buildInput({ isTabletUp: false }))).toBeNull();
+  });
+
+  it('minViewport가 tablet이면 696px 이상에서 반환한다', () => {
+    expect(selectEligibleTour([tabletOnlyTour], buildInput())?.id).toBe('admin-warning');
+  });
+
+  it('minViewport가 없으면 뷰포트와 무관하게 반환한다', () => {
+    expect(selectEligibleTour(tours, buildInput({ isTabletUp: false }))?.id).toBe('admin-warning');
+  });
+});
 
 describe('selectEligibleTour — Gating Matrix', () => {
   it('모든 게이트를 통과하면 admin-warning을 반환한다', () => {
