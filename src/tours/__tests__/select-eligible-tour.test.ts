@@ -20,6 +20,7 @@ function buildInput(overrides: Partial<SelectEligibleTourInput> = {}): SelectEli
     completed: {},
     isSuppressed: false,
     isTabletUp: true,
+    activeContexts: [],
     seenKeyFor: (tourId) => `seen:${tourId}`,
     ...overrides,
   };
@@ -38,6 +39,27 @@ describe('selectEligibleTour — minViewport', () => {
 
   it('minViewport가 없으면 뷰포트와 무관하게 반환한다', () => {
     expect(selectEligibleTour(tours, buildInput({ isTabletUp: false }))?.id).toBe('admin-warning');
+  });
+});
+
+describe('selectEligibleTour — context', () => {
+  const modalTour = { ...EXAMPLE_ADMIN_WARNING_TOUR, context: 'session-create-modal' as const };
+
+  it('context가 있는 투어는 해당 컨텍스트가 열려 있지 않으면 null을 반환한다', () => {
+    expect(selectEligibleTour([modalTour], buildInput())).toBeNull();
+  });
+
+  it('context가 있는 투어는 해당 컨텍스트가 열려 있으면 반환한다', () => {
+    expect(
+      selectEligibleTour([modalTour], buildInput({ activeContexts: ['session-create-modal'] }))
+        ?.id,
+    ).toBe('admin-warning');
+  });
+
+  it('context가 없는 투어는 어떤 컨텍스트든 열려 있으면 null을 반환한다', () => {
+    expect(
+      selectEligibleTour(tours, buildInput({ activeContexts: ['session-create-modal'] })),
+    ).toBeNull();
   });
 });
 

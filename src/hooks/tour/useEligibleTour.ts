@@ -7,6 +7,7 @@ import {
   useIsTourSuppressed,
   useTourActions,
   useTourCompleted,
+  useTourContexts,
   useTourHasHydrated,
   useUserId,
   useUserRole,
@@ -33,6 +34,7 @@ function useEligibleTour({ clubId, scope, features }: UseEligibleTourInput): Tou
   const isSuppressed = useIsTourSuppressed();
   const activeTourId = useActiveTourId();
   const isTabletUp = useIsTablet();
+  const activeContexts = useTourContexts();
   const { requestStart, finish } = useTourActions();
 
   const candidate = hasHydrated
@@ -44,6 +46,7 @@ function useEligibleTour({ clubId, scope, features }: UseEligibleTourInput): Tou
         completed,
         isSuppressed,
         isTabletUp,
+        activeContexts,
         seenKeyFor: (tourId) => getTourSeenKey(userId, clubId, tourId),
       })
     : null;

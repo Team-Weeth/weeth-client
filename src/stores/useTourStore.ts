@@ -10,6 +10,8 @@ const initialState = {
   activeTourId: null as string | null,
   // e.g. an open modal that should hold off any tour. Memory-only.
   suppressors: [] as string[],
+  // 투어 대상이 있는 모달처럼 지금 열려 있는 투어 컨텍스트. 열려 있는 동안엔 그 컨텍스트의 투어만 실행. Memory-only.
+  contexts: [] as string[],
   // false until the client has read persisted `completed` — gates first render. Memory-only.
   hasHydrated: false,
 };
@@ -50,6 +52,20 @@ export const useTourStore = create(
             'release',
           ),
 
+        enterContext: (id: string) =>
+          set(
+            (state) =>
+              state.contexts.includes(id) ? state : { contexts: [...state.contexts, id] },
+            false,
+            'enterContext',
+          ),
+        leaveContext: (id: string) =>
+          set(
+            (state) => ({ contexts: state.contexts.filter((c) => c !== id) }),
+            false,
+            'leaveContext',
+          ),
+
         setHasHydrated: (hasHydrated: boolean) => set({ hasHydrated }, false, 'setHasHydrated'),
         reset: () => set(initialState, false, 'reset'),
       })),
@@ -70,6 +86,7 @@ export const useTourCompleted = () => useTourStore((store) => store.completed);
 export const useTourHasHydrated = () => useTourStore((store) => store.hasHydrated);
 export const useIsTourSuppressed = () => useTourStore((store) => store.suppressors.length > 0);
 export const useActiveTourId = () => useTourStore((store) => store.activeTourId);
+export const useTourContexts = () => useTourStore((store) => store.contexts);
 
 export const useTourActions = () =>
   useTourStore(
@@ -79,6 +96,8 @@ export const useTourActions = () =>
       finish: store.finish,
       suppress: store.suppress,
       release: store.release,
+      enterContext: store.enterContext,
+      leaveContext: store.leaveContext,
       reset: store.reset,
     })),
   );

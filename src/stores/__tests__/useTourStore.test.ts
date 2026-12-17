@@ -12,6 +12,7 @@ const initialState = {
   completed: {} as Record<string, number>,
   activeTourId: null,
   suppressors: [] as string[],
+  contexts: [] as string[],
   hasHydrated: false,
 };
 
@@ -111,6 +112,28 @@ describe('suppress / release', () => {
   });
 });
 
+describe('enterContext / leaveContext', () => {
+  it('enterContext는 컨텍스트를 추가하고 leaveContext는 제거한다', () => {
+    act(() => {
+      useTourStore.getState().enterContext('session-create-modal');
+    });
+    expect(useTourStore.getState().contexts).toEqual(['session-create-modal']);
+
+    act(() => {
+      useTourStore.getState().leaveContext('session-create-modal');
+    });
+    expect(useTourStore.getState().contexts).toEqual([]);
+  });
+
+  it('같은 컨텍스트를 두 번 등록해도 중복되지 않는다 (멱등)', () => {
+    act(() => {
+      useTourStore.getState().enterContext('session-create-modal');
+      useTourStore.getState().enterContext('session-create-modal');
+    });
+    expect(useTourStore.getState().contexts).toEqual(['session-create-modal']);
+  });
+});
+
 describe('셀렉터 훅', () => {
   it('useTourCompleted: completed 맵을 반환한다', () => {
     useTourStore.setState({ completed: { 'a:b:c': 1 } });
@@ -147,6 +170,7 @@ describe('persist — 메모리 전용 필드 제외', () => {
       completed: { 'a:b:c': 1 },
       activeTourId: 'admin-warning',
       suppressors: ['home-tutorial'],
+      contexts: ['session-create-modal'],
       hasHydrated: true,
     };
 

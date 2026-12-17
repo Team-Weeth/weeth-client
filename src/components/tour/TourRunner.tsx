@@ -13,7 +13,7 @@ import {
 } from '@/tours/analytics';
 import { getTourSeenKey } from '@/tours/registry';
 import { TourArrow } from '@/components/tour/TourArrow';
-import { TourTooltip } from './TourTooltip';
+import { DialogTourTooltip, TourTooltip } from './TourTooltip';
 
 import type { TourDefinition } from '@/tours/types';
 
@@ -48,12 +48,18 @@ function TourRunner({ clubId, tour }: TourRunnerProps) {
     continuous: true,
     steps: tour.steps,
     scrollToFirstStep: true,
-    tooltipComponent: TourTooltip,
+    // 모달 안 대상(context 투어)은 모달의 포커스 가두기·body 클릭 차단을 넘어서야 함
+    tooltipComponent: tour.context ? DialogTourTooltip : TourTooltip,
     arrowComponent: TourArrow,
     locale: TOUR_LOCALE,
     options: { ...TOUR_BASE_OPTIONS, scrollDuration: prefersReducedMotion ? 0 : 300 },
     styles: {
       spotlight: { stroke: 'var(--color-brand-primary)', strokeWidth: 2, fill: 'transparent' },
+      // Radix 모달이 열리면 body에 pointer-events: none이 걸려 body 아래 투어 레이어도 클릭이 막힘
+      ...(tour.context && {
+        overlay: { pointerEvents: 'auto' },
+        floater: { pointerEvents: 'auto' },
+      }),
     },
     floatingOptions: {
       shiftOptions: { padding: 12 },

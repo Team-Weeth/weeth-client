@@ -62,5 +62,6 @@ export {
   useIsTourSuppressed,
   useActiveTourId,
   useTourActions,
+  useTourContexts,
   type TourState,
 } from './useTourStore';
