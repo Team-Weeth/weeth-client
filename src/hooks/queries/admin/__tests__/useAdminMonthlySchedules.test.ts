@@ -32,8 +32,8 @@ it('같은 월에서 전체 → 기수 → 다른 기수로 변경하면 별도�
     await waitFor(() => expect(result.current.data?.schedules[0]?.id).toBe(cardinal ?? 100));
     expect(getMonthlySchedules).toHaveBeenLastCalledWith(
       'club-1',
-      '2026-09-01T00:00:00',
-      '2026-09-30T23:59:59',
+      '2026-08-30T00:00:00',
+      '2026-10-10T23:59:59',
       cardinal,
     );
   }

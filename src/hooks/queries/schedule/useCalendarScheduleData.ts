@@ -11,6 +11,12 @@ import {
 import { useMonthlySchedulesQuery } from '@/hooks/queries/schedule/useScheduleQueries';
 import { toBaseUiSchedule, toUiScheduleDetail } from '@/utils/calendar/calendarScheduleMapper';
 import { toDateInputValue } from '@/utils/shared/date';
+import {
+  buildCalendarCells,
+  buildScheduleMap,
+  isScheduleOnDate,
+  toSameDaySession,
+} from '@/utils/shared/calendar';
 import { scheduleQueryKeys } from './scheduleQueryKeys';
 
 function useCalendarScheduleData(cardinalNumber: number | undefined) {
@@ -43,7 +49,7 @@ function useCalendarScheduleData(cardinalNumber: number | undefined) {
   // 상세 데이터가 오면 풍부한 UI 타입으로 변환, 로딩 중에는 기본 목록 데이터 사용
   const fullDetail = apiDetail ? toUiScheduleDetail(apiDetail, clubId) : selectedSchedule;
 
-  const schedules = rawSchedules.map(toBaseUiSchedule);
+  const schedules = rawSchedules.map(toBaseUiSchedule).map(toSameDaySession);
 
   const filteredSchedules = schedules.filter((s) => {
     if (attendanceOnly) return s.type === 'SESSION';
@@ -52,14 +58,17 @@ function useCalendarScheduleData(cardinalNumber: number | undefined) {
     return true;
   });
 
-  const eventDates = filteredSchedules.map((s) => new Date(s.start));
+  // 기간 일정은 시작일~종료일 모든 날짜에 점을 찍는다.
+  const eventDates = [
+    ...buildScheduleMap(filteredSchedules, buildCalendarCells(year, month)).keys(),
+  ].map((dateStr) => new Date(`${dateStr}T00:00:00`));
 
   const now = new Date();
   const isCurrentMonth = year === now.getFullYear() && month === now.getMonth() + 1;
   const activeDateStr =
     selectedDate ??
     (isCurrentMonth ? toDateInputValue(now) : `${year}-${String(month).padStart(2, '0')}-01`);
-  const selectedDateSchedules = filteredSchedules.filter((s) => s.start.startsWith(activeDateStr));
+  const selectedDateSchedules = filteredSchedules.filter((s) => isScheduleOnDate(s, activeDateStr));
 
   const scrollKey = `${year}-${month}-${activeDateStr}`;
 

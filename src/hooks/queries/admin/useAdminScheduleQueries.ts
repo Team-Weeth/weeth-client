@@ -24,6 +24,7 @@ import type {
 import { MutationCallbacks } from '@/types';
 import { adminScheduleDetailQueryOptions } from '@/hooks/queries/admin/useAdminScheduleDetailQuery';
 import { addYearsToDateInput, toDateInputValue } from '@/utils/shared/date';
+import { toCalendarGridRange } from '@/utils/shared/calendar';
 import { adminQueryKeys } from './adminQueryKeys';
 
 function getErrorCode(error: unknown): number | undefined {
@@ -66,7 +67,8 @@ function toMonthRange(year: number, month: number) {
 
 export function useAdminMonthlySchedules(year: number, month: number, cardinal?: number) {
   const clubId = useClubId();
-  const { start, end } = toMonthRange(year, month);
+  // 그리드 6주 전체를 조회해 앞뒤 회색 칸에 걸친 다른 달 일정도 이어서 표시한다.
+  const { start, end } = toCalendarGridRange(year, month);
 
   return useQuery({
     queryKey: adminQueryKeys.monthlySchedule(clubId, year, month, cardinal),

@@ -65,6 +65,16 @@ describe('toMonthlyCalendarSchedules', () => {
     ]);
   });
 
+  it('앞쪽 회색 칸(그리드 첫 칸 이후)에 시작한 회차는 남기고, 그 이전 회차는 뺀다', () => {
+    // 2026년 12월 그리드의 첫 칸은 11/29(일)
+    const rounds = [
+      createSchedule({ id: 1, start: '2026-11-25T18:00:00', end: '2026-12-30T20:00:00' }),
+      createSchedule({ id: 2, start: '2026-11-29T18:00:00', end: '2027-01-03T20:00:00' }),
+    ];
+
+    expect(toMonthlyCalendarSchedules(rounds, 2026, 12).map((s) => s.id)).toEqual([2]);
+  });
+
   it('일반 일정은 이전 달에 시작했어도 기간 그대로 둔다', () => {
     const event = createSchedule({ type: 'EVENT', start: '2026-10-30T00:00:00' });
 
