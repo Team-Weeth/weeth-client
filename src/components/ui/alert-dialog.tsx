@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/cn';
 import { Button, type ButtonProps } from '@/components/ui/Button';
+import { TourModalHold } from '@/components/tour/TourModalHold';
 import {
   AdminScopeBoundary,
   scopeEachChild,
@@ -154,6 +155,7 @@ function AlertDialogOverlay({
 
 function AlertDialogContent({
   className,
+  children,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content>) {
   return (
@@ -167,7 +169,10 @@ function AlertDialogContent({
         )}
         style={{ boxShadow: 'var(--shadow-dialog)' }}
         {...props}
-      />
+      >
+        <TourModalHold />
+        {children}
+      </AlertDialogPrimitive.Content>
     </AlertDialogPortal>
   );
 }

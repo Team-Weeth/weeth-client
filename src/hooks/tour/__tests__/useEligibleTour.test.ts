@@ -39,6 +39,9 @@ beforeEach(() => {
     completed: {},
     activeTourId: null,
     suppressors: [],
+    contexts: [],
+    openModals: [],
+    progress: {},
     hasHydrated: true,
   });
   useUserStore.setState({ id: 1, name: null, profileImageUrl: null, role: 'ADMIN' });
@@ -94,6 +97,27 @@ describe('useEligibleTour', () => {
 
     expect(result.current).toBeNull();
     expect(useTourStore.getState().activeTourId).toBeNull();
+  });
+
+  it('진행 중에 모달이 열리면 페이지 투어 락을 해제하고, 닫히면 다시 획득한다', () => {
+    const { result, rerender } = renderEligibleTour();
+    expect(result.current?.id).toBe('fixture-tour');
+
+    act(() => {
+      useTourStore.getState().holdForModal('dialog-1');
+    });
+    rerender();
+
+    expect(result.current).toBeNull();
+    expect(useTourStore.getState().activeTourId).toBeNull();
+
+    act(() => {
+      useTourStore.getState().releaseModalHold('dialog-1');
+    });
+    rerender();
+
+    expect(result.current?.id).toBe('fixture-tour');
+    expect(useTourStore.getState().activeTourId).toBe('fixture-tour');
   });
 
   it('언마운트되면 TOUR_END 없이도 락을 해제한다 — 아니면 다른 투어가 영원히 막힌다', () => {

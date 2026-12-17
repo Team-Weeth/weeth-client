@@ -7,9 +7,12 @@ import type { Step } from 'react-joyride';
  * A tour definition's own generic (below) is NOT constrained to this — see src/tours/examples/
  * for a reference implementation that is never registered.
  */
-type TourId = 'admin-schedule' | 'admin-schedule-overview';
+type TourId = 'admin-schedule' | 'admin-schedule-overview' | 'admin-session-recurrence';
 
 type TourScope = 'main' | 'admin';
+
+/** 투어 대상을 가진 모달 등, 열려 있는 동안만 해당 투어를 실행하는 UI 영역 */
+type TourContextId = 'session-create-modal';
 
 /** `<tour-id>.<step-id>` — the attribute value and the selector both derive from this one literal. */
 type TourTargetId<T extends string = string> = `${T}.${string}`;
@@ -30,9 +33,14 @@ interface TourDefinition<T extends string = string> {
    * 모바일에서는 대상을 못 찾아 실패로 기록되고 매 진입마다 재시도되므로 미리 제외
    */
   minViewport?: 'tablet';
+  /**
+   * 모달 등 특정 UI가 열려 있을 때만 실행할 투어의 컨텍스트 id (`useTourContext`로 등록).
+   * 컨텍스트가 하나라도 열려 있으면 컨텍스트 없는 페이지 투어는 실행하지 않음
+   */
+  context?: TourContextId;
   /** Skeleton → content render buffer, in ms. */
   startDelayMs?: number;
   steps: Step[];
 }
 
-export type { TourDefinition, TourId, TourScope, TourTargetId };
+export type { TourContextId, TourDefinition, TourId, TourScope, TourTargetId };

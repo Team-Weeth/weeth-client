@@ -6,6 +6,7 @@ import AdminCloseIcon from '@/assets/icons/admin/ic_admin_close.svg';
 import { ModalIconButton } from '@/components/admin/modal/ModalIconButton';
 import { CreateGeneralScheduleForm } from '@/components/admin/schedule/modal/CreateGeneralScheduleForm';
 import { CreateSessionScheduleForm } from '@/components/admin/schedule/modal/CreateSessionScheduleForm';
+import { useTourContext } from '@/hooks/tour/useTourContext';
 import {
   SCHEDULE_MODAL_CONTENT_CLASS,
   SCHEDULE_MODAL_MOTION_CLASS,
@@ -29,6 +30,7 @@ function CreateScheduleModal({
   onCreateSession,
 }: CreateScheduleModalProps) {
   const handleClose = () => onOpenChange(false);
+  useTourContext('session-create-modal', open && activeTab === 'SESSION');
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

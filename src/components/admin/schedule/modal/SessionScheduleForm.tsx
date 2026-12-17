@@ -19,6 +19,8 @@ import {
 } from '@/constants/admin/session.constants';
 import { addYearsToDateInput } from '@/utils/shared/date';
 import { cn } from '@/lib/cn';
+import { tourTarget } from '@/tours/target';
+import { ADMIN_SESSION_RECURRENCE_TARGETS } from '@/tours/definitions/admin-session-recurrence';
 import type { Cardinal } from '@/types/admin/cardinal';
 import type { ScheduleFormState, SessionFormState } from './types';
 
@@ -100,7 +102,10 @@ function SessionScheduleForm({
       <ScheduleDateRangeFields form={form} onFormChange={onFormChange} />
 
       {/* 반복 설정 */}
-      <ScheduleFormField label="반복 설정">
+      <ScheduleFormField
+        label="반복 설정"
+        {...tourTarget(ADMIN_SESSION_RECURRENCE_TARGETS.recurrence)}
+      >
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
