@@ -17,6 +17,8 @@ const ADMIN_SESSION_RECURRENCE_STEPS: Step[] = [
     placement: 'auto',
     // 대상이 고정 위치 모달 안에 있어 페이지 스크롤과 무관하게 배치
     isFixed: true,
+    // 드롭다운 메뉴(z-90)가 투어 오버레이(z-110) 아래에 열리므로 투어 중에는 대상 조작 차단
+    blockTargetInteraction: true,
   },
 ];
 

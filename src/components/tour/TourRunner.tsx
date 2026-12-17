@@ -13,7 +13,7 @@ import {
 } from '@/tours/analytics';
 import { getTourSeenKey } from '@/tours/registry';
 import { TourArrow } from '@/components/tour/TourArrow';
-import { DialogTourTooltip, TourTooltip } from './TourTooltip';
+import { DialogTourTooltip, TourTooltip } from '@/components/tour/TourTooltip';
 
 import type { TourDefinition } from '@/tours/types';
 
