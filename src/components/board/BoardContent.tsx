@@ -135,6 +135,8 @@ function BoardContent({
             <PostCardImages
               files={toDisplayImages(post.fileUrls, post.content)}
               priority={index === 0}
+              // 이미지 영역은 드래그 스크롤을 위해 카드 링크 위(z-10)에 있으므로 직접 상세로 이동시킨다
+              onImageClick={() => router.push(buildPostPath(clubId, post.id, post.boardId))}
             />
           </div>
           <div className="relative z-10">

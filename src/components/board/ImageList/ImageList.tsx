@@ -29,6 +29,8 @@ type ImageListProps = {
   priority?: boolean;
   /** 1장일 때 컨테이너 안 이미지 정렬. 댓글은 본문 텍스트와 맞춰 왼쪽 정렬한다 */
   singleImageAlign?: 'center' | 'start';
+  /** 이미지 클릭 시 호출. viewable이면 뷰어가 우선한다 (예: 목록 카드에서 상세로 이동) */
+  onImageClick?: (index: number) => void;
 } & (
   | { removable: true; onRemove: (id: string | number, fileUrl: string) => void }
   | { removable?: false; onRemove?: never }
@@ -43,6 +45,7 @@ function ImageList({
   onRemove,
   priority = false,
   singleImageAlign = 'center',
+  onImageClick,
 }: ImageListProps) {
   const { ref, scrollToEnd, ...scrollHandlers } = useDragScroll();
   const [viewerOpen, setViewerOpen] = useState(false);
@@ -59,7 +62,7 @@ function ImageList({
         setViewerKey((k) => k + 1);
         setViewerOpen(true);
       }
-    : undefined;
+    : onImageClick;
 
   const images = files.map((f) => ({
     url: f.fileUrl,

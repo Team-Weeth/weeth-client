@@ -7,6 +7,8 @@ interface PostCardImagesProps {
   viewable?: boolean;
   showThumbnails?: boolean;
   priority?: boolean;
+  /** 이미지 클릭 시 호출. 목록 카드에서 상세로 이동할 때 사용 */
+  onImageClick?: (index: number) => void;
 }
 
 function PostCardImages({
@@ -15,6 +17,7 @@ function PostCardImages({
   viewable,
   showThumbnails,
   priority,
+  onImageClick,
 }: PostCardImagesProps) {
   if (files.length === 0) return null;
   return (
@@ -24,6 +27,7 @@ function PostCardImages({
         viewable={viewable}
         showThumbnails={showThumbnails}
         priority={priority}
+        onImageClick={onImageClick}
       />
     </div>
   );
