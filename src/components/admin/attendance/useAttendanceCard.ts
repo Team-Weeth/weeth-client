@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 
+import { matchesKeyword } from '@/utils/shared/matchesKeyword';
+
 import type { AttendanceMember } from '@/types/admin/attendance';
 
 type CardState = 'collapsed' | 'expanded' | 'editing';
@@ -28,11 +30,12 @@ function useAttendanceCard({
     if (m.status !== 'PENDING') baseStatuses.set(m.id, m.status);
   });
 
+  // 공백·한글 분해(NFD)·대소문자 표기 차이로 검색 결과가 비지 않도록 matchesKeyword로 비교한다.
   const filteredMembers = members.filter(
     (m) =>
-      m.name?.includes(searchQuery) ||
-      m.studentId?.includes(searchQuery) ||
-      m.department?.includes(searchQuery),
+      matchesKeyword(m.name, searchQuery) ||
+      matchesKeyword(m.studentId, searchQuery) ||
+      matchesKeyword(m.department, searchQuery),
   );
 
   const isEditing = cardState === 'editing';
