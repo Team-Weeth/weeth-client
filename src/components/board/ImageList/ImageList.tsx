@@ -5,7 +5,6 @@ import dynamic from 'next/dynamic';
 
 import { useDragScroll } from '@/hooks/useDragScroll';
 import { useScrollOnGrow } from '@/hooks/useScrollOnGrow';
-import { stripUuidPrefix } from '@/lib/board';
 import { cn } from '@/lib/cn';
 import type { DisplayFile } from '@/types/board';
 
@@ -31,6 +30,8 @@ type ImageListProps = {
   singleImageAlign?: 'center' | 'start';
   /** 이미지 클릭 시 호출. viewable이면 뷰어가 우선한다 (예: 목록 카드에서 상세로 이동) */
   onImageClick?: (index: number) => void;
+  /** onImageClick 버튼의 접근성 이름 (예: `${게시글 제목} 게시글 보기`) */
+  imageButtonLabel?: string;
 } & (
   | { removable: true; onRemove: (id: string | number, fileUrl: string) => void }
   | { removable?: false; onRemove?: never }
@@ -46,6 +47,7 @@ function ImageList({
   priority = false,
   singleImageAlign = 'center',
   onImageClick,
+  imageButtonLabel,
 }: ImageListProps) {
   const { ref, scrollToEnd, ...scrollHandlers } = useDragScroll();
   const [viewerOpen, setViewerOpen] = useState(false);
@@ -67,7 +69,7 @@ function ImageList({
   const images = files.map((f) => ({
     url: f.fileUrl,
     alt: f.fileName,
-    fileName: stripUuidPrefix(f.fileName),
+    fileName: f.fileName,
   }));
 
   function renderLayout() {
@@ -91,6 +93,7 @@ function ImageList({
               removable={removable}
               onRemove={onRemove}
               onClick={openViewer ? () => openViewer(index) : undefined}
+              buttonLabel={viewable ? undefined : imageButtonLabel}
             />
           ))}
         </div>
@@ -109,6 +112,7 @@ function ImageList({
             removable={removable}
             onRemove={onRemove}
             onClick={openViewer ? () => openViewer(0) : undefined}
+            buttonLabel={viewable ? undefined : imageButtonLabel}
             priority={priority}
           />
         </div>
@@ -138,6 +142,7 @@ function ImageList({
             removable={removable}
             onRemove={onRemove}
             onClick={openViewer ? () => openViewer(index) : undefined}
+            buttonLabel={viewable ? undefined : imageButtonLabel}
             priority={priority && index === 0}
           />
         ))}

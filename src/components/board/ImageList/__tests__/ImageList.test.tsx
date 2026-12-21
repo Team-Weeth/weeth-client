@@ -80,6 +80,17 @@ describe('ImageList', () => {
       expect(onImageClick).toHaveBeenCalledWith(index);
     });
 
+    it('imageButtonLabel이 이미지 버튼의 접근성 이름이 된다', () => {
+      render(
+        <ImageList
+          files={[makeFile('1', '')]}
+          onImageClick={jest.fn()}
+          imageButtonLabel="공지 게시글 보기"
+        />,
+      );
+      expect(screen.getByRole('button', { name: '공지 게시글 보기' })).toBeInTheDocument();
+    });
+
     it('onImageClick이 없고 viewable도 아니면 이미지는 버튼이 아니다', () => {
       render(<ImageList files={[makeFile('1')]} />);
       expect(screen.queryByRole('button')).not.toBeInTheDocument();

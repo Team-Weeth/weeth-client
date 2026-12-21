@@ -66,13 +66,11 @@ describe('extractReleaseNoteAttachments', () => {
     ]);
   });
 
-  it('data-file-name이 없으면 주소에서 디코딩한 파일명을 쓴다', () => {
+  it('data-file-name이 없으면 주소에서 디코딩하고 UUID 접두사를 뗀 파일명을 쓴다', () => {
     const html =
       '<div data-file-attachment="" data-src="https://cdn.weeth.kr/POST/f474b69c-a73c-4ae9-83be-8053f681419c_%ED%9A%8C%EC%9D%98%EB%A1%9D%201.pdf"></div>';
 
-    expect(extractReleaseNoteAttachments(html)[0].fileName).toBe(
-      'f474b69c-a73c-4ae9-83be-8053f681419c_회의록 1.pdf',
-    );
+    expect(extractReleaseNoteAttachments(html)[0].fileName).toBe('회의록 1.pdf');
   });
 
   it('첨부가 없으면 빈 배열을 반환한다', () => {

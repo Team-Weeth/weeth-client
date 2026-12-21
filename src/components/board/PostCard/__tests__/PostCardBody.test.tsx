@@ -148,10 +148,9 @@ describe('PostCardBody', () => {
       (env) => {
         const { responseUrl, contentUrl } = fileUrlsIn(env, STORAGE_KEY);
         // PostDetailContent와 같이 본문 주소를 응답 fileUrl로 치환한 뒤 렌더링한다
-        const content = resolveContentFileUrls(
-          attachmentHtml(contentUrl, `f474b69c-a73c-4ae9-83be-8053f681419c_${ORIGINAL_NAME}`),
-          [{ fileUrl: responseUrl, storageKey: STORAGE_KEY }],
-        );
+        const content = resolveContentFileUrls(attachmentHtml(contentUrl, ORIGINAL_NAME), [
+          { fileUrl: responseUrl, storageKey: STORAGE_KEY },
+        ]);
 
         render(<PostCardBody content={content} />);
 
@@ -171,6 +170,15 @@ describe('PostCardBody', () => {
       render(<PostCardBody content={attachmentHtml(contentUrl)} />);
 
       expect(getDownloadParams().href.searchParams.get('fileName')).toBe(ORIGINAL_NAME);
+    });
+
+    it('data-file-name은 UUID처럼 보여도 원본 파일명으로 그대로 쓴다', () => {
+      const { contentUrl } = fileUrlsIn(FILE_URL_ENVIRONMENTS[0], STORAGE_KEY);
+      const explicitName = 'f474b69c-a73c-4ae9-83be-8053f681419c_report.pdf';
+
+      render(<PostCardBody content={attachmentHtml(contentUrl, explicitName)} />);
+
+      expect(getDownloadParams().href.searchParams.get('fileName')).toBe(explicitName);
     });
   });
 });

@@ -30,8 +30,13 @@ function toDecodedPath(url: string): string {
   }
 }
 
+/**
+ * storageKey는 서버가 저장한 원문(인코딩되지 않은 값)이므로 디코딩하지 않는다.
+ * 디코딩하면 파일명에 원래 든 `%20` 같은 문자열이 공백으로 바뀌어 자기 URL과도 일치하지 않는다.
+ * URL 쪽만 디코딩해(`toDecodedPath`) 원문 키와 비교한다.
+ */
 function normalizeStorageKey(storageKey: string): string {
-  return decodeSafely(storageKey).replace(/^\/+/, '');
+  return storageKey.replace(/^\/+/, '');
 }
 
 /** url이 storageKey 파일을 가리키는지 호스트(S3 dev/prod, CDN)와 무관하게 판정한다. */

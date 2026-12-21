@@ -81,8 +81,9 @@ function PostCardBody({
       if (el.children.length > 0) return;
       const src = el.getAttribute('data-src');
       if (!src) return;
-      // 표시·다운로드 이름은 원본 파일명. data-file-name이 없는 본문은 저장 키에서 UUID를 떼어 쓴다
-      const fileName = stripUuidPrefix(el.getAttribute('data-file-name') || fileNameFromUrl(src));
+      // data-file-name은 업로드한 원본 파일명이라 그대로 쓴다.
+      // 없을 때만 주소(저장 키 `{uuid}_원본명`)에서 이름을 뽑아 UUID 접두사를 뗀다
+      const fileName = el.getAttribute('data-file-name') || stripUuidPrefix(fileNameFromUrl(src));
 
       const link = document.createElement('a');
       link.href = buildDownloadUrl(src, fileName);

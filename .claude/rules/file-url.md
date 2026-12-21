@@ -26,8 +26,11 @@ The storage key (`POST/2026-10/{uuid}_{original name}`) is the only value that s
    links, so the browser would save the storage key (`{uuid}_name`) as the file name.
    In the Capacitor app (`isNativeApp()`), the WebView cannot handle the proxy's attachment response, so download
    links call `openOriginalInNativeApp()` to open the original file URL in the external browser instead.
-5. **Display names use `stripUuidPrefix()`**, which removes only a UUID / 8-hex prefix. Never cut at the first `_`;
-   original names contain underscores (`Leets(8)D_9주차.pdf`).
+5. **API `fileName` and the node's `data-file-name` are original names — use them as-is.** Apply `stripUuidPrefix()`
+   only to names derived from a URL or storage key (`stripUuidPrefix(fileNameFromUrl(url))`). It removes only a full
+   UUID prefix; never cut at the first `_` (`Leets(8)D_9주차.pdf`, `20240315_회의록.pdf`).
+6. **Do not decode `storageKey`.** It is the raw stored value; only the URL side is decoded (`toDecodedPath`), so a
+   literal `%20` in a file name stays distinct from a space.
 
 ## Verification (required for any change touching file URLs)
 

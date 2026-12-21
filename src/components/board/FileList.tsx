@@ -4,7 +4,6 @@ import DeleteIcon from '@/assets/icons/delete.svg';
 import DownloadIcon from '@/assets/icons/download.svg';
 import FolderIcon from '@/assets/icons/folder.svg';
 import { Icon } from '@/components/ui/Icon';
-import { stripUuidPrefix } from '@/lib/board';
 import { cn } from '@/lib/cn';
 import { buildDownloadUrl, openOriginalInNativeApp } from '@/lib/download';
 import type { DisplayFile } from '@/types/board';
@@ -27,9 +26,7 @@ function FileListItem({
     <>
       <div className="flex items-center gap-200">
         <Icon src={FolderIcon} size={20} className="text-icon-alternative" />
-        <span className="text-text-normal typo-button2 min-w-0 truncate">
-          {stripUuidPrefix(item.fileName)}
-        </span>
+        <span className="text-text-normal typo-button2 min-w-0 truncate">{item.fileName}</span>
       </div>
 
       {showDownload && <Icon src={DownloadIcon} size={24} className="text-icon-normal" />}
@@ -65,8 +62,8 @@ function FileList({ files, editable, onRemove }: FileListProps) {
         ) : (
           <a
             key={item.id}
-            href={buildDownloadUrl(item.fileUrl, stripUuidPrefix(item.fileName))}
-            download={stripUuidPrefix(item.fileName)}
+            href={buildDownloadUrl(item.fileUrl, item.fileName)}
+            download={item.fileName}
             onClick={(e) => openOriginalInNativeApp(e, item.fileUrl)}
             className={cn(
               rowStyles,

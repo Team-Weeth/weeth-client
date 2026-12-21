@@ -76,6 +76,23 @@ describe.each(CASES)(
   },
 );
 
+describe('storageKey 원문 비교', () => {
+  it.each(FILE_URL_ENVIRONMENTS)(
+    '$name 환경: 파일명에 원래 든 %20과 공백을 서로 구분한다',
+    (env) => {
+      const literalKey = 'POST/2026-10/6b93fe99-e212-452e-9110-4898e216661d_report%20final.png';
+      const spaceKey = 'POST/2026-10/6b93fe99-e212-452e-9110-4898e216661d_report final.png';
+      const literal = fileUrlsIn(env, literalKey);
+
+      expect(literal.contentUrl).toContain('report%2520final.png');
+      expect(urlMatchesStorageKey(literal.contentUrl, literalKey)).toBe(true);
+      expect(urlMatchesStorageKey(literal.responseUrl, literalKey)).toBe(true);
+      expect(urlMatchesStorageKey(literal.contentUrl, spaceKey)).toBe(false);
+      expect(urlMatchesStorageKey(fileUrlsIn(env, spaceKey).contentUrl, literalKey)).toBe(false);
+    },
+  );
+});
+
 describe('storageKey 경로 경계', () => {
   it('storageKey가 경로 중간 일부와만 겹치면 매칭하지 않는다', () => {
     expect(urlMatchesStorageKey('https://cdn.weeth.kr/POST/xa.png', 'a.png')).toBe(false);
