@@ -7,7 +7,8 @@ export type OwnerType =
   | 'ACCOUNT_TRANSACTION'
   | 'CLUB_MEMBER_PROFILE'
   | 'CLUB_PROFILE'
-  | 'CLUB_BACKGROUND';
+  | 'CLUB_BACKGROUND'
+  | 'RELEASE_NOTE';
 
 export interface PresignedUrl {
   fileName: string;

@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createPost as createPostApi } from '@/lib/actions/board';
+import { trackPostCreate } from '@/lib/analytics/boardEvents';
 import { BOARD_ACTION_ERRORS } from '@/constants/board/error';
 import { parseApiError } from '@/lib/error';
+import { useBoardTypeMap } from '@/stores/useBoardNavStore';
 import { useClubId } from '@/stores/useClubStore';
 import { usePostStore } from '@/stores/usePostStore';
 import { toast } from '@/stores/useToastStore';
@@ -14,6 +16,7 @@ export function useCreatePost() {
   const router = useRouter();
   const { clubId: clubIdParam } = useParams<{ clubId: string }>();
   const clubId = useClubId();
+  const boardTypeMap = useBoardTypeMap();
   const queryClient = useQueryClient();
   const [isRedirecting, setIsRedirecting] = useState(false);
 
@@ -35,6 +38,14 @@ export function useCreatePost() {
     },
     onSuccess: (result) => {
       const { _allowNavigation } = usePostStore.getState();
+      if (clubId) {
+        trackPostCreate({
+          clubId,
+          boardId: result.boardId,
+          boardType: boardTypeMap[result.boardId],
+          postId: result.id,
+        });
+      }
       queryClient.invalidateQueries({ queryKey: ['posts', clubId] });
       queryClient.invalidateQueries({ queryKey: ['mypage', 'summary'] });
       queryClient.invalidateQueries({ queryKey: ['mypage', 'posts', clubId] });

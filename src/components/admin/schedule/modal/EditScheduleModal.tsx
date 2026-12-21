@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 import { Button } from '@/components/ui/Button';
 import {
@@ -9,28 +9,16 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/DropdownMenu';
-import { CustomAlertDialog } from '@/components/alert';
 import AdminCloseIcon from '@/assets/icons/admin/ic_admin_close.svg';
 import AdminMeatballIcon from '@/assets/icons/admin/ic_admin_meatball.svg';
 import { ModalIconButton } from '@/components/admin/modal/ModalIconButton';
+import { ScheduleDeleteAlertDialog } from '@/components/admin/schedule/modal/ScheduleDeleteAlertDialog';
 import type { Schedule } from '@/types/admin/schedule';
-import {
-  useAdminScheduleDetail,
-  useUpdateSchedule,
-} from '@/hooks/queries/admin/useAdminScheduleQueries';
-import {
-  isFormChanged,
-  isScheduleContentValid,
-  isScheduleLocationValid,
-  isScheduleTitleValid,
-  toInitialScheduleForm,
-} from '@/utils/admin/scheduleFormUtils';
+import { useEditScheduleForm } from '@/hooks/admin/useEditScheduleForm';
 import { SCHEDULE_MODAL_FOOTER_CLASS } from './constants';
 import { DiscardConfirmArea } from './DiscardConfirmArea';
 import { EditModalShell } from './EditModalShell';
 import { ScheduleFormBody } from './ScheduleFormBody';
-import { isDateRangeValid } from './types';
-import type { ScheduleFormState } from './types';
 import { Skeleton } from '@/components/ui';
 
 interface EditScheduleModalProps {
@@ -68,16 +56,11 @@ function EditScheduleModal({ open, onOpenChange, schedule, onDelete }: EditSched
 function EditScheduleModalLoading({ onClose }: { onClose: () => void }) {
   return (
     <>
-      <div className="tablet:px-700 tablet:pt-700 flex items-start justify-between px-400 pt-400">
-        <div className="flex h-8 items-end">
-          <span className="typo-button2 text-text-strong border-brand-primary border-b-2 px-100 pb-200">
-            일반 일정
-          </span>
-        </div>
+      <div className="bg-background flex h-[96px] shrink-0 items-center justify-between pr-[10px] pl-700">
+        <h2 className="typo-h3 text-text-normal m-0">일반 일정 수정</h2>
         <ModalIconButton icon={AdminCloseIcon} label="닫기" onClick={onClose} />
       </div>
-      <div className="scrollbar-custom tablet:px-700 min-h-0 flex-1 touch-pan-y overflow-y-auto px-400">
-        <Skeleton className="mt-400 mb-200 h-8 w-36" />
+      <div className="scrollbar-none tablet:px-700 min-h-0 flex-1 touch-pan-y overflow-y-auto px-400">
         <div className="flex flex-col gap-400 py-400">
           <ModalFieldSkeleton />
           <ModalFieldSkeleton inputHeight="h-[88px]" />
@@ -119,84 +102,35 @@ function EditScheduleModalContent({
   hasChangesRef,
   requestCloseRef,
 }: EditScheduleModalContentProps) {
-  const { data: detail } = useAdminScheduleDetail(scheduleId);
-
-  const [initialForm] = useState<ScheduleFormState>(() => toInitialScheduleForm(detail));
-  const [form, setForm] = useState<ScheduleFormState>(initialForm);
-  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
-  const [discardSource, setDiscardSource] = useState<'close' | 'cancel' | null>(null);
-
-  const { mutate, isPending } = useUpdateSchedule();
-
-  const hasChanges = isFormChanged(form, initialForm);
-
-  const isValid =
-    isScheduleTitleValid(form.title) &&
-    isScheduleLocationValid(form.location) &&
-    isScheduleContentValid(form.content) &&
-    isDateRangeValid(form);
-
-  const updateForm = (patch: Partial<ScheduleFormState>) => {
-    setForm((prev) => ({ ...prev, ...patch }));
-  };
-
-  const handleTryClose = (source: 'close' | 'cancel') => {
-    if (hasChanges) setDiscardSource(source);
-    else onClose();
-  };
+  const {
+    hasChanges,
+    form,
+    updateForm,
+    isValid,
+    isPending,
+    submit: handleSubmit,
+    deleteConfirmOpen,
+    setDeleteConfirmOpen,
+    confirmDelete: handleDeleteConfirm,
+    discardSource,
+    tryClose: handleTryClose,
+    confirmDiscard: handleDiscardConfirm,
+    closeDiscardAlert,
+  } = useEditScheduleForm({ scheduleId, onClose, onDelete });
 
   useEffect(() => {
     hasChangesRef.current = hasChanges;
-    requestCloseRef.current = () => {
-      if (hasChanges) setDiscardSource('close');
-      else onClose();
-    };
+    requestCloseRef.current = () => handleTryClose('close');
     return () => {
       hasChangesRef.current = false;
       requestCloseRef.current = null;
     };
-  }, [hasChanges, hasChangesRef, onClose, requestCloseRef]);
-
-  const handleSubmit = () => {
-    if (!isValid) return;
-    mutate(
-      {
-        eventId: scheduleId,
-        body: {
-          title: form.title,
-          content: form.content,
-          location: form.location,
-          start: `${form.startDate}T${form.startTime}:00`,
-          end: `${form.endDate}T${form.endTime}:00`,
-        },
-      },
-      { onSuccess: onClose },
-    );
-  };
-
-  const handleDeleteConfirm = () => {
-    setDeleteConfirmOpen(false);
-    onClose();
-    onDelete?.(detail);
-  };
-
-  const handleDiscardConfirm = () => {
-    setDiscardSource(null);
-    onClose();
-  };
-
-  const closeDiscardAlert = (source: 'close' | 'cancel') => (next: boolean) => {
-    if (!next && discardSource === source) setDiscardSource(null);
-  };
+  });
 
   return (
     <>
-      <div className="tablet:px-700 tablet:pt-700 flex items-start justify-between px-400 pt-400">
-        <div className="flex h-8 items-end">
-          <span className="typo-button2 text-text-strong border-brand-primary border-b-2 px-100 pb-200">
-            일반 일정
-          </span>
-        </div>
+      <div className="bg-background flex h-[96px] shrink-0 items-center justify-between pr-[10px] pl-700">
+        <h2 className="typo-h3 text-text-normal m-0">일반 일정 수정</h2>
         <div className="flex items-center gap-200">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -208,6 +142,11 @@ function EditScheduleModalContent({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          <ScheduleDeleteAlertDialog
+            open={deleteConfirmOpen}
+            onOpenChange={setDeleteConfirmOpen}
+            onConfirm={handleDeleteConfirm}
+          />
 
           <DiscardConfirmArea
             open={discardSource === 'close'}
@@ -224,8 +163,7 @@ function EditScheduleModalContent({
         </div>
       </div>
 
-      <div className="scrollbar-custom tablet:px-700 min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain px-400 [-webkit-overflow-scrolling:touch]">
-        <h2 className="typo-h3 text-text-normal py-400">일반 일정 수정</h2>
+      <div className="scrollbar-none tablet:px-700 min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain px-400 [-webkit-overflow-scrolling:touch]">
         <ScheduleFormBody
           form={form}
           onFormChange={updateForm}
@@ -254,16 +192,6 @@ function EditScheduleModalContent({
           저장
         </Button>
       </div>
-
-      <CustomAlertDialog
-        open={deleteConfirmOpen}
-        onOpenChange={setDeleteConfirmOpen}
-        title="이 일정을 삭제하시겠어요?"
-        description={'삭제된 일정은 복구할 수 없습니다.\n신중히 확인 후 진행해 주세요.'}
-        actionLabel="삭제"
-        onAction={handleDeleteConfirm}
-        placement="center"
-      />
     </>
   );
 }

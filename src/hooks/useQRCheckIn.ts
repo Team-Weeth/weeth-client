@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
+import { trackAttendanceCheck, trackAttendanceFail } from '@/lib/analytics/attendanceEvents';
 import { ATTENDANCE_ERROR_MESSAGE } from '@/constants/attendance';
 import { attendanceApi } from '@/lib/apis/attendance';
 import { useClubId } from '@/stores/useClubStore';
@@ -26,14 +27,18 @@ function useQRCheckIn({ qrSessionId, qrCode, onSuccess }: UseQRCheckInParams) {
     const key = `${qrSessionId}:${qrCode}`;
     if (checkedKey.current === key) return;
 
+    const sessionId = Number(qrSessionId);
+
     const checkIn = async () => {
       try {
-        await attendanceApi.checkIn(clubId, Number(qrSessionId), Number(qrCode));
+        await attendanceApi.checkIn(clubId, sessionId, Number(qrCode));
         checkedKey.current = key;
         setIsChecked(true);
+        trackAttendanceCheck({ clubId, sessionId, method: 'qr' });
         onSuccess?.();
       } catch (error) {
         const errorCode = getApiErrorCode(error);
+        trackAttendanceFail({ clubId, sessionId, method: 'qr', errorCode });
         const message =
           getApiErrorMessage(error)?.trim() ||
           (errorCode ? ATTENDANCE_ERROR_MESSAGE[errorCode] : undefined);

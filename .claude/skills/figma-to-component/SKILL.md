@@ -48,9 +48,9 @@ Generate the component based on [template.md](template.md) structure.
 - Always expose `className`
 - Support `asChild` when using Radix UI
 - Use direct imports from the component file; follow `AGENTS.md` without adding runtime barrel exports
-- Figma designs are assumed desktop (1032px) baseline
+- Check the Figma frame width first (`get_metadata`) to decide its breakpoint; do not assume desktop. For mobile/responsive work on an existing screen, use `/figma-responsive`
 - Confirm with user if mobile/tablet responsiveness is not specified
-- Breakpoints: `mobile(360px)`, `tablet(696px)`, `desktop(1032px)`
+- Breakpoints: `mobile(360px)`, `tablet(696px)`, `desktop(1440px)` (source of truth: `--breakpoint-*` in `src/app/globals.css`)
 
 ## Step 4. Summary
 ```text

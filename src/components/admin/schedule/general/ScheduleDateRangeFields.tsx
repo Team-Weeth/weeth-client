@@ -1,3 +1,4 @@
+import { cn } from '@/lib/cn';
 import { DateTimeInput } from '@/components/ui/DateTimeInput';
 import { isDateRangeValid } from '@/components/admin/schedule/modal/types';
 import type { ScheduleFormState } from '@/components/admin/schedule/modal/types';
@@ -5,18 +6,34 @@ import type { ScheduleFormState } from '@/components/admin/schedule/modal/types'
 interface ScheduleDateRangeFieldsProps {
   form: ScheduleFormState;
   onFormChange: (patch: Partial<ScheduleFormState>) => void;
+  /**
+   * page: 모바일 수정 페이지 시안 값 (Figma 16148:103725) — 묶음 간격 16, 라벨 위아래 6, 날짜 칸 120.
+   * 기본값은 PC 수정·생성 모달에서 쓰던 값 그대로다.
+   */
+  variant?: 'default' | 'page';
 }
 
-function ScheduleDateRangeFields({ form, onFormChange }: ScheduleDateRangeFieldsProps) {
+function ScheduleDateRangeFields({
+  form,
+  onFormChange,
+  variant = 'default',
+}: ScheduleDateRangeFieldsProps) {
+  const isPage = variant === 'page';
+  // 6px은 spacing 토큰에 없는 시안 고정값이다.
+  const labelClassName = isPage ? 'py-[6px]' : undefined;
+  const dateClassName = isPage ? 'w-30' : undefined;
+
   return (
     <div className="flex flex-col gap-100">
-      <div className="tablet:flex-row flex flex-col gap-600">
+      <div className={cn('tablet:flex-row flex flex-col', isPage ? 'gap-400' : 'gap-600')}>
         <DateTimeInput
           label="시작 일자"
           dateValue={form.startDate}
           timeValue={form.startTime}
           onDateChange={(v) => onFormChange({ startDate: v })}
           onTimeChange={(v) => onFormChange({ startTime: v })}
+          labelClassName={labelClassName}
+          dateClassName={dateClassName}
         />
         <DateTimeInput
           label="종료 일자"
@@ -24,6 +41,8 @@ function ScheduleDateRangeFields({ form, onFormChange }: ScheduleDateRangeFields
           timeValue={form.endTime}
           onDateChange={(v) => onFormChange({ endDate: v })}
           onTimeChange={(v) => onFormChange({ endTime: v })}
+          labelClassName={labelClassName}
+          dateClassName={dateClassName}
         />
       </div>
       {!isDateRangeValid(form) && (

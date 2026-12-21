@@ -1,5 +1,5 @@
 import type { ScheduleDetail } from '@/types/admin/schedule';
-import type { AdminSession, AdminSessionGroup } from '@/types/admin/session';
+import type { AdminSession, AdminSessionGroup, SessionRecurrenceType } from '@/types/admin/session';
 
 import type { ScheduleFormState } from '../../components/admin/schedule/modal/types';
 
@@ -25,6 +25,34 @@ export function isSessionGroup(
   target: AdminSession | AdminSessionGroup,
 ): target is AdminSessionGroup {
   return 'groupId' in target;
+}
+
+export interface SessionEditContext {
+  /** PATCH·DELETE 대상 세션. 그룹이면 첫 회차, 회차가 없으면 null */
+  sessionId: number | null;
+  isRecurring: boolean;
+  /** 반복 그룹의 자식 회차를 수정 중인지 (삭제·저장 범위 문구가 달라진다) */
+  isChildOfRecurringGroup: boolean;
+  /** 반복 그룹 전체 삭제에 쓰는 그룹 id */
+  groupId: number | null;
+  /** 반복 설정 칸에 보여줄 값. 세션 상세 응답에는 없어 그룹에서 가져온다 */
+  recurrenceType: SessionRecurrenceType;
+}
+
+/** 수정 대상(그룹·회차)과 부모 그룹으로 세션 수정에 필요한 값을 정한다. PC 모달과 모바일 페이지가 함께 쓴다. */
+export function resolveSessionEditContext(
+  target: AdminSession | AdminSessionGroup,
+  parentGroup?: AdminSessionGroup,
+): SessionEditContext {
+  const group = isSessionGroup(target) ? target : parentGroup;
+  const isChildOfRecurringGroup = !isSessionGroup(target) && parentGroup !== undefined;
+  return {
+    sessionId: isSessionGroup(target) ? (target.sessions[0]?.id ?? null) : target.id,
+    isRecurring: isSessionGroup(target) || isChildOfRecurringGroup,
+    isChildOfRecurringGroup,
+    groupId: group?.groupId ?? null,
+    recurrenceType: group?.recurrenceType ?? 'NONE',
+  };
 }
 
 export function toInitialScheduleForm(detail: ScheduleDetail): ScheduleFormState {

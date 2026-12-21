@@ -450,7 +450,16 @@ Do not create or extend runtime barrels. Keep existing compatibility exports unc
 
 ⚠️  Action required
   - Please confirm the revalidatePath('/skills') path in lib/actions/skill.ts
+
+🔗 외부 확인 사항
+  서버   - 20314 판정용 필드 없음 → 상세 응답에 recurrenceChangeable 추가 제안
+  디자인 - PC 수정 모달에 기수 칸 시안 없음
 ```
+
+Collect server/design/planning follow-ups found during Steps 1–9 (schema `any`/missing
+fields, undocumented error codes, Swagger not yet deployed, screens or copy missing from the
+design) into the task file's `## 외부 확인 사항` and list them in the summary, following
+`.claude/rules/verification.md` → External Follow-ups.
 
 ---
 

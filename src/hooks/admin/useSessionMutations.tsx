@@ -38,7 +38,7 @@ function useSessionMutations() {
   const [forceConfirm, setForceConfirm] = useState<ForceConfirm | null>(null);
 
   const { mutate: createSession } = useCreateSession();
-  const { mutate: updateSession } = useUpdateSession();
+  const { mutate: updateSession, isPending: isUpdating } = useUpdateSession();
   const { mutate: deleteSession } = useDeleteSession();
   const { mutate: deleteSessionGroup } = useDeleteSessionGroup();
 
@@ -149,6 +149,8 @@ function useSessionMutations() {
     submitUpdate,
     submitDeleteSession,
     submitDeleteGroup,
+    /** 수정 요청이 진행 중인지. 저장 버튼 중복 클릭을 막는 데 쓴다. */
+    isUpdating,
     forceConfirmDialog,
   };
 }

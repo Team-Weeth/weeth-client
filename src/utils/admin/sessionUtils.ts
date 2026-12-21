@@ -116,3 +116,11 @@ export function deriveSessionStatus(
 export function deriveChildSessionStatus(status: SessionStatus, start: string): SessionStatus {
   return deriveSessionStatus(status, start, start);
 }
+
+// 월간 일정 목록(Schedule)에는 세션 상태가 없어, 오늘이 시작일~종료일 사이면 진행 중으로 판정한다.
+// 여러 날짜에 걸친 세션도 종료일까지 진행 중으로 본다(삭제 차단 조건이라 놓치지 않는 쪽을 택함).
+// TODO: [백엔드] 월간 일정 응답(GET /admin/clubs/{clubId}/events)에 세션 status(OPEN·COMPLETED·CANCELED 등)를
+// 포함해 달라고 요청. 날짜 추정은 당일 조기 종료·취소된 세션도 진행 중으로 오판한다. 받게 되면 status 기준으로 교체.
+export function isSessionInProgress(start: string, end: string): boolean {
+  return deriveStatusFromDateRange(start, end) === 'OPEN';
+}

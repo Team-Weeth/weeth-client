@@ -1,0 +1,178 @@
+import { useState } from 'react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { ScheduleOverviewContent } from '@/components/admin/schedule/general/ScheduleOverviewContent';
+import type { Schedule } from '@/types/admin/schedule';
+import type { AdminSessionGroup } from '@/types/admin/session';
+
+let mockIsTablet = false;
+
+const mockSchedule: Schedule = {
+  id: 1,
+  title: '팀 회의',
+  type: 'EVENT',
+  start: '2026-06-01T10:00:00',
+  end: '2026-06-01T12:00:00',
+  location: '회의실 A',
+  cardinal: 7,
+};
+
+const mockSessionGroup: AdminSessionGroup = {
+  groupId: 1,
+  title: '정기 세션',
+  recurrenceType: 'WEEKLY',
+  recurrenceDescription: '매주 금요일 19시',
+  startDate: '2026-06-05',
+  endDate: '2026-06-30',
+  completedCount: 0,
+  totalCount: 1,
+  status: 'SCHEDULED',
+  sessions: [
+    {
+      id: 10,
+      cardinal: 7,
+      title: '1회차',
+      start: '2026-06-05T19:00:00',
+      end: '2026-06-05T21:00:00',
+      status: 'SCHEDULED',
+    },
+  ],
+};
+
+/** 다시 마운트되면 입력값이 사라지는 편집기 대역. 초안 유지 여부 확인용 */
+function MockEditor({ name, onClose }: { name: string; onClose: () => void }) {
+  const [draft, setDraft] = useState('');
+  return (
+    <section aria-label={name}>
+      <input aria-label="초안" value={draft} onChange={(e) => setDraft(e.target.value)} />
+      <button type="button" onClick={onClose}>
+        닫기
+      </button>
+    </section>
+  );
+}
+
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+jest.mock('@/stores', () => ({ useClubId: () => 'club-1' }));
+jest.mock('@/hooks/useIsTablet', () => ({ useIsTablet: () => mockIsTablet }));
+jest.mock('@/hooks/useCardinalSelector', () => ({ useCardinalSelector: () => ({}) }));
+jest.mock('@/hooks/admin/useSessionMutations', () => ({
+  useSessionMutations: () => ({ submitCreate: jest.fn(), forceConfirmDialog: null }),
+}));
+jest.mock('@/hooks/queries/admin/useAdminScheduleQueries', () => ({
+  useAdminMonthlySchedules: () => ({ data: [mockSchedule], isLoading: false }),
+  useAdminMonthlySessionList: () => ({ data: { sessions: [mockSessionGroup] }, isLoading: false }),
+  useDeleteSchedule: () => ({ mutate: jest.fn() }),
+}));
+jest.mock('@/components/admin/schedule/modal/CreateScheduleModal', () => ({
+  CreateScheduleModal: () => null,
+}));
+jest.mock('@/components/admin/schedule/general/MobileScheduleEditPage', () => ({
+  MobileScheduleEditPage: ({ onClose }: { onClose: () => void }) => (
+    <MockEditor name="일정 수정 페이지" onClose={onClose} />
+  ),
+}));
+jest.mock('@/components/admin/schedule/general/MobileSessionEditPage', () => ({
+  MobileSessionEditPage: ({ onClose }: { onClose: () => void }) => (
+    <MockEditor name="세션 수정 페이지" onClose={onClose} />
+  ),
+}));
+jest.mock('@/components/admin/schedule/modal/EditScheduleModal', () => ({
+  EditScheduleModal: ({ onOpenChange }: { onOpenChange: (open: boolean) => void }) => (
+    <MockEditor name="일정 수정 모달" onClose={() => onOpenChange(false)} />
+  ),
+}));
+jest.mock('@/components/admin/schedule/modal/EditSessionModal', () => ({
+  EditSessionModal: ({ onOpenChange }: { onOpenChange: (open: boolean) => void }) => (
+    <MockEditor name="세션 수정 모달" onClose={() => onOpenChange(false)} />
+  ),
+}));
+
+function renderAt(width: 'mobile' | 'tablet') {
+  mockIsTablet = width === 'tablet';
+  const view = render(<ScheduleOverviewContent />);
+  return {
+    resizeTo: (next: 'mobile' | 'tablet') => {
+      mockIsTablet = next === 'tablet';
+      view.rerender(<ScheduleOverviewContent />);
+    },
+  };
+}
+
+// jsdom은 CSS로 숨긴 트리도 렌더링하므로 모바일·PC 목록의 수정 버튼을 구조로 구분
+const mobileScheduleEditButton = () =>
+  within(screen.getByRole('article')).getByRole('button', { name: '수정' });
+const tabletScheduleEditButton = () =>
+  screen
+    .getAllByRole('button', { name: '수정' })
+    .find((button) => button.closest('article') === null) as HTMLElement;
+
+describe('ScheduleOverviewContent 수정 방식 고정', () => {
+  beforeAll(() => {
+    // jsdom에 ResizeObserver 없음. 탭 칩 위치 측정용이라 동작 없는 대역으로 충분
+    global.ResizeObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+  });
+
+  it('모바일에서 시작한 일정 수정은 폭이 넓어져도 입력값을 유지한다', async () => {
+    const user = userEvent.setup();
+    const { resizeTo } = renderAt('mobile');
+
+    await user.click(mobileScheduleEditButton());
+    await user.type(screen.getByRole('textbox', { name: '초안' }), '바뀐 제목');
+    resizeTo('tablet');
+
+    expect(screen.getByRole('region', { name: '일정 수정 페이지' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: '초안' })).toHaveValue('바뀐 제목');
+    expect(screen.queryByRole('region', { name: '일정 수정 모달' })).not.toBeInTheDocument();
+  });
+
+  it('모바일에서 시작한 세션 수정은 폭이 넓어져도 입력값을 유지한다', async () => {
+    const user = userEvent.setup();
+    const { resizeTo } = renderAt('mobile');
+
+    await user.click(screen.getByRole('tab', { name: /세션/ }));
+    await user.click(screen.getByRole('button', { name: '정기 세션 수정' }));
+    await user.type(screen.getByRole('textbox', { name: '초안' }), '바뀐 제목');
+    resizeTo('tablet');
+
+    expect(screen.getByRole('region', { name: '세션 수정 페이지' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: '초안' })).toHaveValue('바뀐 제목');
+    expect(screen.queryByRole('region', { name: '세션 수정 모달' })).not.toBeInTheDocument();
+  });
+
+  it('태블릿 이상에서 시작한 수정은 폭이 좁아져도 모달을 유지한다', async () => {
+    const user = userEvent.setup();
+    const { resizeTo } = renderAt('tablet');
+
+    await user.click(tabletScheduleEditButton());
+    await screen.findByRole('region', { name: '일정 수정 모달' });
+    await user.type(screen.getByRole('textbox', { name: '초안' }), '바뀐 제목');
+    resizeTo('mobile');
+
+    expect(screen.getByRole('region', { name: '일정 수정 모달' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: '초안' })).toHaveValue('바뀐 제목');
+    expect(screen.queryByRole('region', { name: '일정 수정 페이지' })).not.toBeInTheDocument();
+  });
+
+  it('폭이 바뀐 뒤 닫으면 다음 수정은 바뀐 폭의 방식으로 연다', async () => {
+    const user = userEvent.setup();
+    const { resizeTo } = renderAt('mobile');
+
+    await user.click(mobileScheduleEditButton());
+    resizeTo('tablet');
+    await user.click(screen.getByRole('button', { name: '닫기' }));
+    expect(screen.queryByRole('region', { name: '일정 수정 페이지' })).not.toBeInTheDocument();
+
+    await user.click(tabletScheduleEditButton());
+
+    expect(await screen.findByRole('region', { name: '일정 수정 모달' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: '일정 수정 페이지' })).not.toBeInTheDocument();
+  });
+});

@@ -194,6 +194,106 @@ pathname 변경 시 `window.scrollTo(0, 0)`을 호출하고, popstate(뒤로/앞
 
 ---
 
+## useAdminScheduleQueries (`src/hooks/queries/admin/useAdminScheduleQueries.ts`)
+
+**측정일**: 2026-11-16
+**테스트 파일**: `src/hooks/queries/admin/__tests__/useAdminScheduleQueries.test.ts`
+**총 테스트 수**: 25개
+
+### 파일별 커버리지
+
+| 파일 | Statements | Branches | Functions | Lines |
+|------|-----------|---------|---------|-------|
+| `useAdminScheduleQueries.ts` | **78.62%** | **66.66%** | **90%** | **78.62%** |
+
+### 테스트 구성
+
+#### `useAdminScheduleQueries.test.ts` (25개)
+
+어드민 일정·세션 CRUD 훅. `isSessionForceRequiredError` 순수 함수 단위 테스트 + 각 mutation/query 훅의 성공·실패 경로 검증. MSW 없이 `adminScheduleApi` 직접 mock.
+
+| 케이스 | 검증 내용 |
+|--------|---------|
+| `isSessionForceRequiredError` (5) | null/비 AxiosError → false / 404/500 → false / 409 비 SESSION_SCHEDULE_FORCE_REQUIRED → false / 409 SESSION_SCHEDULE_FORCE_REQUIRED → true |
+| `useAdminMonthlySchedules` (2) | 성공 시 data 반환 / 실패 시 에러 |
+| `useAdminMonthlySessionList` (2) | 성공 시 data 반환 / 실패 시 에러 |
+| `useAdminScheduleDetail` (1) | 성공 시 data 반환 |
+| `useAdminSessionDetail` (1) | 성공 시 data 반환 |
+| `useCreateSchedule` (3) | 성공 토스트 + onSuccess 콜백 / 에러 토스트 / isPending 상태 |
+| `useDeleteSchedule` (3) | 성공 토스트 / 에러 토스트 / isPending 상태 |
+| `useCreateSessionGroup` (3) | 성공 토스트 / forceRequired 에러 처리 / 일반 에러 토스트 |
+| `useUpdateSessionGroup` (3) | 성공 토스트 / forceRequired 에러 처리 / 일반 에러 토스트 |
+| `useDeleteSessionGroup` (2) | 성공 토스트 / 에러 토스트 |
+
+### 미커버 브랜치
+
+| 내용 | 이유 |
+|------|------|
+| `useCreateSchedule`, `useDeleteSchedule` — `onSuccess` 콜백 null 분기 | 콜백 미전달 시 undefined 호출 방지 가드. 실제 사용처에서 항상 전달하므로 단위 테스트 추가 대비 ROI 낮음 |
+| `useCreateSessionGroup`/`useUpdateSessionGroup` — `onForceRequired` null 분기 | 위와 동일 |
+| 일부 query 에러 분기 | `useSuspenseQuery` 에러 경로는 ErrorBoundary 통합 테스트 대상 |
+
+---
+
+## useAdminScheduleDetailQuery (`src/hooks/queries/admin/useAdminScheduleDetailQuery.ts`)
+
+**Measured**: 2026-11-28
+**Test file**: `src/hooks/queries/admin/__tests__/useAdminScheduleDetailQuery.test.tsx`
+**Total tests**: 5
+
+### Coverage by file
+
+| File | Statements | Branches | Functions | Lines |
+|------|-----------|---------|---------|-------|
+| `useAdminScheduleDetailQuery.ts` | 100% | 100% | 100% | 100% |
+
+### Test composition
+
+#### `useAdminScheduleDetailQuery.test.tsx` (5 tests)
+
+`renderHook` + MSW(`/api/proxy/clubs/:clubId/schedules/:id`)로 상세 조회와 목록 데이터 대체를 검증한다.
+
+| Case | What is verified |
+|------|-----------------|
+| 응답 전 | 로딩 상태, 목록 데이터(제목·장소)로 상세 채움 |
+| 응답 후 | 제목·설명·주최자·참석자 수·참석자 매핑, clubId 반환 |
+| type 쿼리 | 일정 유형을 `type` 파라미터로 전달 |
+| 조회 실패 | 목록 데이터로 대체 (주최자 없음) |
+| clubId 없음 | 조회하지 않고 목록 데이터 사용 |
+
+---
+
+## useMonthNavigator (`src/hooks/useMonthNavigator.ts`)
+
+**Measured**: 2026-11-28
+**Test file**: `src/hooks/__tests__/useMonthNavigator.test.ts`
+**Total tests**: 6
+
+### Coverage by file
+
+| File | Statements | Branches | Functions | Lines |
+|------|-----------|---------|---------|-------|
+| `useMonthNavigator.ts` | 90.24% | 100% | 80% | 90.24% |
+
+### Test composition
+
+#### `useMonthNavigator.test.ts` (6 tests)
+
+| Case | What is verified |
+|------|-----------------|
+| 초기값 | 현재 년/월 |
+| prev / next | 이전·다음 달 이동 |
+| 연도 경계 | 1월 → 전년 12월, 12월 → 다음 해 1월 |
+| goToYearMonth | 지정한 년/월로 이동 |
+
+### Uncovered branches
+
+| Lines | Content | Reason |
+|-------|---------|--------|
+| 28–31 | `goToToday` | 기존 테스트에 없던 케이스. 컴포넌트 테스트(`AdminMobileScheduleView`)에서는 콜백으로만 검증 |
+
+---
+
 ## 추가 예정
 
 | 파일 | 우선순위 | 비고 |
