@@ -48,7 +48,13 @@ function TourTooltip({
         <div className="typo-body2 break-keep">{step.content}</div>
         <div className="flex items-center justify-end gap-200">
           {size > 1 && !isLastStep ? (
-            <Button {...skipProps} variant="tertiary" size="sm">
+            // 툴팁은 라이트 모드에서도 어두운 배경이라 tertiary 기본 글자색·호버 배경 대신 floating 토큰 사용
+            <Button
+              {...skipProps}
+              variant="tertiary"
+              size="sm"
+              className="text-text-on-floating hover:bg-floating-border active:bg-floating-divider"
+            >
               건너뛰기
             </Button>
           ) : null}
