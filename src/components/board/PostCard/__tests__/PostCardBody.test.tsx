@@ -4,6 +4,8 @@ import React from 'react';
 
 import { PostCardBody } from '@/components/board/PostCard/PostCardBody';
 import { useLineClamp } from '@/hooks/useLineClamp';
+import { resolveContentFileUrls } from '@/lib/board/resolveContentFileUrls';
+import { FILE_URL_ENVIRONMENTS, fileUrlsIn } from '@/test-utils/fileUrlEnvironments';
 
 jest.mock('isomorphic-dompurify', () => ({
   __esModule: true,
@@ -122,6 +124,53 @@ describe('PostCardBody', () => {
       setupLineClamp({ isClamped: true, isExpanded: true });
       render(<PostCardBody content="<p>내용</p>" expandable />);
       expect(screen.queryByRole('button', { name: '이어서 보기' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('파일 첨부 카드 (HTML 렌더링 경로)', () => {
+    const STORAGE_KEY =
+      'POST/2026-10/f474b69c-a73c-4ae9-83be-8053f681419c_Leets(8)D_9주차 [최종].pdf';
+    const ORIGINAL_NAME = 'Leets(8)D_9주차 [최종].pdf';
+
+    function attachmentHtml(src: string, fileName?: string) {
+      const nameAttr = fileName === undefined ? '' : ` data-file-name="${fileName}"`;
+      return `<div data-file-attachment="" data-src="${src}"${nameAttr}></div>`;
+    }
+
+    function getDownloadParams() {
+      const link = screen.getByRole('link');
+      const href = new URL(link.getAttribute('href')!, 'http://localhost');
+      return { link, href };
+    }
+
+    it.each(FILE_URL_ENVIRONMENTS)(
+      '$name 환경: 응답 fileUrl로 원본 파일명 다운로드 링크를 만든다',
+      (env) => {
+        const { responseUrl, contentUrl } = fileUrlsIn(env, STORAGE_KEY);
+        // PostDetailContent와 같이 본문 주소를 응답 fileUrl로 치환한 뒤 렌더링한다
+        const content = resolveContentFileUrls(
+          attachmentHtml(contentUrl, `f474b69c-a73c-4ae9-83be-8053f681419c_${ORIGINAL_NAME}`),
+          [{ fileUrl: responseUrl, storageKey: STORAGE_KEY }],
+        );
+
+        render(<PostCardBody content={content} />);
+
+        const { link, href } = getDownloadParams();
+        expect(href.pathname).toBe('/api/download');
+        expect(href.searchParams.get('url')).toBe(responseUrl);
+        expect(href.searchParams.get('fileName')).toBe(ORIGINAL_NAME);
+        expect(link).toHaveAttribute('download', ORIGINAL_NAME);
+        expect(link).not.toHaveAttribute('target');
+        expect(link).toHaveTextContent(ORIGINAL_NAME);
+      },
+    );
+
+    it('data-file-name이 없으면 저장 키에서 UUID를 뗀 이름을 쓴다', () => {
+      const { contentUrl } = fileUrlsIn(FILE_URL_ENVIRONMENTS[0], STORAGE_KEY);
+
+      render(<PostCardBody content={attachmentHtml(contentUrl)} />);
+
+      expect(getDownloadParams().href.searchParams.get('fileName')).toBe(ORIGINAL_NAME);
     });
   });
 });

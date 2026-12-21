@@ -42,6 +42,7 @@ jest.mock('@/stores/usePostStore', () => ({
 import { updatePost as updatePostApi } from '@/lib/actions/board';
 import { validatePost } from '@/hooks/board/validatePost';
 import { usePostStore } from '@/stores/usePostStore';
+import { FILE_URL_ENVIRONMENTS, fileUrlsIn } from '@/test-utils/fileUrlEnvironments';
 
 const mockUpdatePostApi = updatePostApi as jest.Mock;
 const mockValidatePost = validatePost as jest.Mock;
@@ -128,49 +129,54 @@ describe('useUpdatePost', () => {
   });
 
   describe('이미지 URL 순서 정렬', () => {
-    it('HTML 등장 순서대로 파일을 정렬하여 API에 전달한다', async () => {
-      const fileA = makeFile({
-        id: 'a',
-        fileUrl: 'https://example.com/a.png',
-        storageKey: 'k/a',
-        fileName: 'a.png',
-        isExisting: false,
-      });
-      const fileB = makeFile({
-        id: 'b',
-        fileUrl: 'https://example.com/b.png',
-        storageKey: 'k/b',
-        fileName: 'b.png',
-        isExisting: false,
-      });
+    it.each(FILE_URL_ENVIRONMENTS)(
+      '$name 환경: HTML 등장 순서대로 파일을 정렬하여 API에 전달한다',
+      async (env) => {
+        const a = fileUrlsIn(env, 'POST/2026-10/uuid_a.png');
+        const b = fileUrlsIn(env, 'POST/2026-10/uuid_b.png');
+        const fileA = makeFile({
+          id: 'a',
+          fileUrl: a.responseUrl,
+          storageKey: 'POST/2026-10/uuid_a.png',
+          fileName: 'a.png',
+          isExisting: false,
+        });
+        const fileB = makeFile({
+          id: 'b',
+          fileUrl: b.responseUrl,
+          storageKey: 'POST/2026-10/uuid_b.png',
+          fileName: 'b.png',
+          isExisting: false,
+        });
 
-      // b가 a보다 먼저 HTML에 등장
-      const content =
-        '<img src="https://example.com/b.png" /><img src="https://example.com/a.png" />';
+        // b가 a보다 먼저 HTML에 등장. 본문에는 업로드에 쓴 주소(prod는 S3)가 저장된다
+        const content = `<img src="${b.contentUrl}" /><img src="${a.contentUrl}" />`;
 
-      mockGetState.mockReturnValue(
-        makeStoreState({ files: [fileA, fileB], content, _snapshot: null }),
-      );
-      mockUpdatePostApi.mockResolvedValue({ id: 1, boardId: 10 });
+        mockGetState.mockReturnValue(
+          makeStoreState({ files: [fileA, fileB], content, _snapshot: null }),
+        );
+        mockUpdatePostApi.mockResolvedValue({ id: 1, boardId: 10 });
 
-      const queryClient = createQueryClient();
-      const { result } = renderHook(() => useUpdatePost(), { wrapper: createWrapper(queryClient) });
+        const queryClient = createQueryClient();
+        const { result } = renderHook(() => useUpdatePost(), {
+          wrapper: createWrapper(queryClient),
+        });
 
-      act(() => {
-        result.current.updatePost(1);
-      });
+        act(() => {
+          result.current.updatePost(1);
+        });
 
-      await waitFor(() => expect(mockUpdatePostApi).toHaveBeenCalled());
+        await waitFor(() => expect(mockUpdatePostApi).toHaveBeenCalled());
 
-      const [, , , payload] = mockUpdatePostApi.mock.calls[0] as [
-        unknown,
-        unknown,
-        unknown,
-        { files: Array<{ fileName: string }> | null },
-      ];
-      expect(payload.files?.[0].fileName).toBe('b.png');
-      expect(payload.files?.[1].fileName).toBe('a.png');
-    });
+        const [, , , payload] = mockUpdatePostApi.mock.calls[0] as [
+          unknown,
+          unknown,
+          unknown,
+          { files: Array<{ fileName: string }> | null },
+        ];
+        expect(payload.files?.map((f) => f.fileName)).toEqual(['b.png', 'a.png']);
+      },
+    );
 
     it('src 속성의 &amp; 엔티티를 디코딩하여 fileUrl과 비교한다', async () => {
       const url = 'https://s3.example.com/img?foo=1&bar=2';
