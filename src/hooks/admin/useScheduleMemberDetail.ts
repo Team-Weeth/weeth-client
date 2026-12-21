@@ -22,7 +22,7 @@ function useScheduleMemberDetail() {
     [],
   );
 
-  // TODO: [API] 일정 상세의 주최자·참석자에 clubMemberId 추가 후 이름 검색 대신 id로 조회 (WTH-75)
+  // TODO: [API] 일정 상세의 주최자·참석자에 clubMemberId 추가 후 이름 검색 대신 id로 조회 (WTH-118)
   const openMember = async (target: AttendeeInfo) => {
     if (!clubId) return;
     const requestId = ++requestIdRef.current;

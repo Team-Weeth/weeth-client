@@ -1,0 +1,52 @@
+'use client';
+
+import { Suspense, useEffect, useRef, type ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+
+import { adminQueryKeys } from '@/hooks/queries/admin/adminQueryKeys';
+import { useClubId } from '@/stores';
+import type { ScheduleType } from '@/types/admin/schedule';
+
+interface ScheduleEditBoundaryProps {
+  /** 수정할 일정이 정해지지 않았으면 null */
+  scheduleId: number | null;
+  scheduleType: ScheduleType;
+  fallback: ReactNode;
+  children: ReactNode;
+}
+
+/**
+ * 수정 폼의 Suspense 경계. 닫힐 때 폼 초기값 캐시를 제거해 다시 열 때 최신 값을 받은 뒤 채움.
+ * 로딩 중에 닫으면 안쪽 폼은 마운트된 적이 없어 정리 코드가 실행되지 않으므로 경계 바깥에서 제거
+ */
+function ScheduleEditBoundary({
+  scheduleId,
+  scheduleType,
+  fallback,
+  children,
+}: ScheduleEditBoundaryProps) {
+  const clubId = useClubId();
+  const queryClient = useQueryClient();
+  const mountedIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (scheduleId === null) return;
+    const mountedId = `${clubId}-${scheduleType}-${scheduleId}`;
+    mountedIdRef.current = mountedId;
+
+    return () => {
+      mountedIdRef.current = null;
+      // Strict Mode의 재마운트에서 조회 중인 요청까지 지우지 않도록, 다시 마운트됐는지 확인한 뒤 제거
+      queueMicrotask(() => {
+        if (mountedIdRef.current === mountedId) return;
+        queryClient.removeQueries({
+          queryKey: adminQueryKeys.scheduleEditDetail(clubId, scheduleType, scheduleId),
+        });
+      });
+    };
+  }, [queryClient, clubId, scheduleType, scheduleId]);
+
+  return <Suspense fallback={fallback}>{children}</Suspense>;
+}
+
+export { ScheduleEditBoundary, type ScheduleEditBoundaryProps };

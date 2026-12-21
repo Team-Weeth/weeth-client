@@ -38,6 +38,8 @@ function EditScheduleModal({ open, onOpenChange, schedule, onDelete }: EditSched
     <EditModalShell
       open={open}
       onOpenChange={onOpenChange}
+      scheduleId={schedule.id}
+      scheduleType="EVENT"
       hasChangesRef={hasChangesRef}
       requestCloseRef={requestCloseRef}
       fallback={<EditScheduleModalLoading onClose={handleClose} />}

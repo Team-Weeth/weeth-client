@@ -14,7 +14,7 @@ import type {
   UpdateSessionBody,
 } from '@/types/admin/session';
 
-// TODO: [API] 서버 WTH-69(#149)·WTH-84(#153) 머지·dev 배포 후 실제 응답으로 재검증 (WTH-75)
+// TODO: [API] 서버 WTH-69(#149) 머지·dev 배포 후 실제 응답으로 재검증 (WTH-75)
 export const adminScheduleApi = {
   /** 일반 일정 + 정기모임 기간별 통합 조회. start·end는 ISO 로컬 일시 */
   getMonthlySchedules: (clubId: string, start: string, end: string, cardinal?: number) =>

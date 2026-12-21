@@ -1,4 +1,5 @@
 import {
+  queryOptions,
   useMutation,
   useQuery,
   useQueryClient,
@@ -22,7 +23,7 @@ import type {
   UpdateSessionBody,
 } from '@/types/admin/session';
 import { MutationCallbacks } from '@/types';
-import { adminScheduleDetailQueryOptions } from '@/hooks/queries/admin/useAdminScheduleDetailQuery';
+import { adminScheduleEditDetailQueryOptions } from '@/hooks/queries/admin/useAdminScheduleDetailQuery';
 import { addYearsToDateInput, toDateInputValue } from '@/utils/shared/date';
 import { toCalendarGridRange } from '@/utils/shared/calendar';
 import { adminQueryKeys } from './adminQueryKeys';
@@ -45,10 +46,7 @@ function isSessionInProgressDeleteError(error: unknown): boolean {
 
 export { isSessionForceRequiredError, isSessionInProgressDeleteError };
 
-/**
- * 수정 폼은 열 때 받은 상세로 초기값을 한 번만 채우므로, 무효화만 하면 다른 회차의 예전 캐시로 폼이 열림.
- * 화면에 없는 상세 캐시는 제거해 다음에 열 때 새로 조회
- */
+/** 반복 수정은 다른 회차도 바꾸므로, 화면에 없는 상세 캐시를 제거해 다음에 열 때 예전 값이 먼저 보이는 것을 방지 */
 function removeInactiveScheduleDetails(queryClient: QueryClient, clubId: string | null) {
   queryClient.removeQueries({
     queryKey: adminQueryKeys.scheduleDetails(clubId),
@@ -121,33 +119,45 @@ export function useAdminUpcomingSchedules(cardinal?: number) {
   });
 }
 
-/** 해당 월에 걸친 정기모임 목록. 기간에 걸친 반복 그룹은 그룹 전체 회차로 채워서 응답 */
-export function useAdminMonthlySessionList(year: number, month: number, cardinal?: number) {
-  const clubId = useClubId();
+/** 해당 월에 걸친 정기모임 목록 쿼리 옵션. 기간에 걸친 반복 그룹은 그룹 전체 회차로 채워서 응답 */
+export function adminMonthlySessionListQueryOptions(
+  clubId: string | null,
+  year: number,
+  month: number,
+  cardinal?: number,
+) {
   const period = toMonthRange(year, month);
 
-  return useQuery({
+  return queryOptions({
     queryKey: adminQueryKeys.monthlySession(clubId, year, month, cardinal),
     queryFn: async () => {
       const res = await adminScheduleApi.getSessionList(clubId!, { cardinal, period });
       return res.data.data;
     },
-    enabled: !!clubId,
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
+  });
+}
+
+export function useAdminMonthlySessionList(year: number, month: number, cardinal?: number) {
+  const clubId = useClubId();
+
+  return useQuery({
+    ...adminMonthlySessionListQueryOptions(clubId, year, month, cardinal),
+    enabled: !!clubId,
   });
 }
 
 /** 일정 상세 (수정 폼 초기값용, Suspense) */
 export function useAdminScheduleDetail(eventId: number) {
   const clubId = useClubId();
-  return useSuspenseQuery(adminScheduleDetailQueryOptions(clubId, eventId, 'EVENT'));
+  return useSuspenseQuery(adminScheduleEditDetailQueryOptions(clubId, eventId, 'EVENT'));
 }
 
 /** 정기모임 상세 (수정 폼 초기값용, Suspense). 기수·반복 설정 초기값 포함 */
 export function useAdminSessionDetail(sessionId: number) {
   const clubId = useClubId();
-  return useSuspenseQuery(adminScheduleDetailQueryOptions(clubId, sessionId, 'SESSION'));
+  return useSuspenseQuery(adminScheduleEditDetailQueryOptions(clubId, sessionId, 'SESSION'));
 }
 
 export function useCreateSchedule() {
