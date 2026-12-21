@@ -27,6 +27,8 @@ type ImageListProps = {
   showThumbnails?: boolean;
   /** Set true for the first above-the-fold image list to mark the first image as LCP */
   priority?: boolean;
+  /** 1장일 때 컨테이너 안 이미지 정렬. 댓글은 본문 텍스트와 맞춰 왼쪽 정렬한다 */
+  singleImageAlign?: 'center' | 'start';
 } & (
   | { removable: true; onRemove: (id: string | number, fileUrl: string) => void }
   | { removable?: false; onRemove?: never }
@@ -40,6 +42,7 @@ function ImageList({
   removable,
   onRemove,
   priority = false,
+  singleImageAlign = 'center',
 }: ImageListProps) {
   const { ref, scrollToEnd, ...scrollHandlers } = useDragScroll();
   const [viewerOpen, setViewerOpen] = useState(false);
@@ -98,7 +101,7 @@ function ImageList({
           <ImageCard
             item={files[0]}
             className="h-[182px] w-full"
-            imgClassName="object-contain"
+            imgClassName={cn('object-contain', singleImageAlign === 'start' && 'object-left')}
             sizes="(max-width: 696px) calc(100vw - 32px), 832px"
             removable={removable}
             onRemove={onRemove}

@@ -10,7 +10,9 @@ interface CommentAttachmentsProps {
 function CommentAttachments({ imageFileUrls, nonImageFileUrls }: CommentAttachmentsProps) {
   return (
     <>
-      {imageFileUrls && imageFileUrls.length > 0 && <ImageList files={imageFileUrls} viewable />}
+      {imageFileUrls && imageFileUrls.length > 0 && (
+        <ImageList files={imageFileUrls} viewable singleImageAlign="start" />
+      )}
       {nonImageFileUrls && nonImageFileUrls.length > 0 && <FileList files={nonImageFileUrls} />}
     </>
   );
