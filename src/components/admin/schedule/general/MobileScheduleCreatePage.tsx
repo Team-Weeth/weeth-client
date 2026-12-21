@@ -9,7 +9,6 @@ import {
 import { DiscardConfirmArea } from '@/components/admin/schedule/modal/DiscardConfirmArea';
 import { ScheduleFormBody } from '@/components/admin/schedule/modal/ScheduleFormBody';
 import { SessionScheduleForm } from '@/components/admin/schedule/modal/SessionScheduleForm';
-import { TourModalHold } from '@/components/tour/TourModalHold';
 import { useCreateScheduleForm } from '@/hooks/admin/useCreateScheduleForm';
 import { useCreateSessionForm } from '@/hooks/admin/useCreateSessionForm';
 import { useTourContext } from '@/hooks/tour/useTourContext';
@@ -151,8 +150,6 @@ function CreatePageLayout({
       }
       footer={<MobileEditSaveButton disabled={saveDisabled} onClick={onSave} />}
     >
-      {/* 목록 화면이 숨겨져 페이지 투어의 대상이 없으므로 모달처럼 보류 */}
-      <TourModalHold />
       {children}
     </MobileEditPageFrame>
   );

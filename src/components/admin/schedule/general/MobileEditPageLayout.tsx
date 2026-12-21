@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/DropdownMenu';
 import { DiscardConfirmArea } from '@/components/admin/schedule/modal/DiscardConfirmArea';
+import { TourModalHold } from '@/components/tour/TourModalHold';
 import AdminBackIcon from '@/assets/icons/admin/ic_admin_back.svg';
 import AdminMeatballIcon from '@/assets/icons/admin/ic_admin_meatball.svg';
 import { ADMIN_DEFAULT_TYPO } from '@/constants/admin/typography.constants';
@@ -133,6 +134,8 @@ function MobileEditPageFrame({
       aria-label={title}
       className={cn('bg-container-neutral flex h-full flex-col overflow-hidden pt-300', className)}
     >
+      {/* 목록 화면이 숨겨져 페이지 투어의 대상이 없으므로 모달처럼 보류 */}
+      <TourModalHold />
       {/* Page navigation — 목록 화면과 같은 높이 40, padding 4/8. 아래 12px은 시안의 헤더 묶음 padding */}
       <div className="flex shrink-0 flex-col pb-300">
         <div className="flex h-10 flex-col items-start gap-100 self-stretch px-200 py-100">

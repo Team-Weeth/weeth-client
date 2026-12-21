@@ -187,4 +187,27 @@ test.describe('어드민 일정 투어 — 모바일', () => {
     await page.getByRole('button', { name: '뒤로 가기', exact: true }).click();
     await expect(tourTitle(page, '일정 만들기')).toBeVisible({ timeout: 10_000 });
   });
+
+  test('투어가 뜨기 전에 수정 페이지를 열면 투어를 보류하고 돌아오면 보여준다', async ({
+    page,
+  }) => {
+    await page.goto(`/${clubId}/admin/schedule/overview`, { waitUntil: 'commit' });
+    const edit = page.getByRole('article').getByRole('button', { name: '수정' }).first();
+    // 데이터가 오기 전에도 빈 목록 문구가 잠깐 보이므로 버튼이 나타나는지로 일정 유무 판단
+    const hasSchedule = await edit.waitFor({ timeout: 15_000 }).then(
+      () => true,
+      () => false,
+    );
+    test.skip(!hasSchedule, '이번 달 일반 일정이 없으면 확인 불가');
+    // 투어 오버레이가 뜨는 시점과 무관하게 누르도록 DOM 클릭 사용
+    await edit.evaluate((element: HTMLElement) => element.click());
+
+    await expect(page.getByRole('region', { name: '일반 일정 수정' })).toBeVisible();
+    // 투어 시작 지연(startDelayMs 600)보다 충분히 기다린 뒤 확인
+    await page.waitForTimeout(2_000);
+    await expect(page.locator('.react-joyride__overlay')).toHaveCount(0);
+
+    await page.getByRole('button', { name: '뒤로 가기', exact: true }).click();
+    await expect(tourTitle(page, '일정 종류별로 관리')).toBeVisible({ timeout: 10_000 });
+  });
 });

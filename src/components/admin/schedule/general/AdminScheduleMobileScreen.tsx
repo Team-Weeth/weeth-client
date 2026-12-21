@@ -8,6 +8,7 @@ import { AdminScheduleCreateSheet } from '@/components/admin/schedule/general/Ad
 import { AdminScheduleMobileDetailView } from '@/components/admin/schedule/general/AdminScheduleMobileDetailView';
 import { AdminScheduleMobileSearch } from '@/components/admin/schedule/general/AdminScheduleMobileSearch';
 import { AdminScheduleMonthPickerView } from '@/components/admin/schedule/general/AdminScheduleMonthPickerView';
+import { TourModalHold } from '@/components/tour/TourModalHold';
 import { CONTENT_FADE_IN_CLASS } from '@/constants/admin/motion.constants';
 import type { Cardinal } from '@/types/admin/cardinal';
 import type { Schedule, ScheduleType } from '@/types/admin/schedule';
@@ -91,6 +92,8 @@ function AdminScheduleMobileScreen({
   return (
     // 화면 높이에 고정하고 일정 목록만 내부에서 스크롤한다
     <div hidden={hidden} className="tablet:hidden h-full overflow-hidden bg-neutral-300">
+      {/* 상세·월 이동·검색 화면이 투어 대상을 없애거나 가리는 동안 페이지 투어 보류 */}
+      {(!isCalendarView || isSearchOpen) && <TourModalHold />}
       {detailTarget ? (
         <AdminScheduleMobileDetailView
           key={detailTarget.id}
