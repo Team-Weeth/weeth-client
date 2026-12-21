@@ -162,7 +162,7 @@ const TOUR_BASE_OPTIONS = {
 | Route matches | `definition.match(pathname)` | Tour skipped |
 | Role allowed | `useUserRole()` | Tour skipped |
 | Feature flag on | `features[requiresFeature]` (prop from the RSC layout) | Tour skipped |
-| Viewport | `definition.minViewport === 'tablet'` → `useIsTablet()` (≥696px) | Tour skipped |
+| Viewport | `definition.viewport`: `'tablet'` (≥696px) / `'mobile'` (<696px), via `useIsTablet()`; omitted = every width. Use separate tours per width when the target elements differ | Tour skipped |
 | Context matches | `definition.context` ? `contexts.includes(context)` : `contexts.length === 0` | Tour skipped |
 | No open modal (page tours only) | `!definition.context` → `openModals.length === 0` | Tour skipped — held, resumes when the modal closes |
 | Not expired | `today <= expiresAt` (KST, inclusive; omitted = never expires) | Tour skipped |
@@ -176,14 +176,14 @@ Only one tour is active at a time — a single `activeTourId` slot in `useTourSt
 
 Every modal in `components/ui` — `DialogContent`, `AlertDialogContent`, `SheetContent`, `BottomSheetContent` — renders `<TourModalHold />` inside its Radix/vaul `Content`, so page tours (no `context`) are held while any of them is open; a context tour still runs inside its own modal. The hold lives inside `Content` on purpose: the wrapper components render even while closed, `Content` only mounts when open. A new modal primitive outside these four must render `<TourModalHold />` the same way.
 
-A page tour interrupted by a modal (or by any other gate dropping mid-run, e.g. the viewport shrinking below `minViewport`) is not marked seen. `TourRunner` saves `{ index, startedAt, viewedStepIds }` to the memory-only `progress` map — keyed like `completed` (`getTourSeenKey`), so progress never leaks across clubs — on the first `EVENTS.TOUR_START` and on every `EVENTS.TOOLTIP`; when the tour becomes eligible again it calls `controls.start(savedIndex)`, skips `tour_started`, and does not re-count already viewed steps. `TOUR_END` clears the entry. Progress does not survive a reload.
+A page tour interrupted by a modal (or by any other gate dropping mid-run, e.g. the viewport crossing the `viewport` boundary) is not marked seen. `TourRunner` saves `{ index, startedAt, viewedStepIds }` to the memory-only `progress` map — keyed like `completed` (`getTourSeenKey`), so progress never leaks across clubs — on the first `EVENTS.TOUR_START` and on every `EVENTS.TOOLTIP`; when the tour becomes eligible again it calls `controls.start(savedIndex)`, skips `tour_started`, and does not re-count already viewed steps. `TOUR_END` clears the entry. Progress does not survive a reload.
 
 ## Tours Inside a Dialog
 
 A tour whose target lives inside a modal sets `definition.context` (`TourContextId` in `src/tours/types.ts`). The modal registers the context while the relevant view is open:
 
 ```tsx
-useTourContext('session-create-modal', open && activeTab === 'SESSION');
+useTourContext('session-create', open && activeTab === 'SESSION');
 ```
 
 - A tour with a `context` runs only while that context is open; while any context or modal is open, tours without one are held (see "Modal hold"), so a page tour never runs over the modal.

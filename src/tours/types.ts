@@ -7,12 +7,17 @@ import type { Step } from 'react-joyride';
  * A tour definition's own generic (below) is NOT constrained to this — see src/tours/examples/
  * for a reference implementation that is never registered.
  */
-type TourId = 'admin-schedule' | 'admin-schedule-overview' | 'admin-session-recurrence';
+type TourId =
+  | 'admin-schedule'
+  | 'admin-schedule-overview'
+  | 'admin-session-recurrence'
+  | 'admin-schedule-mobile'
+  | 'admin-schedule-overview-mobile';
 
 type TourScope = 'main' | 'admin';
 
 /** 투어 대상을 가진 모달 등, 열려 있는 동안만 해당 투어를 실행하는 UI 영역 */
-type TourContextId = 'session-create-modal';
+type TourContextId = 'session-create';
 
 /** `<tour-id>.<step-id>` — the attribute value and the selector both derive from this one literal. */
 type TourTargetId<T extends string = string> = `${T}.${string}`;
@@ -29,10 +34,11 @@ interface TourDefinition<T extends string = string> {
   roles?: Role[];
   requiresFeature?: keyof ClubFeatures;
   /**
-   * `'tablet'`이면 뷰포트 696px 이상에서만 실행. 데스크톱 트리에만 대상이 있는 투어용 —
-   * 모바일에서는 대상을 못 찾아 실패로 기록되고 매 진입마다 재시도되므로 미리 제외
+   * `'tablet'`이면 뷰포트 696px 이상, `'mobile'`이면 696px 미만에서만 실행. 생략하면 폭과 무관
+   * 한쪽 트리에만 대상이 있는 투어용 — 반대 폭에서는 대상을 못 찾아 실패로 기록되고
+   * 매 진입마다 재시도되므로 미리 제외
    */
-  minViewport?: 'tablet';
+  viewport?: 'tablet' | 'mobile';
   /**
    * 모달 등 특정 UI가 열려 있을 때만 실행할 투어의 컨텍스트 id (`useTourContext`로 등록).
    * 컨텍스트가 하나라도 열려 있으면 컨텍스트 없는 페이지 투어는 실행하지 않음

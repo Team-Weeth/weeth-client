@@ -28,24 +28,32 @@ function buildInput(overrides: Partial<SelectEligibleTourInput> = {}): SelectEli
   };
 }
 
-describe('selectEligibleTour — minViewport', () => {
-  const tabletOnlyTour = { ...EXAMPLE_ADMIN_WARNING_TOUR, minViewport: 'tablet' as const };
+describe('selectEligibleTour — viewport', () => {
+  const tabletOnlyTour = { ...EXAMPLE_ADMIN_WARNING_TOUR, viewport: 'tablet' as const };
 
-  it('minViewport가 tablet이면 696px 미만에서 null을 반환한다', () => {
+  it('viewport가 tablet이면 696px 미만에서 null을 반환한다', () => {
     expect(selectEligibleTour([tabletOnlyTour], buildInput({ isTabletUp: false }))).toBeNull();
   });
 
-  it('minViewport가 tablet이면 696px 이상에서 반환한다', () => {
+  it('viewport가 tablet이면 696px 이상에서 반환한다', () => {
     expect(selectEligibleTour([tabletOnlyTour], buildInput())?.id).toBe('admin-warning');
   });
 
-  it('minViewport가 없으면 뷰포트와 무관하게 반환한다', () => {
+  it.each([
+    [true, undefined],
+    [false, 'admin-warning'],
+  ])('viewport가 mobile이고 696px 이상 여부가 %s이면 %s을 반환한다', (isTabletUp, expectedId) => {
+    const mobileOnlyTour = { ...EXAMPLE_ADMIN_WARNING_TOUR, viewport: 'mobile' as const };
+    expect(selectEligibleTour([mobileOnlyTour], buildInput({ isTabletUp }))?.id).toBe(expectedId);
+  });
+
+  it('viewport가 없으면 뷰포트와 무관하게 반환한다', () => {
     expect(selectEligibleTour(tours, buildInput({ isTabletUp: false }))?.id).toBe('admin-warning');
   });
 });
 
 describe('selectEligibleTour — context', () => {
-  const modalTour = { ...EXAMPLE_ADMIN_WARNING_TOUR, context: 'session-create-modal' as const };
+  const modalTour = { ...EXAMPLE_ADMIN_WARNING_TOUR, context: 'session-create' as const };
 
   it('context가 있는 투어는 해당 컨텍스트가 열려 있지 않으면 null을 반환한다', () => {
     expect(selectEligibleTour([modalTour], buildInput())).toBeNull();
@@ -53,7 +61,7 @@ describe('selectEligibleTour — context', () => {
 
   it('context가 있는 투어는 해당 컨텍스트가 열려 있으면 반환한다', () => {
     expect(
-      selectEligibleTour([modalTour], buildInput({ activeContexts: ['session-create-modal'] }))?.id,
+      selectEligibleTour([modalTour], buildInput({ activeContexts: ['session-create'] }))?.id,
     ).toBe('admin-warning');
   });
 
@@ -65,14 +73,14 @@ describe('selectEligibleTour — context', () => {
     expect(
       selectEligibleTour(
         [modalTour],
-        buildInput({ activeContexts: ['session-create-modal'], hasOpenModal: true }),
+        buildInput({ activeContexts: ['session-create'], hasOpenModal: true }),
       )?.id,
     ).toBe('admin-warning');
   });
 
   it('context가 없는 투어는 어떤 컨텍스트든 열려 있으면 null을 반환한다', () => {
     expect(
-      selectEligibleTour(tours, buildInput({ activeContexts: ['session-create-modal'] })),
+      selectEligibleTour(tours, buildInput({ activeContexts: ['session-create'] })),
     ).toBeNull();
   });
 });

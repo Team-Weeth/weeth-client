@@ -21,6 +21,8 @@ import SearchIcon from '@/assets/icons/search.svg';
 import { ADMIN_DEFAULT_TYPO } from '@/constants/admin/typography.constants';
 import { formatShortYearMonth } from '@/utils/admin/scheduleUtils';
 import { resolveSessionEditContext } from '@/utils/admin/scheduleFormUtils';
+import { tourTarget } from '@/tours/target';
+import { ADMIN_SCHEDULE_OVERVIEW_MOBILE_TARGETS } from '@/tours/definitions/admin-schedule-overview-mobile';
 import type { Cardinal } from '@/types/admin/cardinal';
 import type { Schedule, ScheduleType } from '@/types/admin/schedule';
 import type { AdminSession, AdminSessionGroup } from '@/types/admin/session';
@@ -324,6 +326,7 @@ function MobileScheduleOverview({
                   aria-label="검색"
                   className="flex size-8 cursor-pointer items-center justify-center"
                   onClick={() => changeSearchMode('icon')}
+                  {...tourTarget(ADMIN_SCHEDULE_OVERVIEW_MOBILE_TARGETS.search)}
                 >
                   <Icon src={SearchIcon} size={21} className="text-icon-normal" />
                 </button>
@@ -345,6 +348,7 @@ function MobileScheduleOverview({
           <div
             role="tablist"
             aria-label="일정 유형"
+            {...tourTarget(ADMIN_SCHEDULE_OVERVIEW_MOBILE_TARGETS.typeTabs)}
             className="bg-background relative flex gap-[5px] rounded-md p-[5px]"
           >
             {/* PC 뷰처럼 선택 배경 하나가 옆 탭으로 미끄러진다. 두 탭 너비가 같아 transform으로 옮긴다. */}

@@ -8,23 +8,32 @@ describe('TOUR_REGISTRY', () => {
       'admin-schedule',
       'admin-schedule-overview',
       'admin-session-recurrence',
+      'admin-schedule-mobile',
+      'admin-schedule-overview-mobile',
     ]);
   });
 
   it.each([
-    ['/club-1/admin/schedule', 'admin-schedule'],
-    ['/club-1/admin/schedule/overview', 'admin-schedule-overview'],
-  ])('%s에는 컨텍스트 없는 투어 중 %s만 일치한다', (pathname, expectedId) => {
-    const matched = listRegisteredTours().filter((tour) => !tour.context && tour.match(pathname));
+    ['/club-1/admin/schedule', 'tablet', 'admin-schedule'],
+    ['/club-1/admin/schedule', 'mobile', 'admin-schedule-mobile'],
+    ['/club-1/admin/schedule/overview', 'tablet', 'admin-schedule-overview'],
+    ['/club-1/admin/schedule/overview', 'mobile', 'admin-schedule-overview-mobile'],
+  ])('%s의 %s 폭에는 컨텍스트 없는 투어 중 %s만 일치한다', (pathname, viewport, expectedId) => {
+    const matched = listRegisteredTours().filter(
+      (tour) =>
+        !tour.context && tour.match(pathname) && (!tour.viewport || tour.viewport === viewport),
+    );
     expect(matched.map((tour) => tour.id)).toEqual([expectedId]);
   });
 
   it.each(['/club-1/admin/schedule', '/club-1/admin/schedule/overview'])(
-    '세션 반복 설정 투어는 %s에서 세션 생성 모달 컨텍스트로만 실행된다',
+    '세션 반복 설정 투어는 %s에서 세션 생성 컨텍스트로만 실행된다',
     (pathname) => {
       const tour = TOUR_REGISTRY['admin-session-recurrence'];
       expect(tour.match(pathname)).toBe(true);
-      expect(tour.context).toBe('session-create-modal');
+      expect(tour.context).toBe('session-create');
+      // PC 모달과 모바일 생성 페이지가 같은 폼을 쓰므로 폭 제한 없음
+      expect(tour.viewport).toBeUndefined();
     },
   );
 

@@ -27,7 +27,7 @@ function CreateScheduleModal({
   activeTab,
 }: CreateScheduleModalProps) {
   const handleClose = () => onOpenChange(false);
-  useTourContext('session-create-modal', open && activeTab === 'SESSION');
+  useTourContext('session-create', open && activeTab === 'SESSION');
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

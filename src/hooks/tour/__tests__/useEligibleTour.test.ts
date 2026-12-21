@@ -83,9 +83,9 @@ describe('useEligibleTour', () => {
     expect(result.current?.id).toBe(expectedId);
   });
 
-  it('뷰포트 696px 미만이면 minViewport가 tablet인 투어의 락을 획득하지 않는다', () => {
+  it('뷰포트 696px 미만이면 viewport가 tablet인 투어의 락을 획득하지 않는다', () => {
     (useIsTablet as jest.Mock).mockReturnValue(false);
-    mockRegisteredTours = [{ ...FIXTURE_TOUR, minViewport: 'tablet' }];
+    mockRegisteredTours = [{ ...FIXTURE_TOUR, viewport: 'tablet' }];
 
     const { result } = renderEligibleTour();
 

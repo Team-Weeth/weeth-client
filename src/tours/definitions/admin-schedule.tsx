@@ -41,7 +41,7 @@ const ADMIN_SCHEDULE_TOUR: TourDefinition<'admin-schedule'> = {
   scope: 'admin',
   priority: 10,
   match: (pathname) => pathname.endsWith('/admin/schedule'),
-  minViewport: 'tablet',
+  viewport: 'tablet',
   expiresAt: ADMIN_SCHEDULE_TOUR_EXPIRES_AT,
   startDelayMs: 600,
   steps: ADMIN_SCHEDULE_STEPS,

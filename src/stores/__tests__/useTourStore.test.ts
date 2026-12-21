@@ -118,22 +118,22 @@ describe('suppress / release', () => {
 describe('enterContext / leaveContext', () => {
   it('enterContext는 컨텍스트를 추가하고 leaveContext는 제거한다', () => {
     act(() => {
-      useTourStore.getState().enterContext('session-create-modal');
+      useTourStore.getState().enterContext('session-create');
     });
-    expect(useTourStore.getState().contexts).toEqual(['session-create-modal']);
+    expect(useTourStore.getState().contexts).toEqual(['session-create']);
 
     act(() => {
-      useTourStore.getState().leaveContext('session-create-modal');
+      useTourStore.getState().leaveContext('session-create');
     });
     expect(useTourStore.getState().contexts).toEqual([]);
   });
 
   it('같은 컨텍스트를 두 번 등록해도 중복되지 않는다 (멱등)', () => {
     act(() => {
-      useTourStore.getState().enterContext('session-create-modal');
-      useTourStore.getState().enterContext('session-create-modal');
+      useTourStore.getState().enterContext('session-create');
+      useTourStore.getState().enterContext('session-create');
     });
-    expect(useTourStore.getState().contexts).toEqual(['session-create-modal']);
+    expect(useTourStore.getState().contexts).toEqual(['session-create']);
   });
 });
 
@@ -214,7 +214,7 @@ describe('persist — 메모리 전용 필드 제외', () => {
       completed: { 'a:b:c': 1 },
       activeTourId: 'admin-warning',
       suppressors: ['home-tutorial'],
-      contexts: ['session-create-modal'],
+      contexts: ['session-create'],
       openModals: ['dialog-1'],
       progress: { 'admin-schedule': { index: 1, startedAt: 1000, viewedStepIds: ['a'] } },
       hasHydrated: true,
