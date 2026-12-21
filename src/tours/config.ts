@@ -4,10 +4,9 @@ import type { Locale, Options } from 'react-joyride';
 const TOUR_Z_INDEX = 110;
 
 /**
- * 어드민 일정 투어의 마지막 노출일(KST, 당일 포함). 배포 후 6주 기준이며 2026-12-21 배포를 가정한 값
- * 배포가 늦어지면 함께 조정
+ * 어드민 일정 투어의 마지막 노출일(KST, 당일 포함). 2027년 1월 배포를 가정한 값으로, 배포가 늦어지면 함께 조정
  */
-const ADMIN_SCHEDULE_TOUR_EXPIRES_AT = '2027-02-01';
+const ADMIN_SCHEDULE_TOUR_EXPIRES_AT = '2027-03-21';
 
 const TOUR_LOCALE: Locale = {
   back: '이전',
