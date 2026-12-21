@@ -35,12 +35,11 @@ function isImageFileByType(contentType: string): boolean {
 }
 
 /**
- * 저장 키 형식(`{uuid}_원본파일명`, `{8자리 hex}_원본파일명`)의 접두사를 제거한다.
- * 원본 파일명 자체에 포함된 언더바(`Leets(8)D_9주차.pdf`)는 보존해야 하므로
- * 첫 언더바가 아니라 UUID/hex 형태의 접두사만 제거한다.
+ * 저장 키 형식(`{uuid}_원본파일명`)의 UUID 접두사를 제거한다.
+ * 원본 파일명에 든 언더바(`Leets(8)D_9주차.pdf`)나 날짜·hex처럼 보이는 접두사(`20240315_회의록.pdf`)는
+ * 보존해야 하므로 정식 UUID 형태만 제거한다.
  */
-const UUID_PREFIX_PATTERN =
-  /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{8})_/i;
+const UUID_PREFIX_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_/i;
 
 function stripUuidPrefix(fileName: string): string {
   return fileName.replace(UUID_PREFIX_PATTERN, '');

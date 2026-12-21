@@ -1,4 +1,10 @@
-import { decodeSafely, stripQuery, toDecodedPath, urlMatchesStorageKey } from '@/lib/board/fileUrl';
+import {
+  decodeSafely,
+  normalizeStorageKey,
+  stripQuery,
+  toDecodedPath,
+  urlMatchesStorageKey,
+} from '@/lib/board/fileUrl';
 
 /**
  * 본문에서 <img> 요소의 src 속성값만 추출한다. HTML 엔티티(&amp;)는 디코딩한다.
@@ -73,7 +79,7 @@ interface ReferenceableFile {
  * 호스트와 무관한 storageKey를 우선 기준으로 삼고, 없을 때만 URL 비교로 폴백한다.
  */
 export function isFileReferencedInContent(file: ReferenceableFile, htmlContent: string): boolean {
-  const key = file.storageKey;
+  const key = file.storageKey ? normalizeStorageKey(file.storageKey) : '';
   const srcValues = extractSrcValues(htmlContent);
 
   // 1. storageKey 기반 — 호스트(CDN/S3)와 무관하게 경로로 비교
@@ -108,7 +114,7 @@ export function isAttachmentNodeInContent(file: ReferenceableFile, htmlContent: 
   const attachmentSrcs = extractAttachmentDataSrcs(htmlContent);
   if (attachmentSrcs.length === 0) return false;
 
-  if (file.storageKey) {
+  if (file.storageKey && normalizeStorageKey(file.storageKey)) {
     return attachmentSrcs.some((v) => urlMatchesStorageKey(v, file.storageKey));
   }
 

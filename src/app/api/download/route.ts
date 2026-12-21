@@ -33,6 +33,11 @@ export async function GET(request: NextRequest) {
   const headers = new Headers();
   const contentType = upstream.headers.get('content-type');
   if (contentType) headers.set('Content-Type', contentType);
+  // 진행률 표시용. 압축 응답은 fetch가 풀어서 길이가 달라지므로 그대로 전달하지 않는다
+  const contentLength = upstream.headers.get('content-length');
+  if (contentLength && !upstream.headers.get('content-encoding')) {
+    headers.set('Content-Length', contentLength);
+  }
 
   headers.set('Content-Disposition', buildAttachmentDisposition(fileName));
 

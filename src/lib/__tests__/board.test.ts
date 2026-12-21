@@ -70,18 +70,22 @@ describe('isImageFileByType', () => {
 describe('stripUuidPrefix', () => {
   it.each([
     ['f474b69c-a73c-4ae9-83be-8053f681419c_Leets(8)D_9주차.pdf', 'Leets(8)D_9주차.pdf'],
-    ['41fc98a2_01_ES-Lab00 (1).pdf', '01_ES-Lab00 (1).pdf'],
     ['F474B69C-A73C-4AE9-83BE-8053F681419C_photo.jpg', 'photo.jpg'],
   ])('UUID 접두사를 제거한다: %s', (input, expected) => {
     expect(stripUuidPrefix(input)).toBe(expected);
   });
 
-  it.each(['nounderscore', 'Leets(8)D_9주차.pdf', 'my_file.jpg', '회의록 [최종]_v2 #1.hwp'])(
-    'UUID 접두사가 없으면 원본 파일명을 그대로 반환한다: %s',
-    (input) => {
-      expect(stripUuidPrefix(input)).toBe(input);
-    },
-  );
+  it.each([
+    'nounderscore',
+    'Leets(8)D_9주차.pdf',
+    'my_file.jpg',
+    '회의록 [최종]_v2 #1.hwp',
+    '20240315_회의록.pdf',
+    'deadbeef_notes.txt',
+    'empty_sample.pdf',
+  ])('UUID 접두사가 없으면 원본 파일명을 그대로 반환한다: %s', (input) => {
+    expect(stripUuidPrefix(input)).toBe(input);
+  });
 });
 
 describe('mapComment', () => {

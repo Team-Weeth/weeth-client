@@ -45,4 +45,18 @@ describe('GET /api/download', () => {
     expect(res.status).toBe(403);
     expect(global.fetch).not.toHaveBeenCalled();
   });
+
+  it('압축되지 않은 응답은 Content-Length를 전달한다', async () => {
+    global.fetch = jest.fn().mockResolvedValue(
+      new Response('%PDF-1.4', {
+        status: 200,
+        headers: { 'content-type': 'application/pdf', 'content-length': '8' },
+      }),
+    );
+    const res = await requestDownload(
+      toFileUrl(FILE_URL_ENVIRONMENTS[1].responseOrigin, STORAGE_KEY),
+      'a.pdf',
+    );
+    expect(res.headers.get('content-length')).toBe('8');
+  });
 });

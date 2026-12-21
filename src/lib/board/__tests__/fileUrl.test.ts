@@ -10,7 +10,7 @@ import type { FileItem } from '@/types/file';
 
 const STORAGE_KEYS = [
   'POST/2026-10/f474b69c-a73c-4ae9-83be-8053f681419c_Leets(8)D_9주차.pdf',
-  'POST/2026-10/41fc98a2_회의록 [최종] #2 & Q&A.png',
+  'POST/2026-10/6b93fe99-e212-452e-9110-4898e216661d_회의록 [최종] #2 & Q&A.png',
 ];
 
 function makeFileItem(overrides: Partial<FileItem>): FileItem {
