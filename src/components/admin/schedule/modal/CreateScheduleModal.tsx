@@ -12,14 +12,12 @@ import {
   SCHEDULE_MODAL_MOTION_CLASS,
 } from '@/components/admin/schedule/modal/constants';
 import type { ScheduleType } from '@/types/admin/schedule';
-import type { CreateSessionBody } from '@/types/admin/session';
 
 interface CreateScheduleModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   cardinalNumber: number | null;
   activeTab: ScheduleType;
-  onCreateSession?: (body: CreateSessionBody) => void;
 }
 
 function CreateScheduleModal({
@@ -27,7 +25,6 @@ function CreateScheduleModal({
   onOpenChange,
   cardinalNumber,
   activeTab,
-  onCreateSession,
 }: CreateScheduleModalProps) {
   const handleClose = () => onOpenChange(false);
   useTourContext('session-create-modal', open && activeTab === 'SESSION');
@@ -50,7 +47,7 @@ function CreateScheduleModal({
         </div>
 
         {activeTab === 'SESSION' ? (
-          <CreateSessionScheduleForm onCreateSession={onCreateSession} onClose={handleClose} />
+          <CreateSessionScheduleForm onClose={handleClose} />
         ) : (
           <CreateGeneralScheduleForm cardinalNumber={cardinalNumber} onClose={handleClose} />
         )}

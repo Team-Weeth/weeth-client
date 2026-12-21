@@ -102,7 +102,7 @@ Records unit/integration test coverage for files under `src/components/admin/` a
 | 버튼 렌더링 | 취소/저장 버튼 존재 |
 | 초기 비활성화 | 저장 버튼 비활성 |
 | 취소 클릭 | onClose 호출 |
-| 유효한 폼 제출 | onCreateSession 호출 및 body 구조 검증 |
+| 유효한 폼 제출 | 생성 요청의 body 구조, 성공 후에만 닫힘 검증 |
 | 반복 설정 제출 | recurrenceType/recurrenceEndDate 포함 |
 | cardinals 전달 | SessionScheduleForm props 검증 |
 

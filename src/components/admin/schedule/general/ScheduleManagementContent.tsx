@@ -96,7 +96,7 @@ function ScheduleManagementContent() {
       toKSTDateStr(s.end).slice(0, 7) >= viewingMonthPrefix,
   );
   const { mutate: deleteSchedule } = useDeleteSchedule();
-  const { submitCreate, submitDeleteSession, forceConfirmDialog } = useSessionMutations();
+  const { submitDeleteSession, forceConfirmDialog } = useSessionMutations();
   const { prefetchParentGroup, fetchParentGroup } = useParentSessionGroup();
 
   const matchesFilters = (s: Schedule) =>
@@ -324,7 +324,6 @@ function ScheduleManagementContent() {
         onOpenChange={setCreateModalOpen}
         cardinalNumber={activeCardinal?.cardinalNumber ?? latestCardinal?.cardinalNumber ?? null}
         activeTab={createModalTab}
-        onCreateSession={(body) => submitCreate(body)}
       />
 
       {/* 태블릿 이상은 모달, 모바일은 위의 AdminScheduleMobileDetailView 화면으로 상세를 표시한다. */}

@@ -49,7 +49,6 @@ jest.mock('@/hooks/useMonthNavigator', () => ({
 
 jest.mock('@/hooks/admin/useSessionMutations', () => ({
   useSessionMutations: () => ({
-    submitCreate: jest.fn(),
     forceConfirmDialog: null,
   }),
 }));

@@ -60,7 +60,7 @@ jest.mock('@/stores', () => ({ useClubId: () => 'club-1' }));
 jest.mock('@/hooks/useIsTablet', () => ({ useIsTablet: () => mockIsTablet }));
 jest.mock('@/hooks/useCardinalSelector', () => ({ useCardinalSelector: () => ({}) }));
 jest.mock('@/hooks/admin/useSessionMutations', () => ({
-  useSessionMutations: () => ({ submitCreate: jest.fn(), forceConfirmDialog: null }),
+  useSessionMutations: () => ({ forceConfirmDialog: null }),
 }));
 jest.mock('@/hooks/queries/admin/useAdminScheduleQueries', () => ({
   useAdminMonthlySchedules: () => ({

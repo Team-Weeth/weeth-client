@@ -13,6 +13,12 @@ jest.mock('@/hooks/queries', () => ({
   }),
 }));
 
+const mockMutate = jest.fn();
+let mockIsPending = false;
+jest.mock('@/hooks/queries/admin/useAdminScheduleQueries', () => ({
+  useCreateSession: () => ({ mutate: mockMutate, isPending: mockIsPending }),
+}));
+
 interface CapturedSessionFormProps {
   form: ScheduleFormState;
   onFormChange: (patch: Partial<ScheduleFormState>) => void;
@@ -61,13 +67,13 @@ jest.mock('@/components/admin/schedule/modal/SessionScheduleForm', () => ({
 
 describe('CreateSessionScheduleForm', () => {
   const defaultProps = {
-    onCreateSession: jest.fn(),
     onClose: jest.fn(),
   };
 
   beforeEach(() => {
     jest.clearAllMocks();
     capturedProps = {};
+    mockIsPending = false;
   });
 
   it('취소 및 저장 버튼을 렌더링한다', () => {
@@ -103,7 +109,7 @@ describe('CreateSessionScheduleForm', () => {
 
     await user.click(saveButton);
 
-    expect(defaultProps.onCreateSession).toHaveBeenCalledWith(
+    expect(mockMutate).toHaveBeenCalledWith(
       expect.objectContaining({
         title: '테스트 세션',
         cardinal: 7,
@@ -112,8 +118,31 @@ describe('CreateSessionScheduleForm', () => {
         recurrenceType: null,
         recurrenceEndDate: null,
       }),
+      expect.anything(),
     );
-    expect(defaultProps.onClose).toHaveBeenCalled();
+  });
+
+  it('저장 요청이 성공한 뒤에만 닫는다', async () => {
+    const user = userEvent.setup();
+    render(<CreateSessionScheduleForm {...defaultProps} />);
+
+    await user.click(screen.getByTestId('fill-valid-form'));
+    await user.click(screen.getByRole('button', { name: '저장' }));
+    expect(defaultProps.onClose).not.toHaveBeenCalled();
+    expect(capturedProps.form?.title).toBe('테스트 세션');
+
+    mockMutate.mock.calls[0][1].onSuccess();
+    expect(defaultProps.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('저장 요청이 진행 중이면 저장 버튼이 비활성화된다', async () => {
+    const user = userEvent.setup();
+    mockIsPending = true;
+    render(<CreateSessionScheduleForm {...defaultProps} />);
+
+    await user.click(screen.getByTestId('fill-valid-form'));
+
+    expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
   });
 
   it('반복 설정 시 recurrenceType과 recurrenceEndDate를 포함하여 제출한다', async () => {
@@ -126,11 +155,12 @@ describe('CreateSessionScheduleForm', () => {
     const saveButton = screen.getByRole('button', { name: '저장' });
     await user.click(saveButton);
 
-    expect(defaultProps.onCreateSession).toHaveBeenCalledWith(
+    expect(mockMutate).toHaveBeenCalledWith(
       expect.objectContaining({
         recurrenceType: 'WEEKLY',
         recurrenceEndDate: '2026-07-01',
       }),
+      expect.anything(),
     );
   });
 

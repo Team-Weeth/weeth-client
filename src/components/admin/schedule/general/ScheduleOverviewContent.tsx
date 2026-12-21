@@ -118,7 +118,7 @@ function ScheduleOverviewContent() {
   const sessionGroups = sessionData?.sessions ?? [];
 
   const { mutate: deleteSchedule } = useDeleteSchedule();
-  const { submitCreate, forceConfirmDialog } = useSessionMutations();
+  const { forceConfirmDialog } = useSessionMutations();
 
   // 탭을 바꿀 때뿐 아니라 탭 영역 크기가 바뀔 때도 다시 잰다. 모바일 폭에서는 이 화면이 display:none이라
   // 너비가 0으로 재지므로, PC 폭으로 넓어지거나 탭 숫자가 바뀌어 칩 너비가 달라지면 다시 맞춰야 한다.
@@ -382,7 +382,6 @@ function ScheduleOverviewContent() {
           onOpenChange={setCreateModalOpen}
           cardinalNumber={activeCardinal?.cardinalNumber ?? latestCardinal?.cardinalNumber ?? null}
           activeTab={createModalTab}
-          onCreateSession={(body) => submitCreate(body)}
         />
 
         {!isEditingInPage && editTarget?.type === 'EVENT' && (

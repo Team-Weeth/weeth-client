@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { SessionScheduleForm } from '@/components/admin/schedule/modal/SessionScheduleForm';
 import { useCardinals } from '@/hooks/queries';
+import { useCreateSession } from '@/hooks/queries/admin/useAdminScheduleQueries';
 import { addYearsToDateInput, toDateInputValue } from '@/utils/shared/date';
 import type { CreateSessionBody } from '@/types/admin/session';
 import { isScheduleTitleValid } from '@/utils/admin/scheduleFormUtils';
@@ -27,13 +28,13 @@ const INITIAL_SESSION: SessionFormState = {
 };
 
 interface CreateSessionScheduleFormProps {
-  onCreateSession?: (body: CreateSessionBody) => void;
   onClose: () => void;
 }
 
-function CreateSessionScheduleForm({ onCreateSession, onClose }: CreateSessionScheduleFormProps) {
+function CreateSessionScheduleForm({ onClose }: CreateSessionScheduleFormProps) {
   const [form, setForm] = useState<ScheduleFormState>(INITIAL_FORM);
   const [session, setSession] = useState<SessionFormState>(INITIAL_SESSION);
+  const { mutate, isPending } = useCreateSession();
 
   const { data: cardinals = [] } = useCardinals();
   const selectedCardinal =
@@ -96,8 +97,8 @@ function CreateSessionScheduleForm({ onCreateSession, onClose }: CreateSessionSc
       recurrenceType: hasRecurrence ? session.recurrenceType : null,
       recurrenceEndDate: hasRecurrence ? session.recurrenceEndDate : null,
     };
-    onCreateSession?.(body);
-    onClose();
+    // 실패 시 입력값을 유지하도록 성공 응답 후에만 닫음
+    mutate(body, { onSuccess: onClose });
   };
 
   return (
@@ -118,7 +119,7 @@ function CreateSessionScheduleForm({ onCreateSession, onClose }: CreateSessionSc
         <Button variant="secondary" size="lg" onClick={onClose}>
           취소
         </Button>
-        <Button variant="primary" size="lg" disabled={!isValid} onClick={handleSubmit}>
+        <Button variant="primary" size="lg" disabled={!isValid || isPending} onClick={handleSubmit}>
           저장
         </Button>
       </div>

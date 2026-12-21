@@ -12,7 +12,6 @@ jest.mock('@/hooks/admin/useSessionMutations', () => ({
     submitUpdate: mockSubmitUpdate,
     submitDeleteSession: mockSubmitDeleteSession,
     submitDeleteGroup: mockSubmitDeleteGroup,
-    submitCreate: jest.fn(),
     forceConfirmDialog: null,
   }),
 }));
