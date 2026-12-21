@@ -195,7 +195,7 @@ function useEditSessionForm({
       : isRecurring
         ? {
             title: '반복 설정이 되어있는 세션이에요.\n모든 세션 일정을 삭제하시겠어요?',
-            actionLabel: '이후 모든 세션 일정 삭제',
+            actionLabel: '모든 세션 일정 삭제',
             onAction: () => confirmDelete('all'),
           }
         : {
