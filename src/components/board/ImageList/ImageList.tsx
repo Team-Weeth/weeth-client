@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 
 import { useDragScroll } from '@/hooks/useDragScroll';
 import { useScrollOnGrow } from '@/hooks/useScrollOnGrow';
+import { stripUuidPrefix } from '@/lib/board';
 import { cn } from '@/lib/cn';
 import type { DisplayFile } from '@/types/board';
 
@@ -57,7 +58,11 @@ function ImageList({
       }
     : undefined;
 
-  const images = files.map((f) => ({ url: f.fileUrl, alt: f.fileName, fileName: f.fileName }));
+  const images = files.map((f) => ({
+    url: f.fileUrl,
+    alt: f.fileName,
+    fileName: stripUuidPrefix(f.fileName),
+  }));
 
   function renderLayout() {
     // 입력창 내 미리보기: 작은 썸네일, 드래그 스크롤

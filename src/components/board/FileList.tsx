@@ -6,6 +6,7 @@ import FolderIcon from '@/assets/icons/folder.svg';
 import { Icon } from '@/components/ui/Icon';
 import { stripUuidPrefix } from '@/lib/board';
 import { cn } from '@/lib/cn';
+import { buildDownloadUrl } from '@/lib/download';
 import type { DisplayFile } from '@/types/board';
 
 type FileListProps = {
@@ -26,7 +27,9 @@ function FileListItem({
     <>
       <div className="flex items-center gap-200">
         <Icon src={FolderIcon} size={20} className="text-icon-alternative" />
-        <span className="text-text-normal typo-button2 min-w-0 truncate">{item.fileName}</span>
+        <span className="text-text-normal typo-button2 min-w-0 truncate">
+          {stripUuidPrefix(item.fileName)}
+        </span>
       </div>
 
       {showDownload && <Icon src={DownloadIcon} size={24} className="text-icon-normal" />}
@@ -62,10 +65,8 @@ function FileList({ files, editable, onRemove }: FileListProps) {
         ) : (
           <a
             key={item.id}
-            href={item.fileUrl}
+            href={buildDownloadUrl(item.fileUrl, stripUuidPrefix(item.fileName))}
             download={stripUuidPrefix(item.fileName)}
-            target="_blank"
-            rel="noopener noreferrer"
             className={cn(
               rowStyles,
               'cursor-pointer',

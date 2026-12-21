@@ -21,6 +21,7 @@ import {
   useThumbnailScroll,
 } from '@/hooks/useImageViewerGestures';
 import { cn } from '@/lib/cn';
+import { buildDownloadUrl } from '@/lib/download';
 
 interface FullscreenImageViewerImage {
   url: string;
@@ -38,9 +39,8 @@ interface FullscreenImageViewerProps {
 }
 
 function downloadImage(url: string, fileName: string) {
-  const params = new URLSearchParams({ url, fileName });
   const link = document.createElement('a');
-  link.href = `/api/download?${params.toString()}`;
+  link.href = buildDownloadUrl(url, fileName);
   link.download = fileName;
   document.body.appendChild(link);
   link.click();
