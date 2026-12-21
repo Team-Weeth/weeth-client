@@ -11,7 +11,10 @@ function useQRCode(clubId: string | null, sessionId: number | null) {
       return response.data.data;
     },
     enabled: !!clubId && sessionId != null,
-    staleTime: Infinity,
+    // QR은 발급 시점부터 유효 시간이 흐르므로 캐시된 값을 다시 보여주면 이미 만료된 QR이 뜬다.
+    // QR 화면에 다시 들어올 때마다 새로 발급받는다(WTH-87).
+    staleTime: 0,
+    refetchOnMount: 'always',
     gcTime: ATTENDANCE_QR_GC_TIME,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,

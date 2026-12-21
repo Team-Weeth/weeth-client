@@ -22,6 +22,10 @@ interface SSEConnection {
 
 const connections = new Map<string, SSEConnection>();
 
+// 연결이 살아 있는 동안 useSyncExternalStore가 같은 스냅샷을 읽도록 보관하는 값.
+// 연결이 끊기면 함께 비운다 — 남겨두면 다음 연결이 서버의 첫 이벤트를 받기 전에
+// 지난 상태(qr-none 등)를 그대로 돌려줘, 운영진이 QR을 연 뒤에도 사용자가
+// 새로고침하기 전까지 출석이 막힌다(WTH-87).
 const stateCache = new Map<string, { status: QRStatus; expiredAt: string | null }>();
 
 const EMPTY_SNAPSHOT: { status: QRStatus; expiredAt: string | null } = {
@@ -220,6 +224,7 @@ function subscribe(clubId: string, listener: Listener) {
         conn.expiredAt = null;
         conn.currentEvent = '';
         connections.delete(clubId);
+        stateCache.delete(clubId);
       }
     }, 0);
   };
