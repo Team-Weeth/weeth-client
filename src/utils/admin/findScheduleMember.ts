@@ -15,7 +15,7 @@ function findScheduleMember(target: AttendeeInfo, members: Member[]): ScheduleMe
   const candidates = members.filter(
     (member) =>
       member.name === target.name &&
-      (!target.department || !member.department || member.department === target.department),
+      (!target.department || member.department === target.department),
   );
 
   if (candidates.length === 0) return { status: 'notFound' };
