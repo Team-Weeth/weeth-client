@@ -4,6 +4,7 @@ import {
   MobileScheduleOverview,
   type MobileScheduleOverviewProps,
 } from '@/components/admin/schedule/general/MobileScheduleOverview';
+import type { Cardinal } from '@/types/admin/cardinal';
 import type { Schedule } from '@/types/admin/schedule';
 import type { AdminSessionGroup } from '@/types/admin/session';
 
@@ -37,6 +38,10 @@ jest.mock('@/components/admin/schedule/general/MobileSessionEditPage', () => ({
     <section aria-label="세션 수정">{JSON.stringify(props)}</section>
   ),
 }));
+
+function createCardinal(id: number, cardinalNumber: number): Cardinal {
+  return { id, cardinalNumber } as Cardinal;
+}
 
 function createSchedule(overrides: Partial<Schedule> = {}): Schedule {
   return {
@@ -91,6 +96,10 @@ function renderMobile(overrides: Partial<MobileScheduleOverviewProps> = {}) {
     month: 6,
     onPrevMonth: jest.fn(),
     onNextMonth: jest.fn(),
+    cardinals: [createCardinal(1, 7), createCardinal(2, 8)],
+    activeCardinal: createCardinal(1, 7),
+    onCardinalSelect: jest.fn(),
+    onCardinalSelectAll: jest.fn(),
     activeFilter: 'EVENT',
     onFilterChange: jest.fn(),
     chipCounts: { EVENT: 1, SESSION: 1 },
@@ -124,6 +133,33 @@ function renderMobile(overrides: Partial<MobileScheduleOverviewProps> = {}) {
 describe('MobileScheduleOverview', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it('적용된 기수를 보여주고 다른 기수나 전체로 바꿀 수 있다', async () => {
+    const user = userEvent.setup();
+    const props = renderMobile();
+
+    const trigger = screen.getByRole('button', { name: '기수 선택' });
+    expect(trigger).toHaveTextContent('7기');
+
+    await user.click(trigger);
+    await user.click(await screen.findByRole('menuitem', { name: '8기' }));
+    expect(props.onCardinalSelect).toHaveBeenCalledWith(2);
+
+    await user.click(trigger);
+    await user.click(await screen.findByRole('menuitem', { name: '전체' }));
+    expect(props.onCardinalSelectAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('검색을 취소하면 기수 선택이 다시 보인다', async () => {
+    const user = userEvent.setup();
+    renderMobile();
+
+    await user.click(screen.getByRole('button', { name: '검색' }));
+    expect(screen.queryByRole('button', { name: '기수 선택' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '취소' }));
+    expect(screen.getByRole('button', { name: '기수 선택' })).toHaveTextContent('7기');
   });
 
   it('제목과 유형 탭, 일반 일정 목록을 보여준다', () => {

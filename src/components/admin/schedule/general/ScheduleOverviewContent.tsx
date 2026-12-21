@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { AdminPageContainer } from '@/components/admin/AdminPageContainer';
 import { AdminSearchInput } from '@/components/admin/AdminSearchInput';
+import { CardinalDropdown } from '@/components/admin/CardinalDropdown';
 import { MonthNavigator } from '@/components/admin/schedule/general/MonthNavigator';
 import { ScheduleList } from '@/components/admin/schedule/general/ScheduleList';
 import { ScheduleListSkeleton } from '@/components/admin/schedule/general/SchedulePageSkeleton';
@@ -65,7 +66,8 @@ const FILTER_CHIPS: { key: ScheduleType; label: string }[] = [
 function ScheduleOverviewContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { activeCardinal, latestCardinal } = useCardinalSelector();
+  const { cardinals, activeCardinal, latestCardinal, setSelectedCardinalId } =
+    useCardinalSelector();
 
   const {
     year: currentYear,
@@ -193,6 +195,10 @@ function ScheduleOverviewContent() {
         month={currentMonth}
         onPrevMonth={handlePrevMonth}
         onNextMonth={handleNextMonth}
+        cardinals={cardinals}
+        activeCardinal={activeCardinal}
+        onCardinalSelect={setSelectedCardinalId}
+        onCardinalSelectAll={() => setSelectedCardinalId(null)}
         activeFilter={activeFilter}
         onFilterChange={handleFilterChange}
         chipCounts={chipCounts}
@@ -233,7 +239,18 @@ function ScheduleOverviewContent() {
             >
               <Icon src={AdminBackIcon} size={24} className="text-icon-normal" />
             </Button>
-            <h1 className="typo-h2 text-text-strong">일정 모아보기</h1>
+            {/* TODO: [디자인] 모아보기 기수 선택 위치 확정 필요 */}
+            {/* 기수는 탭 개수까지 함께 바꾸므로 목록 카드가 아닌 페이지 제목 줄에 배치 */}
+            <div className="flex w-full items-center justify-between gap-400">
+              <h1 className="typo-h2 text-text-strong">일정 모아보기</h1>
+              <CardinalDropdown
+                cardinals={cardinals}
+                activeCardinal={activeCardinal}
+                onSelect={setSelectedCardinalId}
+                onSelectAll={() => setSelectedCardinalId(null)}
+                withCard={false}
+              />
+            </div>
           </div>
 
           {/* Content */}

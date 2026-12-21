@@ -58,7 +58,9 @@ jest.mock('next/navigation', () => ({
 }));
 jest.mock('@/stores', () => ({ useClubId: () => 'club-1' }));
 jest.mock('@/hooks/useIsTablet', () => ({ useIsTablet: () => mockIsTablet }));
-jest.mock('@/hooks/useCardinalSelector', () => ({ useCardinalSelector: () => ({}) }));
+jest.mock('@/hooks/useCardinalSelector', () => ({
+  useCardinalSelector: () => ({ cardinals: [] }),
+}));
 jest.mock('@/hooks/admin/useSessionMutations', () => ({
   useSessionMutations: () => ({ forceConfirmDialog: null }),
 }));

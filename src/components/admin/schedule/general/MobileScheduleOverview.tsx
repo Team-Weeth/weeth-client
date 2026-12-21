@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
+import { CardinalDropdown } from '@/components/common/CardinalDropdown';
 import { MonthNavigator } from '@/components/admin/schedule/general/MonthNavigator';
 import { MobileScheduleEditPage } from '@/components/admin/schedule/general/MobileScheduleEditPage';
 import { MobileScheduleItem } from '@/components/admin/schedule/general/MobileScheduleItem';
@@ -20,6 +21,7 @@ import SearchIcon from '@/assets/icons/search.svg';
 import { ADMIN_DEFAULT_TYPO } from '@/constants/admin/typography.constants';
 import { formatShortYearMonth } from '@/utils/admin/scheduleUtils';
 import { resolveSessionEditContext } from '@/utils/admin/scheduleFormUtils';
+import type { Cardinal } from '@/types/admin/cardinal';
 import type { Schedule, ScheduleType } from '@/types/admin/schedule';
 import type { AdminSession, AdminSessionGroup } from '@/types/admin/session';
 
@@ -109,6 +111,10 @@ interface MobileScheduleOverviewProps {
   month: number;
   onPrevMonth: () => void;
   onNextMonth: () => void;
+  cardinals: Cardinal[];
+  activeCardinal?: Cardinal;
+  onCardinalSelect: (id: number) => void;
+  onCardinalSelectAll: () => void;
   activeFilter: ScheduleType;
   onFilterChange: (filter: ScheduleType) => void;
   chipCounts: Record<ScheduleType, number>;
@@ -147,6 +153,10 @@ function MobileScheduleOverview({
   month,
   onPrevMonth,
   onNextMonth,
+  cardinals,
+  activeCardinal,
+  onCardinalSelect,
+  onCardinalSelectAll,
   activeFilter,
   onFilterChange,
   chipCounts,
@@ -308,14 +318,24 @@ function MobileScheduleOverview({
                   일정 모아보기
                 </h1>
               </div>
-              <button
-                type="button"
-                aria-label="검색"
-                className="flex size-8 cursor-pointer items-center justify-center"
-                onClick={() => changeSearchMode('icon')}
-              >
-                <Icon src={SearchIcon} size={21} className="text-icon-normal" />
-              </button>
+              <div className="flex shrink-0 items-center gap-200">
+                <button
+                  type="button"
+                  aria-label="검색"
+                  className="flex size-8 cursor-pointer items-center justify-center"
+                  onClick={() => changeSearchMode('icon')}
+                >
+                  <Icon src={SearchIcon} size={21} className="text-icon-normal" />
+                </button>
+                <CardinalDropdown
+                  cardinals={cardinals}
+                  activeCardinal={activeCardinal}
+                  onSelect={onCardinalSelect}
+                  onSelectAll={onCardinalSelectAll}
+                  // 높이는 내비게이션 줄(32px), 오른쪽 끝은 아래 탭·목록(화면 여백 18px)에 맞춤
+                  className="mr-[10px] h-8 px-300 py-0"
+                />
+              </div>
             </div>
           )}
         </div>
