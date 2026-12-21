@@ -9,7 +9,6 @@ import type { AdminSessionGroup, AdminSessionListData } from '@/types/admin/sess
  * 통합 일정 목록의 세션이 속한 반복 그룹 조회. 통합 목록에는 그룹 정보가 없어 세션 목록에서 검색.
  * 일반 일정과 단발 세션은 undefined, 조회 실패나 목록에 없는 세션은 단발 세션과 구분되도록 예외로 전달
  */
-// TODO: [API] 서버 WTH-84(#153) 배포 후 상세 응답의 sessionGroupId로 판정하고 목록 조회 제거 (WTH-75)
 function useParentSessionGroup() {
   const clubId = useClubId();
   const queryClient = useQueryClient();
