@@ -4,7 +4,7 @@ import { MonthGrid } from '@/components/calendar/MonthGrid';
 import type { MonthGridProps } from '@/components/calendar/MonthGrid';
 import type { ScheduleDetail } from '@/types/calendar';
 
-// end를 생략하면 시작일과 같은 날 끝나는 일정으로 만든다 — 그리드가 시작일~종료일 전체에 일정을 표시하기 때문이다.
+// end를 생략하면 시작일과 같은 날 끝나는 일정으로 생성 — 그리드가 시작일~종료일 전체에 일정을 표시하기 때문
 function createSchedule(overrides: Partial<ScheduleDetail> = {}): ScheduleDetail {
   const start = overrides.start ?? '2026-06-10T10:00:00';
   return {

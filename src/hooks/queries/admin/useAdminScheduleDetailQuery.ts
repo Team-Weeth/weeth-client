@@ -6,13 +6,30 @@ import { toUiAdminScheduleDetail } from '@/utils/calendar/calendarScheduleMapper
 import { toCalendarScheduleDetail } from '@/utils/admin/scheduleUtils';
 import type { Schedule, ScheduleType } from '@/types/admin/schedule';
 
-/** 어드민 일정 상세 쿼리 옵션. 상세 화면과 수정 폼(Suspense)이 같은 캐시를 공유 */
+/** 어드민 일정 상세 쿼리 옵션. 다른 운영진의 수정과 멤버의 출석 체크가 바로 보이도록 열 때마다 재조회 */
 function adminScheduleDetailQueryOptions(clubId: string | null, id: number, type: ScheduleType) {
   return {
     queryKey: adminQueryKeys.scheduleDetail(clubId, type, id),
     queryFn: () =>
       adminScheduleApi.getScheduleDetail(clubId!, id, type).then((res) => res.data.data),
-    staleTime: 5 * 60 * 1000,
+    staleTime: 0,
+  };
+}
+
+/**
+ * 수정 폼 초기값용 쿼리 옵션.
+ * 폼은 처음 받은 값으로 한 번만 채워지고 저장 시 모든 필드를 전송하므로, 예전 캐시로 열리면 다른 운영진의 수정을 되돌림.
+ * 상세 화면과 키를 나누고, 폼이 닫히면 `ScheduleEditBoundary`가 캐시를 제거
+ */
+function adminScheduleEditDetailQueryOptions(
+  clubId: string | null,
+  id: number,
+  type: ScheduleType,
+) {
+  return {
+    ...adminScheduleDetailQueryOptions(clubId, id, type),
+    queryKey: adminQueryKeys.scheduleEditDetail(clubId, type, id),
+    staleTime: Infinity,
   };
 }
 
@@ -44,4 +61,4 @@ function useAdminScheduleDetailQuery(
   };
 }
 
-export { adminScheduleDetailQueryOptions, useAdminScheduleDetailQuery };
+export { adminScheduleEditDetailQueryOptions, useAdminScheduleDetailQuery };

@@ -159,7 +159,7 @@ function CalendarGrid({
                 );
               })}
 
-              {/* 일정 막대 — 여러 날에 걸친 일정은 한 막대로 이어 그린다. 클릭은 아래 셀로 통과시켜 날짜 팝업을 연다. */}
+              {/* 일정 막대 — 여러 날에 걸친 일정은 한 막대로 연결. 클릭은 아래 셀로 통과시켜 날짜 팝업 열기 */}
               <div className="pointer-events-none absolute inset-x-0 top-[40px] grid auto-rows-[20px] grid-cols-[repeat(7,minmax(0,1fr))] gap-y-[2px]">
                 {segments
                   .filter((seg) => seg.lane < MAX_VISIBLE_TAGS)

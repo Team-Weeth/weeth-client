@@ -41,6 +41,20 @@ describe('findScheduleMember', () => {
     ).toEqual({ status: 'notFound' });
   });
 
+  it('멤버의 학과 정보가 없으면 같은 사람으로 단정하지 않는다', () => {
+    expect(
+      findScheduleMember({ name: '김위드', department: '경영학과' }, [
+        createMember({ department: '' }),
+      ]),
+    ).toEqual({ status: 'notFound' });
+  });
+
+  it('일정 응답에 학과가 없으면 이름만으로 대조한다', () => {
+    const member = createMember({});
+
+    expect(findScheduleMember({ name: '김위드' }, [member])).toEqual({ status: 'found', member });
+  });
+
   it('동명이인은 학과로 구분한다', () => {
     const member = createMember({ clubMemberId: 2, department: '경영학과' });
 

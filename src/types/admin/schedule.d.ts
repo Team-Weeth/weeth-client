@@ -42,7 +42,7 @@ export interface UpdateEventBody {
 /** 월간 일정 목록의 정기모임 상태. 서버에는 OPEN(마감 전)·CLOSED(마감)만 존재, EVENT는 null */
 export type ScheduleSessionStatus = 'OPEN' | 'CLOSED';
 
-// TODO: [API] 서버 WTH-69·WTH-84 배포 후 generate:types:admin으로 Swagger 타입 재생성, 아래 수기 타입과 대조 (WTH-75)
+// TODO: [API] 서버 WTH-69 배포 후 generate:types:admin으로 Swagger 타입 재생성, 아래 수기 타입과 대조 (WTH-75)
 
 /** GET /admin/clubs/{clubId}/schedules 응답 */
 export interface AdminMonthlySchedule {
