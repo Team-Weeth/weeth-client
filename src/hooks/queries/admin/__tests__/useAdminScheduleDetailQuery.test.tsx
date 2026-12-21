@@ -10,7 +10,7 @@ jest.mock('@/stores', () => ({
   useClubId: jest.fn(() => 'club-1'),
 }));
 
-const DETAIL_URL = '/api/proxy/clubs/:clubId/schedules/:id';
+const DETAIL_URL = '/api/proxy/admin/clubs/:clubId/schedules/:id';
 
 function createSchedule(overrides: Partial<Schedule> = {}): Schedule {
   return {
@@ -77,6 +77,15 @@ describe('useAdminScheduleDetailQuery', () => {
     expect(result.current.detail.attendeeCount).toBe(2);
     expect(result.current.detail.attendees?.[0]?.name).toBe('김철수');
     expect(result.current.clubId).toBe('club-1');
+  });
+
+  it('어드민 응답에는 내 출석 상태가 없어 출석 체크 영역을 표시하지 않는다', async () => {
+    const { result } = renderDetailHook(createSchedule({ type: 'SESSION' }));
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.detail.hasAttendanceCheck).toBe(false);
+    expect(result.current.detail.attendanceStatus).toBeUndefined();
   });
 
   it('일정 유형을 type 쿼리로 전달한다', async () => {

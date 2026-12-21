@@ -1,4 +1,5 @@
 import type { TransactionsParams } from '@/types/admin/dues';
+import type { ScheduleType } from '@/types/admin/schedule';
 
 export const adminQueryKeys = {
   all: ['admin'] as const,
@@ -26,8 +27,9 @@ export const adminQueryKeys = {
   schedules: (clubId: string | null) => ['admin', 'schedules', clubId] as const,
   monthlySchedule: (clubId: string | null, year: number, month: number, cardinal?: number) =>
     ['admin', 'schedules', clubId, year, month, cardinal ?? null] as const,
-  scheduleDetail: (clubId: string | null, eventId: number | null) =>
-    ['admin', 'schedule', clubId, eventId] as const,
+  // 일정 상세 — schedules prefix 아래에 두어 일정·세션 뮤테이션의 schedules invalidate에 함께 포함
+  scheduleDetail: (clubId: string | null, type: ScheduleType, id: number | null) =>
+    ['admin', 'schedules', clubId, 'detail', type, id] as const,
 
   // 세션 — 출석/일정 모두 같은 엔드포인트를 공유하므로 단일 prefix
   sessions: (clubId: string | null) => ['admin', 'sessions', clubId] as const,
@@ -35,8 +37,6 @@ export const adminQueryKeys = {
     ['admin', 'sessions', clubId, cardinal] as const,
   monthlySession: (clubId: string | null, year: number, month: number, cardinal?: number) =>
     ['admin', 'sessions', clubId, year, month, cardinal ?? null] as const,
-  sessionDetail: (clubId: string | null, sessionId: number | null) =>
-    ['admin', 'sessionDetail', clubId, sessionId] as const,
 
   // 출석 상세
   attendance: (clubId: string | null, sessionId: number | null) =>

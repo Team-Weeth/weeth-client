@@ -63,7 +63,10 @@ jest.mock('@/hooks/admin/useSessionMutations', () => ({
   useSessionMutations: () => ({ submitCreate: jest.fn(), forceConfirmDialog: null }),
 }));
 jest.mock('@/hooks/queries/admin/useAdminScheduleQueries', () => ({
-  useAdminMonthlySchedules: () => ({ data: [mockSchedule], isLoading: false }),
+  useAdminMonthlySchedules: () => ({
+    data: { eventCount: 1, sessionGroupCount: 1, schedules: [mockSchedule] },
+    isLoading: false,
+  }),
   useAdminMonthlySessionList: () => ({ data: { sessions: [mockSessionGroup] }, isLoading: false }),
   useDeleteSchedule: () => ({ mutate: jest.fn() }),
 }));

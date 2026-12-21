@@ -77,11 +77,13 @@ function SchedulePageContent() {
     setCreateModalOpen(true);
   };
 
-  const { data: schedules = [], isLoading: isSchedulesLoading } = useAdminMonthlySchedules(
+  const { data: monthly, isLoading: isSchedulesLoading } = useAdminMonthlySchedules(
     currentYear,
     currentMonth,
     selectedCardinalId !== null ? activeCardinal?.cardinalNumber : undefined,
   );
+  // 통합 응답에 세션도 포함되지만 이 화면의 수정·삭제는 일반 일정만 지원하므로 세션은 [세션] 탭에서 관리
+  const schedules = (monthly?.schedules ?? []).filter((schedule) => schedule.type === 'EVENT');
   const { mutate: deleteSchedule } = useDeleteSchedule();
   const { submitCreate, forceConfirmDialog } = useSessionMutations();
 

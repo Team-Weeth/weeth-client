@@ -13,6 +13,10 @@ interface ScheduleFormBodyProps {
   className?: string;
   /** page: 모바일 수정 페이지 시안 간격. 기본값은 PC 모달 */
   variant?: 'default' | 'page';
+  /** 제목 아래에 넣을 필드 (세션 수정의 기수) */
+  afterTitle?: React.ReactNode;
+  /** 시작·종료 일자 아래에 넣을 필드 (세션 수정의 반복 설정) */
+  afterDateRange?: React.ReactNode;
 }
 
 function ScheduleFormBody({
@@ -22,6 +26,8 @@ function ScheduleFormBody({
   titlePlaceholder,
   className,
   variant = 'default',
+  afterTitle,
+  afterDateRange,
 }: ScheduleFormBodyProps) {
   return (
     <div className={cn('flex flex-col gap-400 py-400', className)}>
@@ -33,8 +39,10 @@ function ScheduleFormBody({
         maxLength={SCHEDULE_FIELD_LIMITS.title}
         variant={variant}
       />
+      {afterTitle}
 
       <ScheduleDateRangeFields form={form} onFormChange={onFormChange} variant={variant} />
+      {afterDateRange}
 
       <ScheduleTextField
         label="모임 장소 (선택)"

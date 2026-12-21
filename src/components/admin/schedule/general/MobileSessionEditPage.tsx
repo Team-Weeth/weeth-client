@@ -1,7 +1,6 @@
 'use client';
 
 import { Suspense } from 'react';
-import { Icon } from '@/components/ui/Icon';
 import { CustomAlertDialog } from '@/components/alert';
 import {
   MobileEditPageLayout,
@@ -9,14 +8,15 @@ import {
   MobileEditSaveButton,
 } from '@/components/admin/schedule/general/MobileEditPageLayout';
 import { ScheduleDateRangeFields } from '@/components/admin/schedule/general/ScheduleDateRangeFields';
-import { ScheduleFormField } from '@/components/admin/schedule/general/ScheduleFormField';
+import {
+  SessionCardinalField,
+  SessionRecurrenceFields,
+} from '@/components/admin/schedule/general/SessionOptionFields';
 import { ScheduleTextField } from '@/components/admin/schedule/general/ScheduleTextField';
 import { ScheduleTextareaField } from '@/components/admin/schedule/general/ScheduleTextareaField';
-import ArrowDownIcon from '@/assets/icons/arrow_down.svg';
-import { SESSION_RECURRENCE_LABEL } from '@/constants/admin/session.constants';
+import { SESSION_OPTION_EDIT_ENABLED } from '@/constants/admin/session.constants';
 import { useEditSessionForm } from '@/hooks/admin/useEditSessionForm';
 import { SCHEDULE_FIELD_LIMITS } from '@/utils/admin/scheduleFormUtils';
-import type { SessionRecurrenceType } from '@/types/admin/session';
 
 const TITLE = '세션 수정';
 
@@ -25,8 +25,8 @@ interface MobileSessionEditPageProps {
   isRecurring: boolean;
   isChildOfRecurringGroup: boolean;
   groupId: number | null;
-  /** 반복 설정 칸에 보여줄 현재 값. 세션 상세 응답에는 없어 목록의 세션 그룹에서 받는다. */
-  recurrenceType: SessionRecurrenceType;
+  /** 반복 주기 변경 가능 여부. 이전 회차가 있는 반복 정기모임은 첫 회차에서만 변경 가능 */
+  canChangeRecurrenceType: boolean;
   onClose: () => void;
   className?: string;
 }
@@ -40,27 +40,6 @@ function MobileSessionEditPage({ onClose, ...props }: MobileSessionEditPageProps
   );
 }
 
-/**
- * 수정할 수 없는 값을 시안의 드롭다운 모양 그대로 보여준다.
- * TODO: [백엔드] 세션 수정 API(PATCH /admin/clubs/{clubId}/sessions/{sessionId}, UpdateSessionBody)가
- * cardinal·recurrenceType·recurrenceEndDate를 받지 않는다. 지원되면 SessionScheduleForm의 드롭다운처럼
- * 선택 가능하게 바꾸고 UpdateSessionBody·useEditSessionForm의 toUpdateBody에 필드를 추가한다.
- */
-function ReadOnlyDropdownField({ label, value }: { label: string; value: string }) {
-  return (
-    <ScheduleFormField label={label}>
-      <button
-        type="button"
-        disabled
-        className="bg-container-neutral flex w-30 cursor-not-allowed items-center gap-100 rounded-sm py-200 pr-200 pl-300"
-      >
-        <span className="typo-button2 text-text-normal flex-1 text-left">{value}</span>
-        <Icon src={ArrowDownIcon} size={20} className="text-icon-normal" />
-      </button>
-    </ScheduleFormField>
-  );
-}
-
 type MobileSessionEditPageContentProps = Omit<MobileSessionEditPageProps, 'onClose'> & {
   onClose: () => void;
 };
@@ -70,7 +49,7 @@ function MobileSessionEditPageContent({
   isRecurring,
   isChildOfRecurringGroup,
   groupId,
-  recurrenceType,
+  canChangeRecurrenceType,
   onClose,
   className,
 }: MobileSessionEditPageContentProps) {
@@ -78,6 +57,9 @@ function MobileSessionEditPageContent({
     detail,
     form,
     updateForm,
+    sessionOptions,
+    updateSessionOptions,
+    isRecurrenceEndValid,
     isValid,
     isPending,
     submit,
@@ -140,12 +122,23 @@ function MobileSessionEditPageContent({
             maxLength={SCHEDULE_FIELD_LIMITS.title}
             variant="page"
           />
-          <ReadOnlyDropdownField label="기수" value={`${detail.cardinal}기`} />
+          {SESSION_OPTION_EDIT_ENABLED && (
+            <SessionCardinalField
+              value={sessionOptions.cardinal}
+              onChange={(cardinal) => updateSessionOptions({ cardinal })}
+            />
+          )}
           <ScheduleDateRangeFields form={form} onFormChange={updateForm} variant="page" />
-          <ReadOnlyDropdownField
-            label="반복 설정"
-            value={SESSION_RECURRENCE_LABEL[recurrenceType]}
-          />
+          {SESSION_OPTION_EDIT_ENABLED && (
+            <SessionRecurrenceFields
+              form={form}
+              options={sessionOptions}
+              onChange={updateSessionOptions}
+              currentRecurrenceType={detail.recurrenceType ?? 'NONE'}
+              canChangeRecurrenceType={canChangeRecurrenceType}
+              isRecurrenceEndValid={isRecurrenceEndValid}
+            />
+          )}
           <ScheduleTextField
             label="모임 장소 (선택)"
             value={form.location}

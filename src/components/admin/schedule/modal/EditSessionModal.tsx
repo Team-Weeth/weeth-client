@@ -19,10 +19,8 @@ interface EditSessionModalProps {
 }
 
 function EditSessionModal({ open, onOpenChange, target, parentGroup }: EditSessionModalProps) {
-  const { sessionId, isChildOfRecurringGroup, isRecurring, groupId } = resolveSessionEditContext(
-    target,
-    parentGroup,
-  );
+  const { sessionId, isChildOfRecurringGroup, isRecurring, groupId, canChangeRecurrenceType } =
+    resolveSessionEditContext(target, parentGroup);
   const hasChangesRef = useRef(false);
   const requestCloseRef = useRef<(() => void) | null>(null);
 
@@ -43,6 +41,7 @@ function EditSessionModal({ open, onOpenChange, target, parentGroup }: EditSessi
           sessionId={sessionId}
           isRecurring={isRecurring}
           isChildOfRecurringGroup={isChildOfRecurringGroup}
+          canChangeRecurrenceType={canChangeRecurrenceType}
           groupId={groupId}
           onClose={handleClose}
           hasChangesRef={hasChangesRef}

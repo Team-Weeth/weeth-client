@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AdminPageContainer } from '@/components/admin/AdminPageContainer';
 import { ScheduleManagementHeader } from '@/components/admin/schedule/general/ScheduleManagementHeader';
 import {
@@ -14,7 +14,9 @@ import { EditScheduleModal } from '@/components/admin/schedule/modal/EditSchedul
 import { EditSessionModal } from '@/components/admin/schedule/modal/EditSessionModal';
 import { AdminScheduleDetailModal } from '@/components/admin/schedule/modal/AdminScheduleDetailModal';
 import { ScheduleDeleteAlertDialog } from '@/components/admin/schedule/modal/ScheduleDeleteAlertDialog';
+import { CustomAlertDialog } from '@/components/alert/CustomAlertDialog';
 import { useClubId } from '@/stores';
+import { toastError } from '@/stores/useToastStore';
 import { useCardinalSelector } from '@/hooks/useCardinalSelector';
 import { useMonthNavigator } from '@/hooks/useMonthNavigator';
 import { useIsTablet } from '@/hooks/useIsTablet';
@@ -23,10 +25,17 @@ import {
   useAdminMonthlySchedules,
   useDeleteSchedule,
 } from '@/hooks/queries/admin/useAdminScheduleQueries';
-import { matchesScheduleQuery, toCalendarScheduleDetail } from '@/utils/admin/scheduleUtils';
-import { isSessionInProgress } from '@/utils/admin/sessionUtils';
+import { useParentSessionGroup } from '@/hooks/queries/admin/useParentSessionGroup';
+import { RECURRING_SESSION_DELETE_COPY } from '@/constants/admin/session.constants';
+import {
+  matchesScheduleQuery,
+  toCalendarScheduleDetail,
+  toMonthlyCalendarSchedules,
+} from '@/utils/admin/scheduleUtils';
+import { toSessionStatus } from '@/utils/admin/sessionUtils';
 import { toDateInputValue } from '@/utils/shared/date';
 import type { Schedule, ScheduleType } from '@/types/admin/schedule';
+import type { AdminSessionGroup, SessionUpdateScope } from '@/types/admin/session';
 import type { ScheduleDetail } from '@/types/calendar';
 
 function ScheduleManagementContent() {
@@ -45,11 +54,16 @@ function ScheduleManagementContent() {
   // 다이얼로그가 닫히는 애니메이션 동안에도 문구가 유지되도록 대상과 열림 상태를 분리한다.
   const [deleteConfirmTarget, setDeleteConfirmTarget] = useState<Schedule | null>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  // 수정 대상 세션이 속한 반복 그룹. 단발 세션·일반 일정은 undefined
+  const [parentGroup, setParentGroup] = useState<AdminSessionGroup>();
+  const [isScopeDeleteDialogOpen, setIsScopeDeleteDialogOpen] = useState(false);
+  // 그룹 조회 중 상세를 닫거나 다른 동작을 고르면 이전 동작을 무시하기 위한 번호
+  const detailActionIdRef = useRef(0);
   const isTablet = useIsTablet();
   const isMobileDetailOpen = detailTarget !== null && !isTablet;
 
   const {
-    data: schedules = [],
+    data: monthly,
     isPending,
     isError,
   } = useAdminMonthlySchedules(
@@ -57,8 +71,11 @@ function ScheduleManagementContent() {
     month,
     selectedCardinalId !== null ? activeCardinal?.cardinalNumber : undefined,
   );
+  const monthlySchedules = monthly?.schedules ?? [];
+  const schedules = toMonthlyCalendarSchedules(monthlySchedules, year, month);
   const { mutate: deleteSchedule } = useDeleteSchedule();
   const { submitCreate, submitDeleteSession, forceConfirmDialog } = useSessionMutations();
+  const { prefetchParentGroup, fetchParentGroup } = useParentSessionGroup();
 
   // filter by type
   const typeFiltered =
@@ -111,28 +128,61 @@ function ScheduleManagementContent() {
   };
 
   const handleScheduleClick = (schedule: ScheduleDetail) => {
-    const original = schedules.find((s) => s.id === schedule.id);
-    if (original) setDetailTarget(original);
+    // 달력용으로 보정한 종료 일시 대신 원본 사용. 일반 일정과 정기모임은 id가 겹칠 수 있어 유형도 비교
+    const original = monthlySchedules.find((s) => s.id === schedule.id && s.type === schedule.type);
+    if (!original) return;
+    prefetchParentGroup(original);
+    setDetailTarget(original);
+  };
+
+  const closeDetail = () => {
+    detailActionIdRef.current += 1;
+    setDetailTarget(null);
+  };
+
+  /** 반복 그룹을 확인한 뒤 진행. 실패 시 반복 회차를 단발 세션으로 처리하지 않도록 중단 */
+  const runWithParentGroup = async (
+    schedule: Schedule,
+    action: (group?: AdminSessionGroup) => void,
+  ) => {
+    const actionId = ++detailActionIdRef.current;
+    const result = await fetchParentGroup(schedule).then(
+      (group) => ({ group }),
+      () => null,
+    );
+    if (actionId !== detailActionIdRef.current) return;
+    if (!result) {
+      toastError('세션의 반복 정보를 불러오지 못했습니다. 다시 시도해 주세요.');
+      return;
+    }
+    action(result.group);
   };
 
   const handleDetailEdit = (schedule: Schedule) => {
-    setDetailTarget(null);
-    setEditTarget(schedule);
+    runWithParentGroup(schedule, (group) => {
+      setParentGroup(group);
+      setDetailTarget(null);
+      setEditTarget(schedule);
+    });
   };
 
   const handleDetailDelete = (schedule: Schedule) => {
-    setDeleteConfirmTarget(schedule);
-    setIsDeleteDialogOpen(true);
+    runWithParentGroup(schedule, (group) => {
+      setDeleteConfirmTarget(schedule);
+      if (group) setIsScopeDeleteDialogOpen(true);
+      else setIsDeleteDialogOpen(true);
+    });
   };
 
-  const handleDeleteConfirm = () => {
+  const handleDeleteConfirm = (scope: SessionUpdateScope = 'THIS_ONLY') => {
     if (!deleteConfirmTarget) return;
     const onSuccess = () => {
       setIsDeleteDialogOpen(false);
-      setDetailTarget(null);
+      setIsScopeDeleteDialogOpen(false);
+      closeDetail();
     };
     if (deleteConfirmTarget.type === 'SESSION') {
-      submitDeleteSession(deleteConfirmTarget.id, 'THIS_ONLY', false, { onSuccess });
+      submitDeleteSession(deleteConfirmTarget.id, scope, false, { onSuccess });
     } else {
       deleteSchedule(deleteConfirmTarget.id, { onSuccess });
     }
@@ -181,7 +231,7 @@ function ScheduleManagementContent() {
         onCardinalSelect={setSelectedCardinalId}
         onCardinalSelectAll={() => setSelectedCardinalId(null)}
         onScheduleClick={handleScheduleClick}
-        onCloseDetail={() => setDetailTarget(null)}
+        onCloseDetail={closeDetail}
         onEditDetail={handleDetailEdit}
         onDeleteDetail={handleDetailDelete}
         onCreate={openCreateModal}
@@ -246,7 +296,7 @@ function ScheduleManagementContent() {
           key={`detail-${detailTarget.id}`}
           open
           onOpenChange={(open) => {
-            if (!open) setDetailTarget(null);
+            if (!open) closeDetail();
           }}
           schedule={detailTarget}
           onEdit={handleDetailEdit}
@@ -279,8 +329,9 @@ function ScheduleManagementContent() {
             title: editTarget.title,
             start: editTarget.start,
             end: editTarget.end,
-            status: 'SCHEDULED',
+            status: toSessionStatus(editTarget.sessionStatus, editTarget.start, editTarget.end),
           }}
+          parentGroup={parentGroup}
         />
       )}
 
@@ -288,14 +339,18 @@ function ScheduleManagementContent() {
         open={isDeleteDialogOpen}
         onOpenChange={setIsDeleteDialogOpen}
         scheduleType={deleteConfirmTarget?.type}
-        // TODO: [백엔드] 출석 진행 중인 세션 삭제를 서버에서도 거부하고 전용 에러 코드를 내려 달라고 요청.
-        // 지금은 클라이언트 날짜 추정으로만 막고 있어 우회·오판이 가능하다. 코드가 정해지면 삭제 onError에서
-        // 이 안내(inProgress)를 띄우도록 useSessionMutations의 force-confirm 처리와 같은 방식으로 연결한다.
-        inProgress={
-          deleteConfirmTarget?.type === 'SESSION' &&
-          isSessionInProgress(deleteConfirmTarget.start, deleteConfirmTarget.end)
-        }
-        onConfirm={handleDeleteConfirm}
+        onConfirm={() => handleDeleteConfirm()}
+      />
+
+      {/* TODO: [디자인] 일정 상세의 반복 회차 삭제 범위 선택 시안 확정 필요 (WTH-75) */}
+      <CustomAlertDialog
+        open={isScopeDeleteDialogOpen}
+        onOpenChange={setIsScopeDeleteDialogOpen}
+        {...RECURRING_SESSION_DELETE_COPY}
+        cancelLabel="취소"
+        onAction={() => handleDeleteConfirm('THIS_ONLY')}
+        onSecondAction={() => handleDeleteConfirm('THIS_AND_FUTURE')}
+        placement="center"
       />
 
       {forceConfirmDialog}
