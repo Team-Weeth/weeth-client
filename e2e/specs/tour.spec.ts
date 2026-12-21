@@ -210,4 +210,22 @@ test.describe('어드민 일정 투어 — 모바일', () => {
     await page.getByRole('button', { name: '뒤로 가기', exact: true }).click();
     await expect(tourTitle(page, '일정 종류별로 관리')).toBeVisible({ timeout: 10_000 });
   });
+
+  test('검색 안내 중에 검색 아이콘을 눌러도 검색창으로 바뀌지 않는다', async ({ page }) => {
+    await page.goto(`/${clubId}/admin/schedule/overview`);
+    await expect(tourTitle(page, '일정 종류별로 관리')).toBeVisible({ timeout: 15_000 });
+    await page.getByRole('button', { name: '다음', exact: true }).click();
+    await expect(tourTitle(page, '일정 찾기')).toBeVisible();
+
+    const target = page.locator('[data-tour="admin-schedule-overview-mobile.search"]');
+    const box = await target.boundingBox();
+    if (!box) throw new Error('검색 버튼이 화면에 없음');
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+
+    await expect(target).toBeVisible();
+    await expect(tourTitle(page, '일정 찾기')).toBeVisible();
+    await page.getByRole('button', { name: '시작하기', exact: true }).click();
+    await target.click();
+    await expect(page.getByRole('textbox', { name: '일정 검색' })).toBeVisible();
+  });
 });

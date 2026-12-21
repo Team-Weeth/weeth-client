@@ -24,6 +24,8 @@ const ADMIN_SCHEDULE_OVERVIEW_MOBILE_STEPS: Step[] = [
     title: '일정 찾기',
     content: '이번 달 일정을 검색할 수 있어요.',
     placement: 'bottom',
+    // 누르면 헤더가 검색창으로 바뀌어 대상이 사라지므로 투어 중 조작 차단
+    blockTargetInteraction: true,
   },
 ];
 
