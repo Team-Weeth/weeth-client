@@ -50,3 +50,4 @@
 - **revert된 머지를 다시 통합하면 대량 충돌** — `Revert Merge`한 브랜치를 나중에 재머지하면 변경이 안 살아나고 `modify/delete` 충돌 폭발. 파일별로 잡지 말고 `revert의 revert`로 근본 원인부터 제거할 것. ([[git-revert된-머지-재통합-충돌]])
 - **react-joyride는 v3 — v2 예제를 그대로 쓰면 안 된다** — default export 없음, `callback`→`onEvent`, `styles.options`→`options`. ([[react-joyride-nextjs-투어]])
 - **포탈된 투어 UI는 `[data-admin]` 밖이다** — `AdminScopeBoundary`로 감싸야 어드민 타이포 스케일이 적용된다.
+- **파일 URL을 문자열로 비교하지 말 것** — develop은 응답·본문 모두 S3, prod는 응답만 CDN이라 develop에서만 통과한다. `storageKey` 기준 유틸(`src/lib/board/fileUrl.ts`)을 쓰고 두 환경 테스트를 돌릴 것. ([[s3-cdn-파일-url-불일치]])
