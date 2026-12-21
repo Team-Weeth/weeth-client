@@ -51,7 +51,6 @@ describe('toMonthlyCalendarSchedules', () => {
       createSchedule({ id: 87, start: '2026-11-25T18:00:00', end: '2026-12-30T20:00:00' }),
     ];
 
-    // `buildScheduleMap`은 실행 환경 시간대에 따라 날짜가 달라지므로 변환 결과의 날짜만 비교
     const days = toMonthlyCalendarSchedules(rounds, 2026, 11).map(({ start, end }) => [
       start.slice(0, 10),
       end.slice(0, 10),
@@ -70,6 +69,15 @@ describe('toMonthlyCalendarSchedules', () => {
     const rounds = [
       createSchedule({ id: 1, start: '2026-11-25T18:00:00', end: '2026-12-30T20:00:00' }),
       createSchedule({ id: 2, start: '2026-11-29T18:00:00', end: '2027-01-03T20:00:00' }),
+    ];
+
+    expect(toMonthlyCalendarSchedules(rounds, 2026, 12).map((s) => s.id)).toEqual([2]);
+  });
+
+  it('UTC 회차는 KST 시작일이 그리드 안이면 남긴다', () => {
+    const rounds = [
+      createSchedule({ id: 1, start: '2026-11-28T14:00:00Z', end: '2026-11-28T14:30:00Z' }),
+      createSchedule({ id: 2, start: '2026-11-28T16:00:00Z', end: '2026-11-28T18:00:00Z' }),
     ];
 
     expect(toMonthlyCalendarSchedules(rounds, 2026, 12).map((s) => s.id)).toEqual([2]);

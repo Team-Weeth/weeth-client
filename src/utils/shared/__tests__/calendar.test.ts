@@ -28,6 +28,40 @@ describe('isScheduleOnDate', () => {
   });
 });
 
+describe('일정 시각의 날짜 판정', () => {
+  it.each([
+    ['오프셋 없는 값은 KST 벽시계 날짜 그대로', '2026-09-14T19:00:00', '2026-09-14'],
+    ['소수 초가 있어도 오프셋이 없으면 그대로', '2026-09-14T23:30:00.123', '2026-09-14'],
+    ['Z는 KST로 변환', '2026-09-14T19:00:00Z', '2026-09-15'],
+    ['+09:00은 같은 날', '2026-09-14T19:00:00+09:00', '2026-09-14'],
+    ['다른 오프셋은 KST로 변환', '2026-09-14T19:00:00-05:00', '2026-09-15'],
+    ['날짜만 있는 값은 그대로', '2026-09-14', '2026-09-14'],
+  ])('%s', (_, value, expected) => {
+    const map = buildScheduleMap([createSchedule(value, value)], buildCalendarCells(2026, 9));
+    expect([...map.keys()]).toEqual([expected]);
+  });
+});
+
+describe('toSameDaySession', () => {
+  it.each([
+    [
+      'UTC 시각이 KST로 다음 날이면 그 하루',
+      '2026-09-14T23:00:00Z',
+      '2026-09-15T01:00:00Z',
+      '2026-09-15',
+    ],
+    ['종료일이 몇 주 뒤인 UTC 회차', '2026-09-14T23:00:00Z', '2026-10-06T01:00:00Z', '2026-09-15'],
+    ['KST 자정을 넘기는 UTC 회차', '2026-09-14T14:00:00Z', '2026-09-14T16:00:00Z', '2026-09-14'],
+    ['오프셋 없는 회차', '2026-09-14T19:00:00', '2026-10-05T21:00:00', '2026-09-14'],
+  ])('%s에만 표시한다', (_, start, end, expected) => {
+    const session = toSameDaySession({ ...createSchedule(start, end), type: 'SESSION' as const });
+    const map = buildScheduleMap([session], buildCalendarCells(2026, 9));
+
+    expect([...map.keys()]).toEqual([expected]);
+    expect(new Date(session.end).getTime()).toBeGreaterThan(new Date(session.start).getTime());
+  });
+});
+
 describe('buildScheduleMap', () => {
   it('기간 일정을 시작일부터 종료일까지 모든 날짜에 배치한다', () => {
     const map = buildScheduleMap(
@@ -39,7 +73,7 @@ describe('buildScheduleMap', () => {
 
   it.each([
     [2027, 1, ['2027-01-30', '2027-01-31', '2027-02-01', '2027-02-02']],
-    // 2027년 2월 뷰의 첫 칸은 1/31이므로 그 이전 날짜는 잘린다.
+    // 2027년 2월 뷰의 첫 칸은 1/31이므로 그 이전 날짜는 제외
     [2027, 2, ['2027-01-31', '2027-02-01', '2027-02-02']],
   ])('월을 넘기는 일정을 %i년 %i월 뷰에서 이어서 배치한다', (year, month, expected) => {
     const map = buildScheduleMap(

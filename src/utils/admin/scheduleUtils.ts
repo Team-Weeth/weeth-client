@@ -1,5 +1,5 @@
 import { DAY_META } from '@/constants/shared/date';
-import { toCalendarGridRange, toSameDaySession } from '@/utils/shared/calendar';
+import { toCalendarGridRange, toKSTDateStr, toSameDaySession } from '@/utils/shared/calendar';
 import type { Schedule } from '@/types/admin/schedule';
 import type { ScheduleDetail } from '@/types/calendar';
 
@@ -111,7 +111,7 @@ export function toMonthlyCalendarSchedules(
   const gridStart = toCalendarGridRange(year, month).start.slice(0, 10);
 
   return schedules
-    .filter((schedule) => schedule.type !== 'SESSION' || schedule.start.slice(0, 10) >= gridStart)
+    .filter((schedule) => schedule.type !== 'SESSION' || toKSTDateStr(schedule.start) >= gridStart)
     .map(toSameDaySession);
 }
 
