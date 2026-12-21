@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useSessionMutations } from '@/hooks/admin/useSessionMutations';
 import { useAdminSessionDetail } from '@/hooks/queries/admin/useAdminScheduleQueries';
+import { RECURRING_SESSION_DELETE_COPY } from '@/constants/admin/session.constants';
 import { isDateRangeValid } from '@/components/admin/schedule/modal/types';
 import {
   isFormChanged,
@@ -187,10 +188,8 @@ function useEditSessionForm({
   const deleteDialogProps =
     isRecurring && isChildOfRecurringGroup
       ? {
-          title: '해당 세션을 삭제하시겠어요?\n반복 설정이 되어있는 세션이에요.',
-          actionLabel: '이 세션 일정만 삭제',
+          ...RECURRING_SESSION_DELETE_COPY,
           onAction: () => confirmDelete('this'),
-          secondActionLabel: '이후 모든 세션 일정 삭제',
           onSecondAction: () => confirmDelete('all'),
         }
       : isRecurring

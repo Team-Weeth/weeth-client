@@ -21,6 +21,11 @@ test.beforeAll(async ({ browser }) => {
   }
 });
 
+// 투어 종료일(expiresAt)이 지난 뒤에도 노출 동작을 검증하도록 종료일 이전 시각으로 고정
+test.beforeEach(async ({ page }) => {
+  await page.clock.setSystemTime(new Date('2026-12-21T12:00:00+09:00'));
+});
+
 function tourTitle(page: Page, title: string) {
   return page.getByText(title, { exact: true });
 }

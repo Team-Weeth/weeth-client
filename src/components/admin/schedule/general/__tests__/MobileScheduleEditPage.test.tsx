@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MobileScheduleEditPage } from '@/components/admin/schedule/general/MobileScheduleEditPage';
 import { useEditScheduleForm } from '@/hooks/admin/useEditScheduleForm';
+import { createQueryClient, createWrapper } from '@/test-utils/query';
 import type { Schedule } from '@/types/admin/schedule';
 
 // 저장·삭제 로직은 PC 모달과 같은 훅이 맡는다. 여기서는 페이지가 훅의 값을 보여주고 조작을 넘기는지만 본다.
@@ -52,7 +53,9 @@ function renderPage(hookOverrides: Partial<ReturnType<typeof useEditScheduleForm
   mockUseEditScheduleForm.mockReturnValue(state);
   const onClose = jest.fn();
   const onDelete = jest.fn();
-  render(<MobileScheduleEditPage schedule={SCHEDULE} onClose={onClose} onDelete={onDelete} />);
+  render(<MobileScheduleEditPage schedule={SCHEDULE} onClose={onClose} onDelete={onDelete} />, {
+    wrapper: createWrapper(createQueryClient()),
+  });
   return { state, onClose, onDelete };
 }
 

@@ -15,9 +15,7 @@ describe('TOUR_REGISTRY', () => {
     ['/club-1/admin/schedule', 'admin-schedule'],
     ['/club-1/admin/schedule/overview', 'admin-schedule-overview'],
   ])('%s에는 컨텍스트 없는 투어 중 %s만 일치한다', (pathname, expectedId) => {
-    const matched = listRegisteredTours().filter(
-      (tour) => !tour.context && tour.match(pathname),
-    );
+    const matched = listRegisteredTours().filter((tour) => !tour.context && tour.match(pathname));
     expect(matched.map((tour) => tour.id)).toEqual([expectedId]);
   });
 
@@ -55,6 +53,14 @@ describe('TOUR_REGISTRY', () => {
     it('version이 1 이상이다', () => {
       tours.forEach((tour) => {
         expect(tour.version).toBeGreaterThanOrEqual(1);
+      });
+    });
+
+    // 사전순 비교로 만료를 판정하므로 자릿수가 어긋나면 잘못된 날에 만료됨
+    it('expiresAt이 있으면 유효한 YYYY-MM-DD 날짜다', () => {
+      tours.forEach(({ expiresAt }) => {
+        if (!expiresAt) return;
+        expect(new Date(`${expiresAt}T00:00:00Z`).toISOString().slice(0, 10)).toBe(expiresAt);
       });
     });
 

@@ -38,6 +38,8 @@ interface SelectEligibleTourInput {
   activeContexts: string[];
   /** 모달(ui/dialog·alert-dialog·Sheet·BottomSheet)이 하나라도 열려 있는지 — 열려 있으면 페이지 투어 보류 */
   hasOpenModal: boolean;
+  /** 오늘 날짜('YYYY-MM-DD', KST) — `expiresAt` 판정용 */
+  today: string;
   seenKeyFor: (tourId: string) => string;
 }
 
@@ -63,6 +65,7 @@ function selectEligibleTour(
         ? input.activeContexts.includes(tour.context)
         : input.activeContexts.length === 0 && !input.hasOpenModal,
     )
+    .filter((tour) => !tour.expiresAt || input.today <= tour.expiresAt)
     .filter((tour) => (input.completed[input.seenKeyFor(tour.id)] ?? -1) < tour.version)
     .sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id));
 

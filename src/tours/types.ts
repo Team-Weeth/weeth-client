@@ -38,6 +38,11 @@ interface TourDefinition<T extends string = string> {
    * 컨텍스트가 하나라도 열려 있으면 컨텍스트 없는 페이지 투어는 실행하지 않음
    */
   context?: TourContextId;
+  /**
+   * 마지막 노출일('YYYY-MM-DD', KST, 당일 포함). 새 기능 안내처럼 시간이 지나면 의미가 없는 투어용
+   * 생략하면 기한 없이 노출
+   */
+  expiresAt?: string;
   /** Skeleton → content render buffer, in ms. */
   startDelayMs?: number;
   steps: Step[];

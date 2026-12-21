@@ -3,6 +3,11 @@ import type { Locale, Options } from 'react-joyride';
 /** Above ui/Tooltip's z-[100], below the global z-[9999] toaster. See .claude/rules/design-tokens.md */
 const TOUR_Z_INDEX = 110;
 
+/**
+ * 어드민 일정 투어의 마지막 노출일(KST, 당일 포함). 2027년 1월 배포를 가정한 값으로, 배포가 늦어지면 함께 조정
+ */
+const ADMIN_SCHEDULE_TOUR_EXPIRES_AT = '2027-03-21';
+
 const TOUR_LOCALE: Locale = {
   back: '이전',
   close: '닫기',
@@ -40,4 +45,4 @@ const TOUR_BASE_OPTIONS = {
   closeButtonAction: 'skip',
 } satisfies Partial<Options>;
 
-export { TOUR_BASE_OPTIONS, TOUR_LOCALE, TOUR_Z_INDEX };
+export { ADMIN_SCHEDULE_TOUR_EXPIRES_AT, TOUR_BASE_OPTIONS, TOUR_LOCALE, TOUR_Z_INDEX };

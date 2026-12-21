@@ -50,6 +50,10 @@ beforeEach(() => {
   mockRegisteredTours = [FIXTURE_TOUR];
 });
 
+afterEach(() => {
+  jest.useRealTimers();
+});
+
 describe('useEligibleTour', () => {
   it('hasHydrated가 false면 투어를 반환하지 않는다', () => {
     useTourStore.setState({ hasHydrated: false });
@@ -65,6 +69,18 @@ describe('useEligibleTour', () => {
 
     expect(result.current?.id).toBe('fixture-tour');
     expect(useTourStore.getState().activeTourId).toBe('fixture-tour');
+  });
+
+  it.each([
+    ['종료일 당일 23:59(KST)', '2027-02-01T14:59:00Z', 'fixture-tour'],
+    ['종료일 다음 날 0시(KST)', '2027-02-01T15:00:00Z', undefined],
+  ])('%s의 노출 여부를 KST로 판정한다', (_, now, expectedId) => {
+    jest.useFakeTimers({ now: new Date(now) });
+    mockRegisteredTours = [{ ...FIXTURE_TOUR, expiresAt: '2027-02-01' }];
+
+    const { result } = renderEligibleTour();
+
+    expect(result.current?.id).toBe(expectedId);
   });
 
   it('뷰포트 696px 미만이면 minViewport가 tablet인 투어의 락을 획득하지 않는다', () => {

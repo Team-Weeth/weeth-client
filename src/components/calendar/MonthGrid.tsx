@@ -40,7 +40,7 @@ function MonthGrid({
 }: MonthGridProps) {
   const cells = buildCalendarCells(year, month);
 
-  // 기간 일정은 시작일~종료일 모든 날짜에 표시한다.
+  // 기간 일정은 시작일~종료일 모든 날짜에 표시
   const schedulesByDate = buildScheduleMap(schedules ?? [], cells);
 
   // 점은 색으로만 구분되므로 같은 정보를 날짜 버튼의 접근성 라벨에도 포함
