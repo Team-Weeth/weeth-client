@@ -259,7 +259,12 @@ describe('TourRunner', () => {
     it('TOUR_END에서 진행 상태를 지운다', () => {
       render(<TourRunner clubId="club-1" tour={EXAMPLE_ADMIN_WARNING_TOUR} />);
 
-      emit('tour:end', { status: 'finished', action: 'next', step: { id: 'type-toggle' }, index: 0 });
+      emit('tour:end', {
+        status: 'finished',
+        action: 'next',
+        step: { id: 'type-toggle' },
+        index: 0,
+      });
 
       expect(mockClearProgress).toHaveBeenCalledWith('admin-warning');
     });

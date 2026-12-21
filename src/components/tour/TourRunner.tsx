@@ -161,10 +161,7 @@ function TourRunner({ clubId, tour }: TourRunnerProps) {
   useEffect(() => {
     // 보류됐다 재개되는 투어는 마지막으로 보던 단계부터 시작
     const resumeIndex = getProgress(tour.id)?.index ?? 0;
-    const timeoutId = window.setTimeout(
-      () => controls.start(resumeIndex),
-      tour.startDelayMs ?? 0,
-    );
+    const timeoutId = window.setTimeout(() => controls.start(resumeIndex), tour.startDelayMs ?? 0);
     return () => window.clearTimeout(timeoutId);
   }, [controls, getProgress, tour.id, tour.startDelayMs]);
 
