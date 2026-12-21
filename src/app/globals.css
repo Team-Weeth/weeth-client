@@ -540,16 +540,6 @@
 
 html {
   scrollbar-gutter: stable;
-
-  /* 모바일은 스크롤바를 숨기므로 흔들림 방지용 여백도 불필요 */
-  @variant max-tablet {
-    scrollbar-gutter: auto;
-    scrollbar-width: none;
-
-    &::-webkit-scrollbar {
-      display: none;
-    }
-  }
 }
 
 body {
