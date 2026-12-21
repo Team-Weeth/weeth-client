@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { delay, http, HttpResponse } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { ScheduleManagementContent } from '@/components/admin/schedule/general/ScheduleManagementContent';
 import { EditSessionModal } from '@/components/admin/schedule/modal/EditSessionModal';
@@ -332,10 +332,14 @@ describe('ScheduleManagementContent (integration)', () => {
     it.each(['수정', '삭제'])(
       '그룹 조회 중 상세를 닫으면 [%s]가 뒤늦게 열리지 않는다',
       async (name) => {
+        let respond = () => {};
+        const closed = new Promise<void>((resolve) => {
+          respond = resolve;
+        });
         const onResponse = jest.fn();
         server.use(
           http.get(SESSION_LIST_URL, async () => {
-            await delay(300);
+            await closed;
             onResponse();
             return HttpResponse.json({
               code: 200,
@@ -349,7 +353,7 @@ describe('ScheduleManagementContent (integration)', () => {
 
         await user.click(screen.getByRole('button', { name }));
         await user.click(screen.getByRole('button', { name: '뒤로 가기' }));
-        expect(onResponse).not.toHaveBeenCalled();
+        respond();
         await waitFor(() => expect(onResponse).toHaveBeenCalled());
         await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
 
