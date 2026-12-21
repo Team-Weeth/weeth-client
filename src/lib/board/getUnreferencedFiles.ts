@@ -1,3 +1,5 @@
+import { decodeSafely, stripQuery, toDecodedPath, urlMatchesStorageKey } from '@/lib/board/fileUrl';
+
 /**
  * 본문에서 <img> 요소의 src 속성값만 추출한다. HTML 엔티티(&amp;)는 디코딩한다.
  *
@@ -32,10 +34,6 @@ function extractAttachmentDataSrcs(htmlContent: string): string[] {
   return values;
 }
 
-function stripQuery(url: string): string {
-  return url.includes('?') ? url.split('?')[0] : url;
-}
-
 /**
  * HTML 내에 fileUrl이 인라인 노드의 src 또는 data-src 속성으로 참조되어 있는지 확인.
  * - URL 인코딩 차이 허용 (공백 ↔ %20, 기타 퍼센트 인코딩)
@@ -67,27 +65,6 @@ interface ReferenceableFile {
   storageKey?: string;
 }
 
-function decodeSafely(value: string): string {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    // 잘못된 퍼센트 인코딩은 디코딩 없이 비교한다
-    return value;
-  }
-}
-
-/** URL에서 쿼리를 떼고 경로만 디코딩해 반환한다. 절대 URL이 아니면 입력을 그대로 쓴다. */
-function toDecodedPath(url: string): string {
-  const withoutQuery = stripQuery(url);
-  let path = withoutQuery;
-  try {
-    path = new URL(withoutQuery).pathname;
-  } catch {
-    // 상대 경로 등 절대 URL로 파싱되지 않는 값은 그대로 둔다
-  }
-  return decodeSafely(path);
-}
-
 /**
  * 파일이 본문에 인라인으로 참조되어 있는지 확인한다.
  *
@@ -96,11 +73,11 @@ function toDecodedPath(url: string): string {
  * 호스트와 무관한 storageKey를 우선 기준으로 삼고, 없을 때만 URL 비교로 폴백한다.
  */
 export function isFileReferencedInContent(file: ReferenceableFile, htmlContent: string): boolean {
-  const key = file.storageKey ? decodeSafely(file.storageKey).replace(/^\/+/, '') : '';
+  const key = file.storageKey;
   const srcValues = extractSrcValues(htmlContent);
 
   // 1. storageKey 기반 — 호스트(CDN/S3)와 무관하게 경로로 비교
-  if (key && srcValues.some((v) => toDecodedPath(v).endsWith(`/${key}`))) {
+  if (key && srcValues.some((v) => urlMatchesStorageKey(v, key))) {
     return true;
   }
 
@@ -131,9 +108,8 @@ export function isAttachmentNodeInContent(file: ReferenceableFile, htmlContent: 
   const attachmentSrcs = extractAttachmentDataSrcs(htmlContent);
   if (attachmentSrcs.length === 0) return false;
 
-  const key = file.storageKey ? decodeSafely(file.storageKey).replace(/^\/+/, '') : '';
-  if (key) {
-    return attachmentSrcs.some((v) => toDecodedPath(v).endsWith(`/${key}`));
+  if (file.storageKey) {
+    return attachmentSrcs.some((v) => urlMatchesStorageKey(v, file.storageKey));
   }
 
   // storageKey가 없으면 URL 직접 비교
