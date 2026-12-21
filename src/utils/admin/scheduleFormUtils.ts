@@ -1,3 +1,4 @@
+import { toDateInputValue } from '@/utils/shared/date';
 import type { AdminScheduleDetail } from '@/types/admin/schedule';
 import type { AdminSession, AdminSessionGroup } from '@/types/admin/session';
 
@@ -54,6 +55,20 @@ export function resolveSessionEditContext(
     isChildOfRecurringGroup,
     groupId: group?.groupId ?? null,
     canChangeRecurrenceType: !hasPreviousRounds,
+  };
+}
+
+/** 생성 폼의 초기값. 여는 시점의 오늘 하루(00:00~23:55) */
+export function createEmptyScheduleForm(): ScheduleFormState {
+  const today = toDateInputValue();
+  return {
+    title: '',
+    startDate: today,
+    startTime: '00:00',
+    endDate: today,
+    endTime: '23:55',
+    location: '',
+    content: '',
   };
 }
 

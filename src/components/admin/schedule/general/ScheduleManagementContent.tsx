@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { cn } from '@/lib/cn';
 import { AdminPageContainer } from '@/components/admin/AdminPageContainer';
 import { ScheduleManagementHeader } from '@/components/admin/schedule/general/ScheduleManagementHeader';
 import {
@@ -9,6 +10,7 @@ import {
 } from '@/components/admin/schedule/general/ScheduleFilterChips';
 import { ScheduleCalendarSection } from '@/components/admin/schedule/general/ScheduleCalendarSection';
 import { AdminScheduleMobileScreen } from '@/components/admin/schedule/general/AdminScheduleMobileScreen';
+import { MobileScheduleCreatePage } from '@/components/admin/schedule/general/MobileScheduleCreatePage';
 import { CreateScheduleModal } from '@/components/admin/schedule/modal/CreateScheduleModal';
 import { EditScheduleModal } from '@/components/admin/schedule/modal/EditScheduleModal';
 import { EditSessionModal } from '@/components/admin/schedule/modal/EditSessionModal';
@@ -57,8 +59,10 @@ function ScheduleManagementContent() {
   const [searchValue, setSearchValue] = useState('');
   const [activeFilter, setActiveFilter] = useState<ScheduleFilter>('all');
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
-  const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [createModalTab, setCreateModalTab] = useState<ScheduleType>('EVENT');
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [createType, setCreateType] = useState<ScheduleType>('EVENT');
+  // 생성을 시작한 폭의 방식(모바일 페이지 / 모달)으로 고정. 입력 중 폭에 따라 바꾸면 폼이 다시 마운트되어 입력값 유실
+  const [isCreatingInPage, setIsCreatingInPage] = useState(false);
   const [detailTarget, setDetailTarget] = useState<Schedule | null>(null);
   const [editTarget, setEditTarget] = useState<Schedule | null>(null);
   // 다이얼로그가 닫히는 애니메이션 동안에도 문구가 유지되도록 대상과 열림 상태를 분리한다.
@@ -233,14 +237,29 @@ function ScheduleManagementContent() {
     }
   };
 
-  const openCreateModal = (tab: ScheduleType) => {
-    setCreateModalTab(tab);
-    setCreateModalOpen(true);
+  const openCreate = (tab: ScheduleType) => {
+    setCreateType(tab);
+    setIsCreatingInPage(!isTablet);
+    setIsCreateOpen(true);
   };
+
+  const isCreatePageOpen = isCreateOpen && isCreatingInPage;
+  const createCardinalNumber =
+    activeCardinal?.cardinalNumber ?? latestCardinal?.cardinalNumber ?? null;
 
   return (
     <>
+      {isCreatePageOpen && (
+        <MobileScheduleCreatePage
+          type={createType}
+          cardinalNumber={createCardinalNumber}
+          onClose={() => setIsCreateOpen(false)}
+        />
+      )}
+
+      {/* 생성 페이지가 떠 있는 동안에는 선택 날짜·스크롤을 유지하도록 언마운트하지 않고 숨김 */}
       <AdminScheduleMobileScreen
+        hidden={isCreatePageOpen}
         year={year}
         month={month}
         selectedDate={selectedDate}
@@ -268,11 +287,11 @@ function ScheduleManagementContent() {
         onCloseDetail={closeDetail}
         onEditDetail={handleDetailEdit}
         onDeleteDetail={handleDetailDelete}
-        onCreate={openCreateModal}
+        onCreate={openCreate}
       />
 
       {/* Desktop view */}
-      <AdminPageContainer className="tablet:flex hidden">
+      <AdminPageContainer className={cn('hidden', !isCreatePageOpen && 'tablet:flex')}>
         <div className="tablet:p-700 flex min-w-0 flex-col p-400">
           {/* Header row */}
           <ScheduleManagementHeader
@@ -312,7 +331,7 @@ function ScheduleManagementContent() {
               onToggleDate={handleToggleDate}
               onCrossMonthDateClick={handleCrossMonthDateClick}
               onScheduleClick={handleScheduleClick}
-              onCreateSchedule={openCreateModal}
+              onCreateSchedule={openCreate}
             />
           </div>
         </div>
@@ -320,10 +339,10 @@ function ScheduleManagementContent() {
 
       {/* Modals (shared between mobile and desktop) */}
       <CreateScheduleModal
-        open={createModalOpen}
-        onOpenChange={setCreateModalOpen}
-        cardinalNumber={activeCardinal?.cardinalNumber ?? latestCardinal?.cardinalNumber ?? null}
-        activeTab={createModalTab}
+        open={isCreateOpen && !isCreatingInPage}
+        onOpenChange={setIsCreateOpen}
+        cardinalNumber={createCardinalNumber}
+        activeTab={createType}
       />
 
       {/* 태블릿 이상은 모달, 모바일은 위의 AdminScheduleMobileDetailView 화면으로 상세를 표시한다. */}

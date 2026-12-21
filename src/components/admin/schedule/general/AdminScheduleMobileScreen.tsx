@@ -14,6 +14,8 @@ import type { Schedule, ScheduleType } from '@/types/admin/schedule';
 import type { ScheduleDetail } from '@/types/calendar';
 
 interface AdminScheduleMobileScreenProps {
+  /** 생성 페이지가 자리를 대신하는 동안 숨길지 여부 */
+  hidden?: boolean;
   year: number;
   month: number;
   selectedDate: string | null;
@@ -48,6 +50,7 @@ interface AdminScheduleMobileScreenProps {
  * 하단 바·일정 추가 시트·검색을 띄운다. 화면 전환용 상태는 이 안에서만 관리한다.
  */
 function AdminScheduleMobileScreen({
+  hidden,
   year,
   month,
   selectedDate,
@@ -87,7 +90,7 @@ function AdminScheduleMobileScreen({
 
   return (
     // 화면 높이에 고정하고 일정 목록만 내부에서 스크롤한다
-    <div className="tablet:hidden h-full overflow-hidden bg-neutral-300">
+    <div hidden={hidden} className="tablet:hidden h-full overflow-hidden bg-neutral-300">
       {detailTarget ? (
         <AdminScheduleMobileDetailView
           key={detailTarget.id}

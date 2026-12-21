@@ -12,6 +12,7 @@ import { CardinalDropdown } from '@/components/admin/CardinalDropdown';
 import { MonthNavigator } from '@/components/admin/schedule/general/MonthNavigator';
 import { ScheduleList } from '@/components/admin/schedule/general/ScheduleList';
 import { ScheduleListSkeleton } from '@/components/admin/schedule/general/SchedulePageSkeleton';
+import { MobileScheduleCreatePage } from '@/components/admin/schedule/general/MobileScheduleCreatePage';
 import { MobileScheduleOverview } from '@/components/admin/schedule/general/MobileScheduleOverview';
 import AdminBackIcon from '@/assets/icons/admin/ic_admin_back.svg';
 import AdminPlusIcon from '@/assets/icons/admin/ic_admin_plus.svg';
@@ -94,8 +95,10 @@ function ScheduleOverviewContent() {
   const chipRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const chipContainerRef = useRef<HTMLDivElement>(null);
   const [chipIndicator, setChipIndicator] = useState({ left: 0, width: 0, visible: false });
-  const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [createModalTab, setCreateModalTab] = useState<ScheduleType>('EVENT');
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [createType, setCreateType] = useState<ScheduleType>('EVENT');
+  // 생성을 시작한 폭의 방식(모바일 페이지 / 모달)으로 고정. 이유는 아래 isEditingInPage와 같음
+  const [isCreatingInPage, setIsCreatingInPage] = useState(false);
   const [editTarget, setEditTarget] = useState<Schedule | null>(null);
   const [editSessionTarget, setEditSessionTarget] = useState<{
     target: AdminSession | AdminSessionGroup;
@@ -178,14 +181,18 @@ function ScheduleOverviewContent() {
     setEditSessionTarget({ target: session, parentGroup });
   };
 
-  const openCreateModal = (tab: ScheduleType) => {
-    setCreateModalTab(tab);
-    setCreateModalOpen(true);
+  const openCreate = (tab: ScheduleType) => {
+    setCreateType(tab);
+    setIsCreatingInPage(!isTablet);
+    setIsCreateOpen(true);
   };
 
   const pageEditSchedule = isEditingInPage && editTarget?.type === 'EVENT' ? editTarget : null;
   const pageEditSession = isEditingInPage ? editSessionTarget : null;
-  const isEditPageOpen = pageEditSchedule !== null || pageEditSession !== null;
+  const isCreatePageOpen = isCreateOpen && isCreatingInPage;
+  const isFormPageOpen = isCreatePageOpen || pageEditSchedule !== null || pageEditSession !== null;
+  const createCardinalNumber =
+    activeCardinal?.cardinalNumber ?? latestCardinal?.cardinalNumber ?? null;
 
   return (
     <>
@@ -216,7 +223,16 @@ function ScheduleOverviewContent() {
         onDeleteSchedule={handleDelete}
         onEditGroup={handleEditGroup}
         onEditSession={handleEditSession}
-        onCreate={openCreateModal}
+        onCreate={openCreate}
+        createPage={
+          isCreatePageOpen ? (
+            <MobileScheduleCreatePage
+              type={createType}
+              cardinalNumber={createCardinalNumber}
+              onClose={() => setIsCreateOpen(false)}
+            />
+          ) : null
+        }
         // 모바일에서 시작한 수정은 화면 안 페이지, 태블릿 이상에서 시작한 수정은 아래 모달
         editSchedule={pageEditSchedule}
         editSession={pageEditSession}
@@ -226,8 +242,8 @@ function ScheduleOverviewContent() {
         }}
       />
 
-      {/* 수정 페이지를 연 채 폭이 넓어지면 페이지가 이 자리를 대신하므로 숨김 */}
-      <AdminPageContainer className={cn('hidden h-full', !isEditPageOpen && 'tablet:flex')}>
+      {/* 생성·수정 페이지를 연 채 폭이 넓어지면 페이지가 이 자리를 대신하므로 숨김 */}
+      <AdminPageContainer className={cn('hidden h-full', !isFormPageOpen && 'tablet:flex')}>
         <div className="flex min-h-0 flex-1 flex-col">
           {/* Header */}
           <div className="flex shrink-0 flex-col items-start gap-300 p-700">
@@ -336,7 +352,7 @@ function ScheduleOverviewContent() {
                     variant="primary"
                     size="lg"
                     className="shrink-0"
-                    onClick={() => openCreateModal(activeFilter)}
+                    onClick={() => openCreate(activeFilter)}
                   >
                     <Icon src={AdminPlusIcon} size={20} className="text-text-inverse mr-100" />
                     {activeFilter === 'SESSION' ? '세션 생성' : '일정 생성'}
@@ -395,10 +411,10 @@ function ScheduleOverviewContent() {
         </div>
 
         <CreateScheduleModal
-          open={createModalOpen}
-          onOpenChange={setCreateModalOpen}
-          cardinalNumber={activeCardinal?.cardinalNumber ?? latestCardinal?.cardinalNumber ?? null}
-          activeTab={createModalTab}
+          open={isCreateOpen && !isCreatingInPage}
+          onOpenChange={setIsCreateOpen}
+          cardinalNumber={createCardinalNumber}
+          activeTab={createType}
         />
 
         {!isEditingInPage && editTarget?.type === 'EVENT' && (

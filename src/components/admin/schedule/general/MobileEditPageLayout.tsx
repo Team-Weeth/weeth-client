@@ -118,7 +118,7 @@ interface MobileEditPageFrameProps {
   className?: string;
 }
 
-/** 헤더·폼·하단 바 배치만 담당한다. 로딩 화면도 같은 틀을 쓴다. */
+/** 헤더·폼·하단 바 배치만 담당. 수정 로딩 화면과 생성 페이지도 같은 틀 사용 */
 function MobileEditPageFrame({
   title,
   back,
@@ -202,6 +202,8 @@ function MobileEditPageLoading({ title, onBack }: { title: string; onBack: () =>
 }
 
 export {
+  BackButton,
+  MobileEditPageFrame,
   MobileEditPageLayout,
   MobileEditPageLoading,
   MobileEditSaveButton,

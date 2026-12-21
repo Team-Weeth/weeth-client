@@ -7,7 +7,7 @@ import { toastError } from '@/stores/useToastStore';
 
 jest.mock('@/stores', () => ({ useClubId: () => 'club-1' }));
 jest.mock('@/stores/useToastStore', () => ({ toastError: jest.fn(), toastSuccess: jest.fn() }));
-jest.mock('@/hooks/queries', () => ({
+jest.mock('@/hooks/queries/useCardinalsQuery', () => ({
   useCardinals: () => ({ data: [{ id: 1, cardinalNumber: 7 }] }),
 }));
 jest.mock('@/lib/apis/adminSchedule', () => ({

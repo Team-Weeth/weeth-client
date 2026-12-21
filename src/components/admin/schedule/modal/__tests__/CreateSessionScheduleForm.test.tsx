@@ -4,7 +4,7 @@ import { CreateSessionScheduleForm } from '@/components/admin/schedule/modal/Cre
 import type { ScheduleFormState, SessionFormState } from '@/components/admin/schedule/modal/types';
 import type { Cardinal } from '@/types/admin/cardinal';
 
-jest.mock('@/hooks/queries', () => ({
+jest.mock('@/hooks/queries/useCardinalsQuery', () => ({
   useCardinals: () => ({
     data: [
       { id: 1, cardinalNumber: 7 },

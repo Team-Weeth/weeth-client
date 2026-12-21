@@ -127,10 +127,64 @@ test.describe('세션 생성 모달 반복 설정 투어 — 데스크톱', () =
 test.describe('어드민 일정 투어 — 모바일', () => {
   test.skip(({ isMobile }) => !isMobile, '모바일 뷰포트 전용');
 
-  test('모바일에서는 일정 관리 투어가 뜨지 않는다', async ({ page }) => {
+  test('일정 관리 투어를 끝까지 진행하면 새로고침 후 다시 뜨지 않는다', async ({ page }) => {
     await page.goto(`/${clubId}/admin/schedule`);
+
+    await expect(tourTitle(page, '일정 만들기')).toBeVisible({ timeout: 15_000 });
+    await page.getByRole('button', { name: '다음', exact: true }).click();
+    await expect(tourTitle(page, '한눈에 보는 이번 달')).toBeVisible();
+    await page.getByRole('button', { name: '다음', exact: true }).click();
+    await expect(tourTitle(page, '목록으로 관리하기')).toBeVisible();
+    await page.getByRole('button', { name: '시작하기', exact: true }).click();
+    await expect(tourTitle(page, '목록으로 관리하기')).toBeHidden();
+
+    await page.reload();
+    await expect(page.locator('[data-tour="admin-schedule-mobile.calendar"]')).toBeVisible({
+      timeout: 15_000,
+    });
     // 투어 시작 지연(startDelayMs 600)보다 충분히 기다린 뒤 확인
     await page.waitForTimeout(2_000);
     await expect(tourTitle(page, '일정 만들기')).toBeHidden();
+  });
+
+  test('모아보기 투어를 마친 뒤 세션 생성 페이지에서 반복 설정 투어가 뜬다', async ({ page }) => {
+    await page.goto(`/${clubId}/admin/schedule/overview`);
+
+    await expect(tourTitle(page, '일정 종류별로 관리')).toBeVisible({ timeout: 15_000 });
+    await page.getByRole('button', { name: '다음', exact: true }).click();
+    await expect(tourTitle(page, '일정 찾기')).toBeVisible();
+    await page.getByRole('button', { name: '시작하기', exact: true }).click();
+    await expect(tourTitle(page, '일정 찾기')).toBeHidden();
+
+    await page.getByRole('tab', { name: /^세션/ }).click();
+    await page.getByRole('button', { name: '세션 생성', exact: true }).click();
+    await expect(tourTitle(page, '반복 정기모임(세션) 만들기')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('[data-tour="admin-session-recurrence.recurrence"]')).toBeInViewport({
+      ratio: 1,
+    });
+    await page.getByRole('button', { name: '시작하기', exact: true }).click();
+
+    await expect(page.getByRole('region', { name: '세션 생성' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: '일정 생성' })).toHaveCount(0);
+    await page.getByRole('button', { name: '뒤로 가기', exact: true }).click();
+    await expect(page.getByRole('tab', { name: /^세션/ })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('투어 도중 일반 일정 생성 페이지를 열면 투어를 멈췄다가 돌아오면 이어서 보여준다', async ({
+    page,
+  }) => {
+    await page.goto(`/${clubId}/admin/schedule`);
+    await expect(tourTitle(page, '일정 만들기')).toBeVisible({ timeout: 15_000 });
+    await page.getByRole('button', { name: '일정 추가', exact: true }).click();
+    await page.getByRole('button', { name: '일반 일정', exact: true }).click();
+    await expect(page.getByRole('region', { name: '일반 일정 생성' })).toBeVisible();
+
+    // 투어 시작 지연(startDelayMs 600)보다 충분히 기다린 뒤 확인
+    await page.waitForTimeout(2_000);
+    await expect(tourTitle(page, '일정 만들기')).toBeHidden();
+    await expect(tourTitle(page, '반복 정기모임(세션) 만들기')).toBeHidden();
+
+    await page.getByRole('button', { name: '뒤로 가기', exact: true }).click();
+    await expect(tourTitle(page, '일정 만들기')).toBeVisible({ timeout: 10_000 });
   });
 });
