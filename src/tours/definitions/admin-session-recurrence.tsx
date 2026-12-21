@@ -1,3 +1,4 @@
+import { ADMIN_SCHEDULE_TOUR_EXPIRES_AT } from '@/tours/config';
 import { tourSelector } from '@/tours/target';
 
 import type { TourDefinition, TourTargetId } from '@/tours/types';
@@ -32,6 +33,7 @@ const ADMIN_SESSION_RECURRENCE_TOUR: TourDefinition<'admin-session-recurrence'> 
   match: (pathname) => /\/admin\/schedule(\/overview)?$/.test(pathname),
   minViewport: 'tablet',
   context: 'session-create-modal',
+  expiresAt: ADMIN_SCHEDULE_TOUR_EXPIRES_AT,
   startDelayMs: 600,
   steps: ADMIN_SESSION_RECURRENCE_STEPS,
 };
