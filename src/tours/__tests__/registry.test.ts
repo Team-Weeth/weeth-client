@@ -3,20 +3,39 @@ import { listRegisteredTours, getTourSeenKey, TOUR_REGISTRY } from '@/tours/regi
 import type { TourDefinition } from '@/tours/types';
 
 describe('TOUR_REGISTRY', () => {
-  it('어드민 일정 관리·모아보기 투어가 등록돼 있다', () => {
+  it('어드민 일정 관리·모아보기·세션 반복 설정 투어가 등록돼 있다', () => {
     expect(listRegisteredTours().map((tour) => tour.id)).toEqual([
       'admin-schedule',
       'admin-schedule-overview',
+      'admin-session-recurrence',
+      'admin-schedule-mobile',
+      'admin-schedule-overview-mobile',
     ]);
   });
 
   it.each([
-    ['/club-1/admin/schedule', 'admin-schedule'],
-    ['/club-1/admin/schedule/overview', 'admin-schedule-overview'],
-  ])('%s에는 %s 투어만 일치한다', (pathname, expectedId) => {
-    const matched = listRegisteredTours().filter((tour) => tour.match(pathname));
+    ['/club-1/admin/schedule', 'tablet', 'admin-schedule'],
+    ['/club-1/admin/schedule', 'mobile', 'admin-schedule-mobile'],
+    ['/club-1/admin/schedule/overview', 'tablet', 'admin-schedule-overview'],
+    ['/club-1/admin/schedule/overview', 'mobile', 'admin-schedule-overview-mobile'],
+  ])('%s의 %s 폭에는 컨텍스트 없는 투어 중 %s만 일치한다', (pathname, viewport, expectedId) => {
+    const matched = listRegisteredTours().filter(
+      (tour) =>
+        !tour.context && tour.match(pathname) && (!tour.viewport || tour.viewport === viewport),
+    );
     expect(matched.map((tour) => tour.id)).toEqual([expectedId]);
   });
+
+  it.each(['/club-1/admin/schedule', '/club-1/admin/schedule/overview'])(
+    '세션 반복 설정 투어는 %s에서 세션 생성 컨텍스트로만 실행된다',
+    (pathname) => {
+      const tour = TOUR_REGISTRY['admin-session-recurrence'];
+      expect(tour.match(pathname)).toBe(true);
+      expect(tour.context).toBe('session-create');
+      // PC 모달과 모바일 생성 페이지가 같은 폼을 쓰므로 폭 제한 없음
+      expect(tour.viewport).toBeUndefined();
+    },
+  );
 
   it('일정 관리 투어가 모아보기 투어보다 먼저 실행된다', () => {
     expect(TOUR_REGISTRY['admin-schedule'].priority).toBeLessThan(

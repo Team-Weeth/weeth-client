@@ -5,6 +5,7 @@ import { Drawer } from 'vaul';
 import { AdminScopeBoundary } from '@/providers';
 import { cn } from '@/lib/cn';
 import { Button } from '../Button';
+import { TourModalHold } from '@/components/tour/TourModalHold';
 import type { BottomSheetProps } from './bottom-sheet.types';
 
 interface BottomSheetContentProps extends Pick<
@@ -59,6 +60,7 @@ function BottomSheetContent({
           )}
         >
           <Drawer.Title className="sr-only">{title}</Drawer.Title>
+          <TourModalHold />
           <div
             className={cn(
               'flex min-h-0 flex-col overflow-hidden rounded-t-[20px]',

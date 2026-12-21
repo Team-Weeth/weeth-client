@@ -9,6 +9,8 @@ import { ADMIN_SCHEDULE_BOTTOM_BAR_OFFSET_CLASS } from '@/components/admin/sched
 import { CONTENT_FADE_IN_CLASS } from '@/constants/admin/motion.constants';
 import { useHasChanged } from '@/hooks/useHasChanged';
 import { useScrollableList } from '@/hooks/useScrollableList';
+import { tourTarget } from '@/tours/target';
+import { ADMIN_SCHEDULE_MOBILE_TARGETS } from '@/tours/definitions/admin-schedule-mobile';
 import { toDateInputValue } from '@/utils/shared/date';
 import type { ScheduleDetail } from '@/types/calendar';
 import type { Cardinal } from '@/types/admin/cardinal';
@@ -124,6 +126,7 @@ function AdminMobileScheduleView({
             }}
             showDotPerSchedule
             className={cn(shouldFadeCalendar && CONTENT_FADE_IN_CLASS)}
+            {...tourTarget(ADMIN_SCHEDULE_MOBILE_TARGETS.calendar)}
           />
 
           <div className="bg-button-neutral h-px w-full shrink-0" />

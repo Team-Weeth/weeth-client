@@ -12,7 +12,6 @@ jest.mock('@/hooks/admin/useSessionMutations', () => ({
     submitUpdate: mockSubmitUpdate,
     submitDeleteSession: mockSubmitDeleteSession,
     submitDeleteGroup: mockSubmitDeleteGroup,
-    submitCreate: jest.fn(),
     forceConfirmDialog: null,
   }),
 }));
@@ -259,7 +258,7 @@ describe('EditSessionModalContent', () => {
 
     await user.click(screen.getByRole('button', { name: '메뉴' }));
     await user.click(screen.getByText('세션 삭제'));
-    await user.click(screen.getByRole('button', { name: '이후 모든 세션 일정 삭제' }));
+    await user.click(screen.getByRole('button', { name: '모든 세션 일정 삭제' }));
 
     expect(mockSubmitDeleteGroup).toHaveBeenCalledWith(
       10,

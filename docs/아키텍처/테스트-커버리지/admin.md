@@ -102,7 +102,7 @@ Records unit/integration test coverage for files under `src/components/admin/` a
 | 버튼 렌더링 | 취소/저장 버튼 존재 |
 | 초기 비활성화 | 저장 버튼 비활성 |
 | 취소 클릭 | onClose 호출 |
-| 유효한 폼 제출 | onCreateSession 호출 및 body 구조 검증 |
+| 유효한 폼 제출 | 생성 요청의 body 구조, 성공 후에만 닫힘 검증 |
 | 반복 설정 제출 | recurrenceType/recurrenceEndDate 포함 |
 | cardinals 전달 | SessionScheduleForm props 검증 |
 
@@ -178,8 +178,20 @@ Records unit/integration test coverage for files under `src/components/admin/` a
 | 일반 일정 삭제 | 유형별 확인 문구 → 확인 시 `deleteSchedule(id)` |
 | 출석 진행 중 세션 삭제 | 삭제 불가 안내 + 확인만, `submitDeleteSession` 미호출 |
 | 일정 클릭(태블릿) | 상세 모달 표시, 모바일 상세 화면 미표시 |
+| 일정 추가 유형 선택(모바일) | 생성 모달 대신 생성 페이지 표시, 뒤로 가면 캘린더 복귀 |
 | 월 이동 열기 | 월 이동 화면 표시, 하단 바 숨김 |
 | 연도 넘긴 뒤 월 선택 | `goToYearMonth(2027, 3)` 호출 후 캘린더 복귀 |
+
+### `general/__tests__/MobileScheduleCreatePage.integration.test.tsx`
+
+모바일 일반 일정·세션 생성 페이지. API 모듈만 모킹하고 폼·훅은 실제 구현 사용.
+
+| 시나리오 | 검증 |
+|---|---|
+| 저장 | 모달과 같은 요청 본문(기수·반복 설정 포함), 성공 시 닫힘 |
+| 저장 실패 | 입력값 유지, 재저장 가능 |
+| 뒤로 가기 | 입력이 없으면 바로 닫힘, 있으면 폐기 확인 |
+| 투어 | 열려 있는 동안 페이지 투어 보류, 세션만 `session-create` 컨텍스트 등록 |
 
 #### `AdminScheduleMobileDetailView.integration.test.tsx` (5 tests)
 

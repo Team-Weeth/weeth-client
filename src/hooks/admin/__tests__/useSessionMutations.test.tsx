@@ -16,7 +16,6 @@ jest.mock('@/hooks/queries/admin/useAdminScheduleQueries', () => {
   return {
     isSessionForceRequiredError: actual.isSessionForceRequiredError,
     isSessionInProgressDeleteError: actual.isSessionInProgressDeleteError,
-    useCreateSession: () => ({ mutate: jest.fn() }),
     useUpdateSession: () => ({ mutate: mockUpdateSession, isPending: false }),
     useDeleteSession: jest.fn(),
     useDeleteSessionGroup: jest.fn(),

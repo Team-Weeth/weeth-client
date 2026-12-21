@@ -20,6 +20,7 @@ jest.mock('@/components/admin/schedule/general/MobileScheduleOverview', () => ({
   MobileScheduleOverview: () => null,
 }));
 
+const mockSetSelectedCardinalId = jest.fn();
 const mockDeleteSchedule = jest.fn();
 jest.mock('@/hooks/queries/admin/useAdminScheduleQueries', () => ({
   useAdminMonthlySchedules: jest.fn(),
@@ -29,11 +30,14 @@ jest.mock('@/hooks/queries/admin/useAdminScheduleQueries', () => ({
 
 jest.mock('@/hooks/useCardinalSelector', () => ({
   useCardinalSelector: () => ({
-    cardinals: [],
-    selectedCardinalId: null,
-    setSelectedCardinalId: jest.fn(),
-    activeCardinal: { cardinalNumber: 7 },
-    latestCardinal: { cardinalNumber: 7 },
+    cardinals: [
+      { id: 1, cardinalNumber: 7 },
+      { id: 2, cardinalNumber: 8 },
+    ],
+    selectedCardinalId: 1,
+    setSelectedCardinalId: mockSetSelectedCardinalId,
+    activeCardinal: { id: 1, cardinalNumber: 7 },
+    latestCardinal: { id: 2, cardinalNumber: 8 },
   }),
 }));
 
@@ -49,7 +53,6 @@ jest.mock('@/hooks/useMonthNavigator', () => ({
 
 jest.mock('@/hooks/admin/useSessionMutations', () => ({
   useSessionMutations: () => ({
-    submitCreate: jest.fn(),
     forceConfirmDialog: null,
   }),
 }));
@@ -138,6 +141,24 @@ beforeAll(() => {
 describe('ScheduleOverviewContent (integration)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it('적용된 기수로 조회하고, 다른 기수나 전체로 바꿀 수 있다', async () => {
+    const user = userEvent.setup();
+    setupMocks();
+    render(<ScheduleOverviewContent />);
+
+    expect(scheduleQueries.useAdminMonthlySchedules).toHaveBeenCalledWith(2026, 6, 7);
+    expect(scheduleQueries.useAdminMonthlySessionList).toHaveBeenCalledWith(2026, 6, 7);
+
+    const trigger = screen.getByRole('button', { name: '7기' });
+    await user.click(trigger);
+    await user.click(await screen.findByRole('menuitem', { name: '8기' }));
+    expect(mockSetSelectedCardinalId).toHaveBeenLastCalledWith(2);
+
+    await user.click(trigger);
+    await user.click(await screen.findByRole('menuitem', { name: '전체' }));
+    expect(mockSetSelectedCardinalId).toHaveBeenLastCalledWith(null);
   });
 
   it('기본 렌더링 시 일반 일정 탭이 활성화된다', () => {

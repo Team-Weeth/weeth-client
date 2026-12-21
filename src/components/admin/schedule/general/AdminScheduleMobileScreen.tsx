@@ -8,12 +8,15 @@ import { AdminScheduleCreateSheet } from '@/components/admin/schedule/general/Ad
 import { AdminScheduleMobileDetailView } from '@/components/admin/schedule/general/AdminScheduleMobileDetailView';
 import { AdminScheduleMobileSearch } from '@/components/admin/schedule/general/AdminScheduleMobileSearch';
 import { AdminScheduleMonthPickerView } from '@/components/admin/schedule/general/AdminScheduleMonthPickerView';
+import { TourModalHold } from '@/components/tour/TourModalHold';
 import { CONTENT_FADE_IN_CLASS } from '@/constants/admin/motion.constants';
 import type { Cardinal } from '@/types/admin/cardinal';
 import type { Schedule, ScheduleType } from '@/types/admin/schedule';
 import type { ScheduleDetail } from '@/types/calendar';
 
 interface AdminScheduleMobileScreenProps {
+  /** 생성 페이지가 자리를 대신하는 동안 숨길지 여부 */
+  hidden?: boolean;
   year: number;
   month: number;
   selectedDate: string | null;
@@ -48,6 +51,7 @@ interface AdminScheduleMobileScreenProps {
  * 하단 바·일정 추가 시트·검색을 띄운다. 화면 전환용 상태는 이 안에서만 관리한다.
  */
 function AdminScheduleMobileScreen({
+  hidden,
   year,
   month,
   selectedDate,
@@ -87,7 +91,9 @@ function AdminScheduleMobileScreen({
 
   return (
     // 화면 높이에 고정하고 일정 목록만 내부에서 스크롤한다
-    <div className="tablet:hidden h-full overflow-hidden bg-neutral-300">
+    <div hidden={hidden} className="tablet:hidden h-full overflow-hidden bg-neutral-300">
+      {/* 상세·월 이동·검색 화면이 투어 대상을 없애거나 가리는 동안 페이지 투어 보류 */}
+      {(!isCalendarView || isSearchOpen) && <TourModalHold />}
       {detailTarget ? (
         <AdminScheduleMobileDetailView
           key={detailTarget.id}

@@ -42,7 +42,10 @@ This project uses `useJoyride()` only — never the `<Joyride>` component. The h
 | `src/components/tour/TourTooltip.tsx` | `'use client'` — cva + design tokens |
 | `src/components/tour/TourArrow.tsx` | `arrowComponent` — 밑변을 툴팁 테두리 위로 겹치고 빗변에 같은 테두리를 그려 박스와 이어지게 함 (기본 화살표는 테두리가 없어 끊겨 보임) |
 | `src/hooks/tour/useEligibleTour.ts` | resolves `selectEligibleTour()` against store + route + role + flags |
-| `src/stores/useTourStore.ts` | seen state (persisted) + active-tour lock (memory) |
+| `src/hooks/tour/useTourContext.ts` | 투어 대상을 가진 모달이 열려 있는 동안 투어 컨텍스트를 등록 (`useTourContext(id, open)`) |
+| `src/tours/dom.ts` | 투어 레이어 DOM 판별 (`isInsideTourLayer`, `isTourTooltipOpen`) — `ui/dialog`가 투어 조작으로 모달이 닫히지 않게 할 때 사용. react-joyride 런타임 import 없음 |
+| `src/components/tour/TourModalHold.tsx` | 모달 콘텐츠 안에서 마운트된 동안 페이지 투어 보류 — `ui/dialog`·`alert-dialog`·`Sheet`·`BottomSheet`에 내장 |
+| `src/stores/useTourStore.ts` | seen state (persisted) + active-tour lock, suppressors, contexts, open modals, paused progress (memory) |
 | `src/lib/analytics.ts` | PostHog wrapper (first custom event producer in this repo) |
 
 ## Hard Rules
@@ -51,7 +54,7 @@ This project uses `useJoyride()` only — never the `<Joyride>` component. The h
 2. Never call `useClubFeatures()` inside a tour definition or the runner. `TourRunner` mounts above the per-page `ClubFeatureProvider`, so the hook would read `DEFAULT_CLUB_FEATURES` (all `false`) and every flagged tour would silently never run. Features are resolved server-side in the layout and passed down as a prop.
 3. Never pass `portalElement`. It changes how the overlay sizes itself and fails silently (no error, nothing renders) if the selector doesn't match.
 4. Every step in one tour definition must live on the route declared by `definition.match`. Multi-route tours are not supported yet (need a `before` step hook + `router.push`).
-5. Never target an element inside a Radix `Dialog` / `Sheet` / `Popover`. Radix sets `pointer-events: none` on `<body>` while open, which hides the spotlight from assistive tech and blocks clicks. Use a suppressor instead (see Gating Matrix).
+5. Never target an element inside a Radix `Sheet` / `Popover`, or inside a `Dialog` without a tour context. Radix sets `pointer-events: none` on `<body>` while open, closes on outside click/ESC, and traps focus — so the tooltip is unclickable and any tour interaction closes the modal. Use a suppressor instead (see Gating Matrix). The one supported exception is a `DialogContent` (`@/components/ui/dialog`) target through a **tour context** — see "Tours Inside a Dialog".
 6. No raw colors — see Token Bridge. Numeric literals live only in `src/tours/config.ts`.
 7. Only one tour runs at a time (the `activeTourId` lock in `useTourStore`). Bump `definition.version` whenever a tour's copy or steps change so users who already saw it see it again.
 8. The lock's acquire and release live in the **same `useEffect`, in `useEligibleTour`**, keyed on the eligibility input (`candidate`) — never on `activeTourId` itself. `activeTourId` is what `requestStart` changes; listing it as a dependency makes the effect re-run the instant it succeeds, discarding the just-registered cleanup before it can ever fire on a real unmount. `TourRunner` does not call `finish()` on unmount — only on a genuine `TOUR_END`. Don't split acquire/release across two different components' lifecycles again; that asymmetry is what breaks under React Strict Mode's mount→cleanup→remount replay (see `useEligibleTour.test.ts`'s Strict Mode case).
@@ -159,12 +162,36 @@ const TOUR_BASE_OPTIONS = {
 | Route matches | `definition.match(pathname)` | Tour skipped |
 | Role allowed | `useUserRole()` | Tour skipped |
 | Feature flag on | `features[requiresFeature]` (prop from the RSC layout) | Tour skipped |
+| Viewport | `definition.viewport`: `'tablet'` (≥696px) / `'mobile'` (<696px), via `useIsTablet()`; omitted = every width. Use separate tours per width when the target elements differ | Tour skipped |
+| Context matches | `definition.context` ? `contexts.includes(context)` : `contexts.length === 0` | Tour skipped |
+| No open modal (page tours only) | `!definition.context` → `openModals.length === 0` | Tour skipped — held, resumes when the modal closes |
 | Not expired | `today <= expiresAt` (KST, inclusive; omitted = never expires) | Tour skipped |
 | Not seen at this version | `completed[key] < version` | Tour skipped |
 | No suppressors | `suppressors.length === 0` | Render nothing |
 | Lock acquired | `requestStart(tour.id) === true` | Render nothing |
 
-Only one tour is active at a time — a single `activeTourId` slot in `useTourStore`. Any modal/overlay that can occupy the screen over a tour target must register itself as a suppressor while open — there is no automatic coverage. `HomeTutorialDialog` and `NoticePopup` both do this today; a new overlay component needs the same four lines (`suppress()` on open, `release()` on close/unmount) wired into its own component.
+Only one tour is active at a time — a single `activeTourId` slot in `useTourStore`. Modals built on `components/ui` hold page tours automatically (see "Modal hold" below). Suppressors are still needed for overlays that are not one of those modals, or that must block every tour including context tours: `HomeTutorialDialog` and `NoticePopup` both register one; a new overlay of that kind needs the same four lines (`suppress()` on open, `release()` on close/unmount) wired into its own component.
+
+### Modal hold
+
+Every modal in `components/ui` — `DialogContent`, `AlertDialogContent`, `SheetContent`, `BottomSheetContent` — renders `<TourModalHold />` inside its Radix/vaul `Content`, so page tours (no `context`) are held while any of them is open; a context tour still runs inside its own modal. The hold lives inside `Content` on purpose: the wrapper components render even while closed, `Content` only mounts when open. A new modal primitive outside these four must render `<TourModalHold />` the same way.
+
+A page tour interrupted by a modal (or by any other gate dropping mid-run, e.g. the viewport crossing the `viewport` boundary) is not marked seen. `TourRunner` saves `{ index, startedAt, viewedStepIds }` to the memory-only `progress` map — keyed like `completed` (`getTourSeenKey`), so progress never leaks across clubs — on the first `EVENTS.TOUR_START` and on every `EVENTS.TOOLTIP`; when the tour becomes eligible again it calls `controls.start(savedIndex)`, skips `tour_started`, and does not re-count already viewed steps. `TOUR_END` clears the entry. Progress does not survive a reload.
+
+## Tours Inside a Dialog
+
+A tour whose target lives inside a modal sets `definition.context` (`TourContextId` in `src/tours/types.ts`). The modal registers the context while the relevant view is open:
+
+```tsx
+useTourContext('session-create', open && activeTab === 'SESSION');
+```
+
+- A tour with a `context` runs only while that context is open; while any context or modal is open, tours without one are held (see "Modal hold"), so a page tour never runs over the modal.
+- `TourRunner` gives context tours `pointer-events: auto` on the overlay/floater (overriding the `<body>` `pointer-events: none`) and wraps the tooltip in `DialogTourTooltip` — a nested Radix `FocusScope` that pauses the dialog's focus trap so Tab reaches the tooltip buttons.
+- `DialogContent` in `@/components/ui/dialog` ignores outside pointer-down/interact on the tour layer and ESC while a tooltip is open (`src/tours/dom.ts`), so tour interaction never closes the modal. Other dialog implementations (`alert-dialog`, `Sheet`) have no such guard — don't target them.
+- Context tours usually need `step.isFixed: true` (the modal is `position: fixed`).
+- The same context can be registered by a full-page editor that replaces the list on mobile (`MobileScheduleCreatePage`). Such a page also renders `<TourModalHold />` (built into `MobileEditPageFrame`, so edit pages get it too; `AdminScheduleMobileScreen` renders it for its detail, month picker and search views): it hides the page tour's targets, so page tours must wait even when the page has no context of its own. Attach the `tourTarget` in the form shared by both so it is mounted in only one place at a time.
+- When the modal closes mid-tour, the context is released, eligibility drops to `null`, and the lock is released by `useEligibleTour` (Hard Rule 8).
 
 ## z-index Ladder
 
@@ -212,7 +239,7 @@ v3 already provides these — do not reimplement: focus trap (`disableFocusTrap:
 | Target unmounts/hidden | v3 polls for `targetWaitTimeout: 3000`, then `TARGET_NOT_FOUND` + auto-advance. Rule: every step in a tour stays on the one route `match` declares. |
 | Scroll containers | `admin/layout.tsx` scrolls via `<main className="overflow-y-auto">`; `(main)` scrolls the document. v3 resolves the scrollparent on its own — don't pass `portalElement`. `scrollOffset: 96` clears the sticky `Header`. |
 | `portalElement` | Never set it (see Hard Rules). |
-| Radix Dialog/Sheet/Popover as a target | Not supported — use a suppressor and wait for the modal to close. |
+| Radix Dialog/Sheet/Popover as a target | Not supported, except a `ui/dialog` target through a tour context (see "Tours Inside a Dialog") — otherwise use a suppressor and wait for the modal to close. |
 | Mobile (majority of users) | `width: var(--tour-tooltip-width)`; prefer `placement: 'bottom'` / `'auto'`; `shiftOptions.padding: 12`; `scrollToFirstStep: true` is mandatory. Keep steps ≤ 3, copy ≤ 2 lines. |
 | `HomeTutorialButton` FAB | Fixed bottom-right on Home. Home-route tour steps should avoid bottom-right placement. |
 | Capacitor shell | `@capacitor/*` is a dependency. If a bottom-placed step clips on a notched device, apply `env(safe-area-inset-bottom)` — verify on a real device during the pilot. |

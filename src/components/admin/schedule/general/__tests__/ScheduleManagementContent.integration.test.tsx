@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
@@ -6,6 +6,7 @@ import { ScheduleManagementContent } from '@/components/admin/schedule/general/S
 import { ScheduleCalendarSection } from '@/components/admin/schedule/general/ScheduleCalendarSection';
 import { EditSessionModal } from '@/components/admin/schedule/modal/EditSessionModal';
 import { useIsTablet } from '@/hooks/useIsTablet';
+import { useTourStore } from '@/stores/useTourStore';
 import { toastError } from '@/stores/useToastStore';
 import { createQueryClient, createWrapper } from '@/test-utils/query';
 import { formatMobileDateHeader, toDateInputValue } from '@/utils/shared/date';
@@ -55,7 +56,6 @@ jest.mock('@/hooks/useMonthNavigator', () => ({
 const mockSubmitDeleteSession = jest.fn();
 jest.mock('@/hooks/admin/useSessionMutations', () => ({
   useSessionMutations: () => ({
-    submitCreate: jest.fn(),
     submitDeleteSession: mockSubmitDeleteSession,
     forceConfirmDialog: null,
   }),
@@ -73,7 +73,8 @@ jest.mock('@/components/admin/schedule/general/ScheduleCalendarSection', () => (
   ScheduleCalendarSection: jest.fn(() => null),
 }));
 jest.mock('@/components/admin/schedule/modal/CreateScheduleModal', () => ({
-  CreateScheduleModal: () => null,
+  CreateScheduleModal: ({ open }: { open: boolean }) =>
+    open ? <div role="dialog" aria-label="일정 생성" /> : null,
 }));
 jest.mock('@/components/admin/schedule/modal/EditScheduleModal', () => ({
   EditScheduleModal: () => null,
@@ -204,6 +205,63 @@ describe('ScheduleManagementContent (integration)', () => {
     expect(screen.getByText(formatMobileDateHeader(toDateInputValue()))).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /팀 회의/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '일정 모아보기' })).toBeInTheDocument();
+  });
+
+  it('모바일에서 일정 추가 유형을 고르면 모달 대신 생성 페이지를 열고, 뒤로 가면 캘린더로 돌아온다', async () => {
+    const user = renderContent();
+
+    await user.click(screen.getByRole('button', { name: '일정 추가' }));
+    // jsdom에 포인터 캡처가 없어 바텀시트(vaul) 안 버튼은 키보드로 선택
+    (await screen.findByRole('button', { name: '일반 일정' })).focus();
+    await user.keyboard('{Enter}');
+
+    const createPage = screen.getByRole('region', { name: '일반 일정 생성' });
+    expect(screen.queryByRole('dialog', { name: '일정 생성' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '일정 관리', hidden: true })).not.toBeVisible();
+
+    await user.click(within(createPage).getByRole('button', { name: '뒤로 가기' }));
+    expect(createPage).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '일정 관리', hidden: true })).toBeVisible();
+  });
+
+  it('모바일에서 연 생성 페이지는 폭이 넓어져도 입력값을 유지한다', async () => {
+    const { rerender } = render(<ScheduleManagementContent />, {
+      wrapper: createWrapper(createQueryClient()),
+    });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: '일정 추가' }));
+    (await screen.findByRole('button', { name: '일반 일정' })).focus();
+    await user.keyboard('{Enter}');
+    const title = screen.getByPlaceholderText('예 : 중간고사 기간');
+    await user.type(title, '중간고사');
+
+    jest.mocked(useIsTablet).mockReturnValue(true);
+    rerender(<ScheduleManagementContent />);
+
+    expect(screen.getByPlaceholderText('예 : 중간고사 기간')).toHaveValue('중간고사');
+    expect(screen.queryByRole('dialog', { name: '일정 생성' })).not.toBeInTheDocument();
+  });
+
+  it('모바일 상세 화면이 떠 있는 동안 페이지 투어를 보류하고, 돌아오면 해제한다', async () => {
+    const user = renderContent();
+    expect(useTourStore.getState().openModals).toHaveLength(0);
+
+    await openMobileDetail(user, '팀 회의');
+    expect(useTourStore.getState().openModals).toHaveLength(1);
+
+    await user.click(screen.getByRole('button', { name: '뒤로 가기' }));
+    expect(useTourStore.getState().openModals).toHaveLength(0);
+  });
+
+  it('태블릿 이상에서는 생성 모달을 연다', () => {
+    jest.mocked(useIsTablet).mockReturnValue(true);
+    renderContent();
+    const { onCreateSchedule } = jest.mocked(ScheduleCalendarSection).mock.lastCall![0];
+
+    act(() => onCreateSchedule('SESSION'));
+
+    expect(screen.getByRole('dialog', { name: '일정 생성' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: '세션 생성' })).not.toBeInTheDocument();
   });
 
   it('날짜를 고르지 않고 다른 달을 보면 그 달 1일을 기준으로 목록을 표시한다', () => {

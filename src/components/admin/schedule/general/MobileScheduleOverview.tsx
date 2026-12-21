@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
+import { CardinalDropdown } from '@/components/common/CardinalDropdown';
 import { MonthNavigator } from '@/components/admin/schedule/general/MonthNavigator';
 import { MobileScheduleEditPage } from '@/components/admin/schedule/general/MobileScheduleEditPage';
 import { MobileScheduleItem } from '@/components/admin/schedule/general/MobileScheduleItem';
@@ -20,6 +21,9 @@ import SearchIcon from '@/assets/icons/search.svg';
 import { ADMIN_DEFAULT_TYPO } from '@/constants/admin/typography.constants';
 import { formatShortYearMonth } from '@/utils/admin/scheduleUtils';
 import { resolveSessionEditContext } from '@/utils/admin/scheduleFormUtils';
+import { tourTarget } from '@/tours/target';
+import { ADMIN_SCHEDULE_OVERVIEW_MOBILE_TARGETS } from '@/tours/definitions/admin-schedule-overview-mobile';
+import type { Cardinal } from '@/types/admin/cardinal';
 import type { Schedule, ScheduleType } from '@/types/admin/schedule';
 import type { AdminSession, AdminSessionGroup } from '@/types/admin/session';
 
@@ -109,6 +113,10 @@ interface MobileScheduleOverviewProps {
   month: number;
   onPrevMonth: () => void;
   onNextMonth: () => void;
+  cardinals: Cardinal[];
+  activeCardinal?: Cardinal;
+  onCardinalSelect: (id: number) => void;
+  onCardinalSelectAll: () => void;
   activeFilter: ScheduleType;
   onFilterChange: (filter: ScheduleType) => void;
   chipCounts: Record<ScheduleType, number>;
@@ -127,6 +135,8 @@ interface MobileScheduleOverviewProps {
   onEditGroup: (group: AdminSessionGroup) => void;
   onEditSession: (session: AdminSession) => void;
   onCreate: (type: ScheduleType) => void;
+  /** 생성 페이지. 있으면 목록 대신 표시 */
+  createPage?: React.ReactNode;
   /** 수정 중인 일반 일정. 있으면 목록 대신 수정 페이지를 보여준다. */
   editSchedule: Schedule | null;
   /** 수정 중인 세션(그룹 또는 회차). 있으면 목록 대신 수정 페이지를 보여준다. */
@@ -147,6 +157,10 @@ function MobileScheduleOverview({
   month,
   onPrevMonth,
   onNextMonth,
+  cardinals,
+  activeCardinal,
+  onCardinalSelect,
+  onCardinalSelectAll,
   activeFilter,
   onFilterChange,
   chipCounts,
@@ -165,6 +179,7 @@ function MobileScheduleOverview({
   onEditGroup,
   onEditSession,
   onCreate,
+  createPage,
   editSchedule,
   editSession,
   onCloseEdit,
@@ -205,9 +220,9 @@ function MobileScheduleOverview({
 
   const searchLabel = isSessionTab ? '세션 검색' : '일정 검색';
 
-  // 수정 페이지는 목록과 같은 자리에 띄우고, 목록은 언마운트하지 않고 hidden으로 숨긴다.
-  // 그래야 돌아왔을 때 검색·탭뿐 아니라 회차 펼침 상태와 목록 스크롤 위치까지 유지된다.
-  // `className`(`tablet:hidden`)은 목록에만 적용. 수정 중 폭이 넓어져도 입력하던 페이지를 그대로 유지
+  // 생성·수정 페이지는 목록과 같은 자리에 띄우고, 목록은 언마운트하지 않고 hidden으로 숨김
+  // 돌아왔을 때 검색·탭뿐 아니라 회차 펼침 상태와 목록 스크롤 위치까지 유지하기 위함
+  // `className`(`tablet:hidden`)은 목록에만 적용. 입력 중 폭이 넓어져도 입력하던 페이지를 그대로 유지
   const sessionEditContext = editSession
     ? resolveSessionEditContext(editSession.target, editSession.parentGroup)
     : null;
@@ -229,13 +244,14 @@ function MobileScheduleOverview({
       onClose={onCloseEdit}
     />
   ) : null;
+  const formPage = createPage ?? editPage;
 
   return (
     <>
-      {editPage}
+      {formPage}
       {/* 위쪽 12px: 어드민 상단 바와 페이지 내비게이션 사이 여백 (시안 외 추가, 사용자 요청) */}
       <div
-        hidden={editPage !== null}
+        hidden={formPage !== null}
         className={cn(
           'bg-container-neutral flex h-full flex-col overflow-hidden pt-300',
           className,
@@ -308,14 +324,25 @@ function MobileScheduleOverview({
                   일정 모아보기
                 </h1>
               </div>
-              <button
-                type="button"
-                aria-label="검색"
-                className="flex size-8 cursor-pointer items-center justify-center"
-                onClick={() => changeSearchMode('icon')}
-              >
-                <Icon src={SearchIcon} size={21} className="text-icon-normal" />
-              </button>
+              <div className="flex shrink-0 items-center gap-200">
+                <button
+                  type="button"
+                  aria-label="검색"
+                  className="flex size-8 cursor-pointer items-center justify-center"
+                  onClick={() => changeSearchMode('icon')}
+                  {...tourTarget(ADMIN_SCHEDULE_OVERVIEW_MOBILE_TARGETS.search)}
+                >
+                  <Icon src={SearchIcon} size={21} className="text-icon-normal" />
+                </button>
+                <CardinalDropdown
+                  cardinals={cardinals}
+                  activeCardinal={activeCardinal}
+                  onSelect={onCardinalSelect}
+                  onSelectAll={onCardinalSelectAll}
+                  // 높이는 내비게이션 줄(32px), 오른쪽 끝은 아래 탭·목록(화면 여백 18px)에 맞춤
+                  className="mr-[10px] h-8 px-300 py-0"
+                />
+              </div>
             </div>
           )}
         </div>
@@ -325,6 +352,7 @@ function MobileScheduleOverview({
           <div
             role="tablist"
             aria-label="일정 유형"
+            {...tourTarget(ADMIN_SCHEDULE_OVERVIEW_MOBILE_TARGETS.typeTabs)}
             className="bg-background relative flex gap-[5px] rounded-md p-[5px]"
           >
             {/* PC 뷰처럼 선택 배경 하나가 옆 탭으로 미끄러진다. 두 탭 너비가 같아 transform으로 옮긴다. */}

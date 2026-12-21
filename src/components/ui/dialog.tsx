@@ -13,6 +13,8 @@ import {
   scopeEachChild,
   useIsAdminScope,
 } from '@/providers/admin-scope-provider';
+import { isInsideTourLayer, isTourTooltipOpen } from '@/tours/dom';
+import { TourModalHold } from '@/components/tour/TourModalHold';
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />;
@@ -70,6 +72,9 @@ function DialogContent({
   showCloseButton = true,
   adminMobileFullscreen = true,
   animateExit,
+  onPointerDownOutside,
+  onInteractOutside,
+  onEscapeKeyDown,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
@@ -94,8 +99,32 @@ function DialogContent({
             'max-tablet:inset-0 max-tablet:top-0 max-tablet:left-0 max-tablet:h-screen max-tablet:w-screen max-tablet:max-w-none max-tablet:translate-x-0 max-tablet:translate-y-0 max-tablet:rounded-none max-tablet:border-0 max-tablet:px-0 max-tablet:pt-safe max-tablet:pb-safe',
           className,
         )}
+        // 모달 안 요소를 가리키는 제품 투어가 떠 있는 동안 투어 조작으로 모달이 닫히지 않게 함
+        // (툴팁·오버레이 클릭은 모달 바깥 클릭으로, ESC는 투어 닫기로만 처리)
+        onPointerDownOutside={(event) => {
+          if (isInsideTourLayer(event.target)) {
+            event.preventDefault();
+            return;
+          }
+          onPointerDownOutside?.(event);
+        }}
+        onInteractOutside={(event) => {
+          if (isInsideTourLayer(event.target)) {
+            event.preventDefault();
+            return;
+          }
+          onInteractOutside?.(event);
+        }}
+        onEscapeKeyDown={(event) => {
+          if (isTourTooltipOpen()) {
+            event.preventDefault();
+            return;
+          }
+          onEscapeKeyDown?.(event);
+        }}
         {...props}
       >
+        <TourModalHold />
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close

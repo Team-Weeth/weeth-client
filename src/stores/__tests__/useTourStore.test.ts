@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 
 import {
   useActiveTourId,
+  useHasOpenModal,
   useIsTourSuppressed,
   useTourActions,
   useTourCompleted,
@@ -12,6 +13,9 @@ const initialState = {
   completed: {} as Record<string, number>,
   activeTourId: null,
   suppressors: [] as string[],
+  contexts: [] as string[],
+  openModals: [] as string[],
+  progress: {},
   hasHydrated: false,
 };
 
@@ -111,6 +115,69 @@ describe('suppress / release', () => {
   });
 });
 
+describe('enterContext / leaveContext', () => {
+  it('enterContext는 컨텍스트를 추가하고 leaveContext는 제거한다', () => {
+    act(() => {
+      useTourStore.getState().enterContext('session-create');
+    });
+    expect(useTourStore.getState().contexts).toEqual(['session-create']);
+
+    act(() => {
+      useTourStore.getState().leaveContext('session-create');
+    });
+    expect(useTourStore.getState().contexts).toEqual([]);
+  });
+
+  it('같은 컨텍스트를 두 번 등록해도 중복되지 않는다 (멱등)', () => {
+    act(() => {
+      useTourStore.getState().enterContext('session-create');
+      useTourStore.getState().enterContext('session-create');
+    });
+    expect(useTourStore.getState().contexts).toEqual(['session-create']);
+  });
+});
+
+describe('holdForModal / releaseModalHold', () => {
+  it('모달 id를 추가·제거하고, 같은 id는 중복되지 않는다', () => {
+    act(() => {
+      useTourStore.getState().holdForModal('dialog-1');
+      useTourStore.getState().holdForModal('dialog-1');
+      useTourStore.getState().holdForModal('dialog-2');
+    });
+    expect(useTourStore.getState().openModals).toEqual(['dialog-1', 'dialog-2']);
+
+    act(() => {
+      useTourStore.getState().releaseModalHold('dialog-1');
+    });
+    expect(useTourStore.getState().openModals).toEqual(['dialog-2']);
+  });
+
+  it('useHasOpenModal: 열린 모달이 있으면 true다', () => {
+    useTourStore.setState({ openModals: ['dialog-1'] });
+    const { result } = renderHook(() => useHasOpenModal());
+    expect(result.current).toBe(true);
+  });
+});
+
+describe('saveProgress / clearProgress / getProgress', () => {
+  const progress = { index: 1, startedAt: 1000, viewedStepIds: ['a'] };
+
+  it('투어별 진행 상태를 저장하고 조회한다', () => {
+    act(() => {
+      useTourStore.getState().saveProgress('admin-schedule', progress);
+    });
+    expect(useTourStore.getState().getProgress('admin-schedule')).toEqual(progress);
+  });
+
+  it('clearProgress는 해당 투어만 지운다', () => {
+    useTourStore.setState({ progress: { a: progress, b: progress } });
+    act(() => {
+      useTourStore.getState().clearProgress('a');
+    });
+    expect(useTourStore.getState().progress).toEqual({ b: progress });
+  });
+});
+
 describe('셀렉터 훅', () => {
   it('useTourCompleted: completed 맵을 반환한다', () => {
     useTourStore.setState({ completed: { 'a:b:c': 1 } });
@@ -147,6 +214,9 @@ describe('persist — 메모리 전용 필드 제외', () => {
       completed: { 'a:b:c': 1 },
       activeTourId: 'admin-warning',
       suppressors: ['home-tutorial'],
+      contexts: ['session-create'],
+      openModals: ['dialog-1'],
+      progress: { 'admin-schedule': { index: 1, startedAt: 1000, viewedStepIds: ['a'] } },
       hasHydrated: true,
     };
 

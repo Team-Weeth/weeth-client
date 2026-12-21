@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { cn } from '@/lib/cn';
 import { Button, buttonVariants } from '@/components/ui/Button';
+import { tourTarget } from '@/tours/target';
+import { ADMIN_SCHEDULE_MOBILE_TARGETS } from '@/tours/definitions/admin-schedule-mobile';
 
 /**
  * 하단 고정 바가 가리는 높이(위 여백 12 + 버튼 48 + 아래 여백 40 이상).
@@ -24,10 +26,17 @@ function AdminScheduleBottomBar({ overviewHref, onCreateClick }: AdminScheduleBo
       <Link
         href={overviewHref}
         className={cn(buttonVariants({ variant: 'secondary', size: 'lg' }), 'flex-1')}
+        {...tourTarget(ADMIN_SCHEDULE_MOBILE_TARGETS.overviewLink)}
       >
         일정 모아보기
       </Link>
-      <Button variant="primary" size="lg" className="flex-1" onClick={onCreateClick}>
+      <Button
+        variant="primary"
+        size="lg"
+        className="flex-1"
+        onClick={onCreateClick}
+        {...tourTarget(ADMIN_SCHEDULE_MOBILE_TARGETS.createButton)}
+      >
         일정 추가
       </Button>
     </div>

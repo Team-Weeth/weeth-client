@@ -6,7 +6,7 @@ import { MonthGrid } from '@/components/calendar/MonthGrid';
 import { useSwipeNavigation } from '@/hooks/useSwipeNavigation';
 import type { ScheduleDetail } from '@/types/calendar';
 
-interface SwipeableMonthCalendarProps {
+interface SwipeableMonthCalendarProps extends React.HTMLAttributes<HTMLDivElement> {
   year: number;
   month: number;
   selectedDate: string | null;
@@ -18,7 +18,6 @@ interface SwipeableMonthCalendarProps {
   onNextMonth: () => void;
   /** 점을 일정 개수만큼 표시할지 여부 (MonthGrid 참고) */
   showDotPerSchedule?: boolean;
-  className?: string;
 }
 
 /**
@@ -36,6 +35,7 @@ function SwipeableMonthCalendar({
   onNextMonth,
   showDotPerSchedule,
   className,
+  ...props
 }: SwipeableMonthCalendarProps) {
   const prevMonthData = month === 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 };
   const nextMonthData = month === 12 ? { year: year + 1, month: 1 } : { year, month: month + 1 };
@@ -57,6 +57,7 @@ function SwipeableMonthCalendar({
 
   return (
     <div
+      {...props}
       ref={containerRef}
       className={cn('w-full overflow-hidden', className)}
       onTouchStart={handleTouchStart}

@@ -19,6 +19,8 @@ import {
 } from '@/constants/admin/session.constants';
 import { addYearsToDateInput } from '@/utils/shared/date';
 import { cn } from '@/lib/cn';
+import { tourTarget } from '@/tours/target';
+import { ADMIN_SESSION_RECURRENCE_TARGETS } from '@/tours/definitions/admin-session-recurrence';
 import type { Cardinal } from '@/types/admin/cardinal';
 import type { ScheduleFormState, SessionFormState } from './types';
 
@@ -30,6 +32,9 @@ interface SessionScheduleFormProps {
   isRecurrenceEndValid: boolean;
   cardinals: Cardinal[];
   selectedCardinal: Cardinal | null | undefined;
+  className?: string;
+  /** page: 모바일 생성 페이지 간격. 기본값은 PC 모달 */
+  variant?: 'default' | 'page';
 }
 
 function SessionScheduleForm({
@@ -40,6 +45,8 @@ function SessionScheduleForm({
   isRecurrenceEndValid,
   cardinals,
   selectedCardinal,
+  className,
+  variant = 'default',
 }: SessionScheduleFormProps) {
   const sortedCardinals = [...cardinals].sort((a, b) => b.cardinalNumber - a.cardinalNumber);
   const hasRecurrence = session.recurrenceType !== 'NONE';
@@ -48,14 +55,15 @@ function SessionScheduleForm({
   const recurrenceMaxDate = addYearsToDateInput(form.startDate, 1);
 
   return (
-    <div className="flex flex-col gap-400 py-400">
+    <div className={cn('flex flex-col gap-400 py-400', className)}>
       {/* 세션 제목 */}
       <ScheduleTextField
         label="세션 제목"
         value={form.title}
         onChange={(v) => onFormChange({ title: v })}
-        placeholder="ex) 7기 정기 모임"
+        placeholder={variant === 'page' ? '예 : 7기 정기 모임' : 'ex) 7기 정기 모임'}
         maxLength={30}
+        variant={variant}
       />
 
       {/* 기수 */}
@@ -97,10 +105,13 @@ function SessionScheduleForm({
       </ScheduleFormField>
 
       {/* 시작 / 종료 일자 */}
-      <ScheduleDateRangeFields form={form} onFormChange={onFormChange} />
+      <ScheduleDateRangeFields form={form} onFormChange={onFormChange} variant={variant} />
 
       {/* 반복 설정 */}
-      <ScheduleFormField label="반복 설정">
+      <ScheduleFormField
+        label="반복 설정"
+        {...tourTarget(ADMIN_SESSION_RECURRENCE_TARGETS.recurrence)}
+      >
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
@@ -152,6 +163,7 @@ function SessionScheduleForm({
         onChange={(v) => onFormChange({ location: v })}
         placeholder="장소를 입력해 주세요"
         maxLength={30}
+        variant={variant}
       />
 
       {/* 일정 설명 */}
@@ -161,6 +173,7 @@ function SessionScheduleForm({
         onChange={(v) => onFormChange({ content: v })}
         placeholder="일정에 대한 설명을 입력해 주세요"
         maxLength={500}
+        variant={variant}
       />
     </div>
   );

@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MobileScheduleEditPage } from '@/components/admin/schedule/general/MobileScheduleEditPage';
 import { useEditScheduleForm } from '@/hooks/admin/useEditScheduleForm';
+import { useTourStore } from '@/stores/useTourStore';
 import { createQueryClient, createWrapper } from '@/test-utils/query';
 import type { Schedule } from '@/types/admin/schedule';
 
@@ -70,6 +71,11 @@ describe('MobileScheduleEditPage', () => {
     expect(screen.getByRole('heading', { name: '일반 일정 수정' })).toBeInTheDocument();
     expect(screen.getByDisplayValue('중간고사 기간')).toBeInTheDocument();
     expect(screen.getByDisplayValue('가천관 123호')).toBeInTheDocument();
+  });
+
+  it('열려 있는 동안 페이지 투어를 보류한다', () => {
+    renderPage();
+    expect(useTourStore.getState().openModals).toHaveLength(1);
   });
 
   it('훅에 수정할 일정과 닫기·삭제 콜백을 넘긴다', () => {
