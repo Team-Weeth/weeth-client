@@ -1,4 +1,10 @@
-import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  useSuspenseQuery,
+} from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 
 import {
@@ -62,20 +68,32 @@ export function useAdminMonthlySchedules(year: number, month: number, cardinal?:
   });
 }
 
-/** 해당 월에 걸친 정기모임 목록. 기간에 걸친 반복 그룹은 그룹 전체 회차로 채워서 응답 */
-export function useAdminMonthlySessionList(year: number, month: number, cardinal?: number) {
-  const clubId = useClubId();
+/** 해당 월에 걸친 정기모임 목록 쿼리 옵션. 기간에 걸친 반복 그룹은 그룹 전체 회차로 채워서 응답 */
+export function adminMonthlySessionListQueryOptions(
+  clubId: string | null,
+  year: number,
+  month: number,
+  cardinal?: number,
+) {
   const period = toMonthRange(year, month);
 
-  return useQuery({
+  return queryOptions({
     queryKey: adminQueryKeys.monthlySession(clubId, year, month, cardinal),
     queryFn: async () => {
       const res = await adminScheduleApi.getSessionList(clubId!, { cardinal, period });
       return res.data.data;
     },
-    enabled: !!clubId,
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
+  });
+}
+
+export function useAdminMonthlySessionList(year: number, month: number, cardinal?: number) {
+  const clubId = useClubId();
+
+  return useQuery({
+    ...adminMonthlySessionListQueryOptions(clubId, year, month, cardinal),
+    enabled: !!clubId,
   });
 }
 
