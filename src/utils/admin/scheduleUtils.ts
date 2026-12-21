@@ -1,5 +1,10 @@
 import { DAY_META } from '@/constants/shared/date';
-import { toCalendarGridRange, toKSTDateStr, toSameDaySession } from '@/utils/shared/calendar';
+import {
+  toCalendarGridRange,
+  toKSTDateStr,
+  toKSTTimestamp,
+  toSameDaySession,
+} from '@/utils/shared/calendar';
 import type { Schedule } from '@/types/admin/schedule';
 import type { ScheduleDetail } from '@/types/calendar';
 
@@ -117,7 +122,9 @@ export function toMonthlyCalendarSchedules(
 
 /** 아직 끝나지 않은 일정만 남김. 정기모임은 달력과 같이 회차 시작일에 끝나는 것으로 판정 */
 export function filterUpcomingSchedules(schedules: Schedule[], now: Date): Schedule[] {
-  return schedules.map(toSameDaySession).filter((schedule) => new Date(schedule.end) > now);
+  return schedules
+    .map(toSameDaySession)
+    .filter((schedule) => toKSTTimestamp(schedule.end) > now.getTime());
 }
 
 /** 일정 검색: 제목 또는 장소에 검색어가 포함되면 일치. 검색어는 앞뒤 공백·대소문자를 무시하고, 빈 검색어는 모두 일치. */

@@ -100,7 +100,7 @@ describe('toMonthlyCalendarSchedules', () => {
 });
 
 describe('filterUpcomingSchedules', () => {
-  const now = new Date('2026-12-11T13:00:00');
+  const now = new Date('2026-12-11T13:00:00+09:00');
   const base = { title: '', location: '', cardinal: 13 };
 
   it('끝난 일정과, 종료일이 몇 주 뒤로 저장된 지난 회차를 뺀다', () => {
@@ -112,6 +112,15 @@ describe('filterUpcomingSchedules', () => {
     ];
 
     expect(filterUpcomingSchedules(schedules, now).map((s) => s.id)).toEqual([3, 4]);
+  });
+
+  it('오프셋이 있는 종료 시각도 같은 기준으로 판정한다', () => {
+    const schedules: Schedule[] = [
+      { ...base, id: 1, type: 'EVENT', start: '2026-12-11T01:00:00Z', end: '2026-12-11T03:00:00Z' },
+      { ...base, id: 2, type: 'EVENT', start: '2026-12-11T01:00:00Z', end: '2026-12-11T05:00:00Z' },
+    ];
+
+    expect(filterUpcomingSchedules(schedules, now).map((s) => s.id)).toEqual([2]);
   });
 });
 

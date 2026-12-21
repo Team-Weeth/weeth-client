@@ -85,6 +85,11 @@ export function toKSTDateStr(isoString: string): string {
   return toKSTWallClock(isoString).split('T')[0];
 }
 
+/** ISO 문자열의 시각(ms). 오프셋 없는 값은 KST 시각으로 해석 */
+export function toKSTTimestamp(isoString: string): number {
+  return new Date(`${toKSTWallClock(isoString)}+09:00`).getTime();
+}
+
 // 반복 정기모임 회차는 종료일이 몇 주 뒤로 저장되는 경우가 있어(WTH-75 TODO 참고),
 // 세션은 회차 시작일 하루에만 표시. 일반 일정은 그대로 반환
 export function toSameDaySession<T extends { type: string; start: string; end: string }>(
