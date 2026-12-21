@@ -66,6 +66,64 @@ test.describe('어드민 일정 투어 — 데스크톱', () => {
   });
 });
 
+test.describe('세션 생성 모달 반복 설정 투어 — 데스크톱', () => {
+  test.skip(({ isMobile }) => isMobile, '데스크톱·태블릿 전용 투어');
+
+  const RECURRENCE_TITLE = '반복 정기모임(세션) 만들기';
+
+  async function openOverview(page: Page) {
+    await page.goto(`/${clubId}/admin/schedule/overview`);
+    // 페이지 투어가 먼저 떠서 화면 조작을 막으므로 건너뛰고 시작
+    await expect(tourTitle(page, '일정 종류별로 관리')).toBeVisible({ timeout: 15_000 });
+    await page.getByRole('button', { name: '건너뛰기', exact: true }).click();
+    await expect(tourTitle(page, '일정 종류별로 관리')).toBeHidden();
+  }
+
+  test('투어 중에는 반복 설정을 막고, 키보드로 끝내면 모달을 유지한 채 다시 쓸 수 있다', async ({
+    page,
+  }) => {
+    await openOverview(page);
+    await page.getByRole('button', { name: /^세션\s*\d+$/ }).click();
+    await page.getByRole('button', { name: '세션 생성', exact: true }).click();
+
+    const dialog = page.getByRole('dialog', { name: '일정 생성' });
+    const recurrence = page
+      .locator('[data-tour="admin-session-recurrence.recurrence"]')
+      .getByRole('button');
+    await expect(tourTitle(page, RECURRENCE_TITLE)).toBeVisible({ timeout: 10_000 });
+
+    const box = await recurrence.boundingBox();
+    if (!box) throw new Error('반복 설정 버튼이 화면에 없음');
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(page.getByRole('menu')).toBeHidden();
+
+    // 스포트라이트 클릭으로 투어가 닫히지 않았는지 확인한 뒤 키보드로 완료
+    const done = page.getByRole('button', { name: '시작하기', exact: true });
+    await expect(done).toBeVisible();
+    for (let i = 0; i < 4; i += 1) {
+      if (await done.evaluate((el) => el === document.activeElement)) break;
+      await page.keyboard.press('Tab');
+    }
+    await expect(done).toBeFocused();
+    await page.keyboard.press('Enter');
+
+    await expect(tourTitle(page, RECURRENCE_TITLE)).toBeHidden();
+    await expect(dialog).toBeVisible();
+    await recurrence.click();
+    await expect(page.getByRole('menu')).toBeVisible();
+  });
+
+  test('일반 일정 생성 모달에서는 뜨지 않는다', async ({ page }) => {
+    await openOverview(page);
+    await page.getByRole('button', { name: '일정 생성', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: '일정 생성' })).toBeVisible();
+
+    // 투어 시작 지연(startDelayMs 600)보다 충분히 기다린 뒤 확인
+    await page.waitForTimeout(2_000);
+    await expect(tourTitle(page, RECURRENCE_TITLE)).toBeHidden();
+  });
+});
+
 test.describe('어드민 일정 투어 — 모바일', () => {
   test.skip(({ isMobile }) => !isMobile, '모바일 뷰포트 전용');
 
