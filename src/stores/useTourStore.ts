@@ -4,7 +4,7 @@ import { useShallow } from 'zustand/react/shallow';
 
 /** 중단된 투어를 이어서 실행하기 위한 진행 상태 */
 export interface TourProgress {
-  /** 마지막으로 툴팁을 띄운 단계 index */
+  /** 마지막으로 툴팁을 띄운 단계 index. 첫 툴팁 전이면 시작 단계 */
   index: number;
   startedAt: number;
   viewedStepIds: string[];
@@ -22,7 +22,7 @@ const initialState = {
   contexts: [] as string[],
   // 지금 열려 있는 모달(ui/dialog·alert-dialog·Sheet·BottomSheet)의 id. 하나라도 있으면 페이지 투어 보류. Memory-only.
   openModals: [] as string[],
-  // 보류로 중단된 투어의 진행 상태 — 모달이 닫히면 이 단계부터 재개. Memory-only.
+  // key는 completed와 동일. 보류로 중단된 투어의 진행 상태 — 모달이 닫히면 이 단계부터 재개. Memory-only.
   progress: {} as Record<string, TourProgress>,
   // false until the client has read persisted `completed` — gates first render. Memory-only.
   hasHydrated: false,
@@ -92,24 +92,24 @@ export const useTourStore = create(
             'releaseModalHold',
           ),
 
-        saveProgress: (tourId: string, progress: TourProgress) =>
+        saveProgress: (key: string, progress: TourProgress) =>
           set(
-            (state) => ({ progress: { ...state.progress, [tourId]: progress } }),
+            (state) => ({ progress: { ...state.progress, [key]: progress } }),
             false,
             'saveProgress',
           ),
-        clearProgress: (tourId: string) =>
+        clearProgress: (key: string) =>
           set(
             (state) => {
-              if (!(tourId in state.progress)) return state;
+              if (!(key in state.progress)) return state;
               const rest = { ...state.progress };
-              delete rest[tourId];
+              delete rest[key];
               return { progress: rest };
             },
             false,
             'clearProgress',
           ),
-        getProgress: (tourId: string): TourProgress | undefined => get().progress[tourId],
+        getProgress: (key: string): TourProgress | undefined => get().progress[key],
 
         setHasHydrated: (hasHydrated: boolean) => set({ hasHydrated }, false, 'setHasHydrated'),
         reset: () => set(initialState, false, 'reset'),

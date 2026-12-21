@@ -41,6 +41,7 @@ function TourRunner({ clubId, tour }: TourRunnerProps) {
   const userId = useUserId();
   const { markSeen, finish, saveProgress, clearProgress, getProgress } = useTourActions();
   const prefersReducedMotion = usePrefersReducedMotion();
+  const tourKey = getTourSeenKey(userId, clubId, tour.id);
   const startedAtRef = useRef<number | null>(null);
   const viewedStepIdsRef = useRef<Set<string>>(new Set());
 
@@ -68,19 +69,20 @@ function TourRunner({ clubId, tour }: TourRunnerProps) {
   });
 
   useEffect(() => {
-    const seenKey = getTourSeenKey(userId, clubId, tour.id);
-
     const unsubscribers = [
       on(EVENTS.TOUR_START, (data) => {
         // 모달 보류로 중단됐다가 재개된 경우 — 같은 실행으로 이어서 집계하고 시작 이벤트는 다시 보내지 않음
-        const resumed = getProgress(tour.id);
+        const resumed = getProgress(tourKey);
         if (resumed) {
           startedAtRef.current = resumed.startedAt;
           viewedStepIdsRef.current = new Set(resumed.viewedStepIds);
           return;
         }
-        startedAtRef.current = Date.now();
+        const startedAt = Date.now();
+        startedAtRef.current = startedAt;
         viewedStepIdsRef.current.clear();
+        // 첫 툴팁 전에 중단돼도 재개 시 시작 이벤트를 다시 보내지 않도록 시작 시점부터 저장
+        saveProgress(tourKey, { index: data.index, startedAt, viewedStepIds: [] });
         trackTourStarted({
           tourId: tour.id,
           tourVersion: tour.version,
@@ -94,7 +96,7 @@ function TourRunner({ clubId, tour }: TourRunnerProps) {
         if (!stepId) return;
         const isFirstView = !viewedStepIdsRef.current.has(stepId);
         viewedStepIdsRef.current.add(stepId);
-        saveProgress(tour.id, {
+        saveProgress(tourKey, {
           index: data.index,
           startedAt: startedAtRef.current ?? Date.now(),
           viewedStepIds: [...viewedStepIdsRef.current],
@@ -120,11 +122,11 @@ function TourRunner({ clubId, tour }: TourRunnerProps) {
         });
       }),
       on(EVENTS.TOUR_END, (data) => {
-        clearProgress(tour.id);
+        clearProgress(tourKey);
         // 어떤 스텝도 못 띄웠다면(모든 대상이 TARGET_NOT_FOUND) seen으로 기록하지 않는다 —
         // 다음 기회(셀렉터 복구, 느린 렌더 등)에 다시 보여줄 수 있어야 한다.
         if (viewedStepIdsRef.current.size > 0) {
-          markSeen(seenKey, tour.version);
+          markSeen(tourKey, tour.version);
         }
 
         // continuous 모드의 close 액션(오버레이 클릭/ESC)은 한 스텝씩만 넘긴다 — 마지막 스텝에서
@@ -156,14 +158,14 @@ function TourRunner({ clubId, tour }: TourRunnerProps) {
     ];
 
     return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
-  }, [clearProgress, clubId, finish, getProgress, markSeen, on, saveProgress, tour, userId]);
+  }, [clearProgress, clubId, finish, getProgress, markSeen, on, saveProgress, tour, tourKey]);
 
   useEffect(() => {
     // 보류됐다 재개되는 투어는 마지막으로 보던 단계부터 시작
-    const resumeIndex = getProgress(tour.id)?.index ?? 0;
+    const resumeIndex = getProgress(tourKey)?.index ?? 0;
     const timeoutId = window.setTimeout(() => controls.start(resumeIndex), tour.startDelayMs ?? 0);
     return () => window.clearTimeout(timeoutId);
-  }, [controls, getProgress, tour.id, tour.startDelayMs]);
+  }, [controls, getProgress, tour.startDelayMs, tourKey]);
 
   return Tour;
 }

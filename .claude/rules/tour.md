@@ -176,7 +176,7 @@ Only one tour is active at a time — a single `activeTourId` slot in `useTourSt
 
 Every modal in `components/ui` — `DialogContent`, `AlertDialogContent`, `SheetContent`, `BottomSheetContent` — renders `<TourModalHold />` inside its Radix/vaul `Content`, so page tours (no `context`) are held while any of them is open; a context tour still runs inside its own modal. The hold lives inside `Content` on purpose: the wrapper components render even while closed, `Content` only mounts when open. A new modal primitive outside these four must render `<TourModalHold />` the same way.
 
-A page tour interrupted by a modal (or by any other gate dropping mid-run, e.g. the viewport shrinking below `minViewport`) is not marked seen. `TourRunner` saves `{ index, startedAt, viewedStepIds }` to the memory-only `progress` map on every `EVENTS.TOOLTIP`; when the tour becomes eligible again it calls `controls.start(savedIndex)`, skips `tour_started`, and does not re-count already viewed steps. `TOUR_END` clears the entry. Progress does not survive a reload.
+A page tour interrupted by a modal (or by any other gate dropping mid-run, e.g. the viewport shrinking below `minViewport`) is not marked seen. `TourRunner` saves `{ index, startedAt, viewedStepIds }` to the memory-only `progress` map — keyed like `completed` (`getTourSeenKey`), so progress never leaks across clubs — on the first `EVENTS.TOUR_START` and on every `EVENTS.TOOLTIP`; when the tour becomes eligible again it calls `controls.start(savedIndex)`, skips `tour_started`, and does not re-count already viewed steps. `TOUR_END` clears the entry. Progress does not survive a reload.
 
 ## Tours Inside a Dialog
 
