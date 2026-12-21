@@ -9,6 +9,7 @@ import { CalendarBoxSkeleton } from '@/components/home/skeleton';
 import { ExpandableScheduleTitle } from './ExpandableScheduleTitle';
 import { formatKoreanDate, formatKoreanTimeRange, groupByStartDate } from '@/utils/shared/date';
 import { useIsAdmin } from '@/hooks/shared';
+import { toSameDaySession } from '@/utils/shared/calendar';
 
 export function CalendarBox() {
   const router = useRouter();
@@ -18,7 +19,9 @@ export function CalendarBox() {
 
   const now = new Date();
   const monthLabel = `${now.getMonth() + 1}월 캘린더`;
-  const dateGrouped = groupByStartDate(schedules ?? []);
+  // 기간 일정은 시작일에 한 번만 두고 시간 범위로 기간 표시
+  // 반복 정기모임 회차는 종료일이 몇 주 뒤로 저장될 수 있어 시작일 하루로 보정
+  const dateGrouped = groupByStartDate((schedules ?? []).map(toSameDaySession));
   const isLoading = isSchedulesLoading || isAdminLoading;
 
   if (isLoading) return <CalendarBoxSkeleton />;

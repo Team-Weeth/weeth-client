@@ -18,8 +18,8 @@ interface MonthGridProps {
   /** 앞뒤 달 날짜를 눌렀을 때 호출. 넘기지 않으면 앞뒤 달 날짜는 비활성화 */
   onCrossMonthDateClick?: (dateStr: string, year: number, month: number) => void;
   /**
-   * 점을 일정 개수만큼 표시할지 여부. 기간 일정은 해당하는 날짜마다 포함.
-   * 기본값은 시작일 기준으로 유형별 1개만 표시
+   * 점을 일정 개수만큼 표시할지 여부. 기본값은 유형별 1개만 표시.
+   * 어느 쪽이든 기간 일정은 해당하는 날짜마다 포함
    */
   showDotPerSchedule?: boolean;
 }
@@ -28,15 +28,6 @@ const DOT_TYPES = [
   { type: 'SESSION', label: '세션' },
   { type: 'EVENT', label: '일반 일정' },
 ] as const;
-
-function groupByStartDate(schedules: ScheduleDetail[]): Map<string, ScheduleDetail[]> {
-  const map = new Map<string, ScheduleDetail[]>();
-  for (const schedule of schedules) {
-    const date = schedule.start.slice(0, 10);
-    map.set(date, [...(map.get(date) ?? []), schedule]);
-  }
-  return map;
-}
 
 function MonthGrid({
   year,
@@ -49,9 +40,8 @@ function MonthGrid({
 }: MonthGridProps) {
   const cells = buildCalendarCells(year, month);
 
-  const schedulesByDate = showDotPerSchedule
-    ? buildScheduleMap(schedules ?? [], cells)
-    : groupByStartDate(schedules ?? []);
+  // 기간 일정은 시작일~종료일 모든 날짜에 표시
+  const schedulesByDate = buildScheduleMap(schedules ?? [], cells);
 
   // 점은 색으로만 구분되므로 같은 정보를 날짜 버튼의 접근성 라벨에도 포함
   const getScheduleDots = (cell: (typeof cells)[number]) => {

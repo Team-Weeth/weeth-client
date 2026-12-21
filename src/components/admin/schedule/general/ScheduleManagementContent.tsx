@@ -23,7 +23,7 @@ import { useMonthNavigator } from '@/hooks/useMonthNavigator';
 import { useIsTablet } from '@/hooks/useIsTablet';
 import { useSessionMutations } from '@/hooks/admin/useSessionMutations';
 import {
-  useAdminMonthlySchedules,
+  useAdminCalendarSchedules,
   useAdminUpcomingSchedules,
   useDeleteSchedule,
 } from '@/hooks/queries/admin/useAdminScheduleQueries';
@@ -38,6 +38,12 @@ import {
 import { MAX_UPCOMING_SCHEDULES } from '@/constants/admin/schedule.constants';
 import { toSessionStatus } from '@/utils/admin/sessionUtils';
 import { toDateInputValue } from '@/utils/shared/date';
+import {
+  buildCalendarCells,
+  buildScheduleMap,
+  isScheduleOnDate,
+  toKSTDateStr,
+} from '@/utils/shared/calendar';
 import type { Schedule, ScheduleType } from '@/types/admin/schedule';
 import type { AdminSessionGroup, SessionUpdateScope } from '@/types/admin/session';
 import type { ScheduleDetail } from '@/types/calendar';
@@ -74,14 +80,21 @@ function ScheduleManagementContent() {
     data: monthly,
     isPending,
     isError,
-  } = useAdminMonthlySchedules(year, month, cardinalNumber);
+  } = useAdminCalendarSchedules(year, month, cardinalNumber);
   const {
     data: upcoming,
     isPending: isUpcomingPending,
     isError: isUpcomingError,
   } = useAdminUpcomingSchedules(cardinalNumber);
   const monthlySchedules = monthly?.schedules ?? [];
+  // 달력 그리드용(앞뒤 회색 칸 포함)과, 보고 있는 달에 걸친 일정만 센 개수를 구분
   const schedules = toMonthlyCalendarSchedules(monthlySchedules, year, month);
+  const viewingMonthPrefix = `${year}-${String(month).padStart(2, '0')}`;
+  const monthSchedules = schedules.filter(
+    (s) =>
+      toKSTDateStr(s.start).slice(0, 7) <= viewingMonthPrefix &&
+      toKSTDateStr(s.end).slice(0, 7) >= viewingMonthPrefix,
+  );
   const { mutate: deleteSchedule } = useDeleteSchedule();
   const { submitCreate, submitDeleteSession, forceConfirmDialog } = useSessionMutations();
   const { prefetchParentGroup, fetchParentGroup } = useParentSessionGroup();
@@ -91,14 +104,17 @@ function ScheduleManagementContent() {
   const filtered = schedules.filter(matchesFilters);
 
   // counts (before search filter, after type would be meaningless; use raw schedules)
-  const totalCount = schedules.length;
-  const eventCount = schedules.filter((s) => s.type === 'EVENT').length;
-  const sessionCount = schedules.filter((s) => s.type === 'SESSION').length;
+  const totalCount = monthSchedules.length;
+  const eventCount = monthSchedules.filter((s) => s.type === 'EVENT').length;
+  const sessionCount = monthSchedules.filter((s) => s.type === 'SESSION').length;
 
   // convert to calendar ScheduleDetail for shared components
   const calendarSchedules: ScheduleDetail[] = filtered.map(toCalendarScheduleDetail);
   const allCalendarSchedules: ScheduleDetail[] = schedules.map(toCalendarScheduleDetail);
-  const eventDates = calendarSchedules.map((s) => new Date(s.start));
+  // 기간 일정은 시작일~종료일 모든 날짜에 점 표시
+  const eventDates = [
+    ...buildScheduleMap(calendarSchedules, buildCalendarCells(year, month)).keys(),
+  ].map((dateStr) => new Date(`${dateStr}T00:00:00`));
 
   const upcomingSource = upcoming?.schedules ?? [];
   // 서버가 시작 시각 오름차순으로 응답하므로 앞에서부터 가까운 일정
@@ -109,13 +125,12 @@ function ScheduleManagementContent() {
 
   // selected date schedules for mobile view
   // 사용자 캘린더(useCalendarScheduleData)와 같은 기준: 날짜를 고르지 않았으면 이번 달은 오늘, 다른 달은 그 달 1일.
-  // 목록 데이터는 보고 있는 달의 일정뿐이라, 다른 달에서 오늘을 기준으로 삼으면 일정이 있어도 0개로 보인다.
+  // 목록 데이터는 보고 있는 달의 그리드 범위뿐이라, 다른 달에서 오늘을 기준으로 삼으면 일정이 있어도 0개로 표시됨
   const today = toDateInputValue();
-  const viewingMonthPrefix = `${year}-${String(month).padStart(2, '0')}`;
   const activeDateStr =
     selectedDate ?? (today.startsWith(viewingMonthPrefix) ? today : `${viewingMonthPrefix}-01`);
-  const selectedDateSchedules = allCalendarSchedules.filter(
-    (s) => s.start.slice(0, 10) <= activeDateStr && s.end.slice(0, 10) >= activeDateStr,
+  const selectedDateSchedules = allCalendarSchedules.filter((s) =>
+    isScheduleOnDate(s, activeDateStr),
   );
 
   const handleToggleDate = (dateStr: string) => {

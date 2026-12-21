@@ -51,7 +51,6 @@ describe('toMonthlyCalendarSchedules', () => {
       createSchedule({ id: 87, start: '2026-11-25T18:00:00', end: '2026-12-30T20:00:00' }),
     ];
 
-    // `buildScheduleMap`은 실행 환경 시간대에 따라 날짜가 달라지므로 변환 결과의 날짜만 비교
     const days = toMonthlyCalendarSchedules(rounds, 2026, 11).map(({ start, end }) => [
       start.slice(0, 10),
       end.slice(0, 10),
@@ -63,6 +62,25 @@ describe('toMonthlyCalendarSchedules', () => {
       ['2026-11-18', '2026-11-18'],
       ['2026-11-25', '2026-11-25'],
     ]);
+  });
+
+  it('앞쪽 회색 칸(그리드 첫 칸 이후)에 시작한 회차는 남기고, 그 이전 회차는 뺀다', () => {
+    // 2026년 12월 그리드의 첫 칸은 11/29(일)
+    const rounds = [
+      createSchedule({ id: 1, start: '2026-11-25T18:00:00', end: '2026-12-30T20:00:00' }),
+      createSchedule({ id: 2, start: '2026-11-29T18:00:00', end: '2027-01-03T20:00:00' }),
+    ];
+
+    expect(toMonthlyCalendarSchedules(rounds, 2026, 12).map((s) => s.id)).toEqual([2]);
+  });
+
+  it('UTC 회차는 KST 시작일이 그리드 안이면 남긴다', () => {
+    const rounds = [
+      createSchedule({ id: 1, start: '2026-11-28T14:00:00Z', end: '2026-11-28T14:30:00Z' }),
+      createSchedule({ id: 2, start: '2026-11-28T16:00:00Z', end: '2026-11-28T18:00:00Z' }),
+    ];
+
+    expect(toMonthlyCalendarSchedules(rounds, 2026, 12).map((s) => s.id)).toEqual([2]);
   });
 
   it('일반 일정은 이전 달에 시작했어도 기간 그대로 둔다', () => {
@@ -82,7 +100,7 @@ describe('toMonthlyCalendarSchedules', () => {
 });
 
 describe('filterUpcomingSchedules', () => {
-  const now = new Date('2026-12-11T13:00:00');
+  const now = new Date('2026-12-11T13:00:00+09:00');
   const base = { title: '', location: '', cardinal: 13 };
 
   it('끝난 일정과, 종료일이 몇 주 뒤로 저장된 지난 회차를 뺀다', () => {
@@ -94,6 +112,15 @@ describe('filterUpcomingSchedules', () => {
     ];
 
     expect(filterUpcomingSchedules(schedules, now).map((s) => s.id)).toEqual([3, 4]);
+  });
+
+  it('오프셋이 있는 종료 시각도 같은 기준으로 판정한다', () => {
+    const schedules: Schedule[] = [
+      { ...base, id: 1, type: 'EVENT', start: '2026-12-11T01:00:00Z', end: '2026-12-11T03:00:00Z' },
+      { ...base, id: 2, type: 'EVENT', start: '2026-12-11T01:00:00Z', end: '2026-12-11T05:00:00Z' },
+    ];
+
+    expect(filterUpcomingSchedules(schedules, now).map((s) => s.id)).toEqual([2]);
   });
 });
 

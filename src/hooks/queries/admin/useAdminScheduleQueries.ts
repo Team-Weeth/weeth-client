@@ -25,6 +25,7 @@ import type {
 import { MutationCallbacks } from '@/types';
 import { adminScheduleEditDetailQueryOptions } from '@/hooks/queries/admin/useAdminScheduleDetailQuery';
 import { addYearsToDateInput, toDateInputValue } from '@/utils/shared/date';
+import { toCalendarGridRange } from '@/utils/shared/calendar';
 import { adminQueryKeys } from './adminQueryKeys';
 
 function getErrorCode(error: unknown): number | undefined {
@@ -62,12 +63,30 @@ function toMonthRange(year: number, month: number) {
   };
 }
 
+/** 해당 월(1일~말일)에 걸친 일정과 개수. 일정 모아보기 목록에 사용 */
 export function useAdminMonthlySchedules(year: number, month: number, cardinal?: number) {
   const clubId = useClubId();
   const { start, end } = toMonthRange(year, month);
 
   return useQuery({
     queryKey: adminQueryKeys.monthlySchedule(clubId, year, month, cardinal),
+    queryFn: async () => {
+      const res = await adminScheduleApi.getMonthlySchedules(clubId!, start, end, cardinal);
+      return res.data.data;
+    },
+    enabled: !!clubId,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+  });
+}
+
+/** 달력 그리드 6주 전체에 걸친 일정. 앞뒤 회색 칸의 다른 달 일정도 포함하므로 달력에만 사용 */
+export function useAdminCalendarSchedules(year: number, month: number, cardinal?: number) {
+  const clubId = useClubId();
+  const { start, end } = toCalendarGridRange(year, month);
+
+  return useQuery({
+    queryKey: adminQueryKeys.calendarSchedule(clubId, year, month, cardinal),
     queryFn: async () => {
       const res = await adminScheduleApi.getMonthlySchedules(clubId!, start, end, cardinal);
       return res.data.data;
