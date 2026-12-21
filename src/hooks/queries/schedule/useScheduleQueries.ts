@@ -12,7 +12,7 @@ export function useMonthlySchedulesQuery(
   cardinal: number | undefined,
 ) {
   const clubId = useClubId();
-  // 그리드 6주 전체를 조회해 앞뒤 회색 칸에 걸친 다른 달 일정도 이어서 표시한다.
+  // 그리드 6주 전체를 조회해 앞뒤 회색 칸에 걸친 다른 달 일정도 이어서 표시
   const { start, end } = toCalendarGridRange(year, month);
 
   return useQuery({

@@ -58,7 +58,7 @@ function useCalendarScheduleData(cardinalNumber: number | undefined) {
     return true;
   });
 
-  // 기간 일정은 시작일~종료일 모든 날짜에 점을 찍는다.
+  // 기간 일정은 시작일~종료일 모든 날짜에 점 표시
   const eventDates = [
     ...buildScheduleMap(filteredSchedules, buildCalendarCells(year, month)).keys(),
   ].map((dateStr) => new Date(`${dateStr}T00:00:00`));
