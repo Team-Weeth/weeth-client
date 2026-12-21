@@ -18,7 +18,7 @@ jest.mock('@/hooks/useIsTablet', () => ({ useIsTablet: jest.fn(() => false) }));
 
 const mockDeleteSchedule = jest.fn();
 jest.mock('@/hooks/queries/admin/useAdminScheduleQueries', () => ({
-  useAdminMonthlySchedules: jest.fn(),
+  useAdminCalendarSchedules: jest.fn(),
   useAdminUpcomingSchedules: jest.fn(),
   useDeleteSchedule: () => ({ mutate: mockDeleteSchedule }),
 }));
@@ -100,7 +100,7 @@ function createSchedule(overrides: Partial<Schedule> = {}): Schedule {
 }
 
 function setSchedules(schedules: Schedule[]) {
-  scheduleQueries.useAdminMonthlySchedules.mockReturnValue({
+  scheduleQueries.useAdminCalendarSchedules.mockReturnValue({
     data: {
       eventCount: schedules.filter((s) => s.type === 'EVENT').length,
       sessionGroupCount: schedules.filter((s) => s.type === 'SESSION').length,

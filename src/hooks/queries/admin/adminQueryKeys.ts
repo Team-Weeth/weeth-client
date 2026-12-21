@@ -27,6 +27,9 @@ export const adminQueryKeys = {
   schedules: (clubId: string | null) => ['admin', 'schedules', clubId] as const,
   monthlySchedule: (clubId: string | null, year: number, month: number, cardinal?: number) =>
     ['admin', 'schedules', clubId, year, month, cardinal ?? null] as const,
+  // 달력 그리드용 일정 — 앞뒤 회색 칸까지 조회하므로 월간 일정과 캐시 분리
+  calendarSchedule: (clubId: string | null, year: number, month: number, cardinal?: number) =>
+    ['admin', 'schedules', clubId, 'calendar', year, month, cardinal ?? null] as const,
   // 다가오는 일정 — 달력에서 보는 달과 무관하게 기준일부터 조회
   upcomingSchedules: (clubId: string | null, date: string, cardinal?: number) =>
     ['admin', 'schedules', clubId, 'upcoming', date, cardinal ?? null] as const,
