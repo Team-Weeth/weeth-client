@@ -1,6 +1,5 @@
 'use client';
 
-import { Suspense } from 'react';
 import { CustomAlertDialog } from '@/components/alert';
 import {
   MobileEditPageLayout,
@@ -14,6 +13,7 @@ import {
 } from '@/components/admin/schedule/general/SessionOptionFields';
 import { ScheduleTextField } from '@/components/admin/schedule/general/ScheduleTextField';
 import { ScheduleTextareaField } from '@/components/admin/schedule/general/ScheduleTextareaField';
+import { ScheduleEditBoundary } from '@/components/admin/schedule/modal/ScheduleEditBoundary';
 import { SESSION_OPTION_EDIT_ENABLED } from '@/constants/admin/session.constants';
 import { useEditSessionForm } from '@/hooks/admin/useEditSessionForm';
 import { SCHEDULE_FIELD_LIMITS } from '@/utils/admin/scheduleFormUtils';
@@ -34,9 +34,13 @@ interface MobileSessionEditPageProps {
 /** 모바일 세션 수정 페이지 (Figma 16149:104092). PC는 같은 로직의 EditSessionModal을 쓴다. */
 function MobileSessionEditPage({ onClose, ...props }: MobileSessionEditPageProps) {
   return (
-    <Suspense fallback={<MobileEditPageLoading title={TITLE} onBack={onClose} />}>
+    <ScheduleEditBoundary
+      scheduleId={props.sessionId}
+      scheduleType="SESSION"
+      fallback={<MobileEditPageLoading title={TITLE} onBack={onClose} />}
+    >
       <MobileSessionEditPageContent onClose={onClose} {...props} />
-    </Suspense>
+    </ScheduleEditBoundary>
   );
 }
 

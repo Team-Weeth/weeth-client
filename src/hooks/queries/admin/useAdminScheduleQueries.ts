@@ -23,7 +23,7 @@ import type {
   UpdateSessionBody,
 } from '@/types/admin/session';
 import { MutationCallbacks } from '@/types';
-import { adminScheduleDetailQueryOptions } from '@/hooks/queries/admin/useAdminScheduleDetailQuery';
+import { adminScheduleEditDetailQueryOptions } from '@/hooks/queries/admin/useAdminScheduleDetailQuery';
 import { addYearsToDateInput, toDateInputValue } from '@/utils/shared/date';
 import { adminQueryKeys } from './adminQueryKeys';
 
@@ -45,10 +45,7 @@ function isSessionInProgressDeleteError(error: unknown): boolean {
 
 export { isSessionForceRequiredError, isSessionInProgressDeleteError };
 
-/**
- * 수정 폼은 열 때 받은 상세로 초기값을 한 번만 채우므로, 무효화만 하면 다른 회차의 예전 캐시로 폼이 열림.
- * 화면에 없는 상세 캐시는 제거해 다음에 열 때 새로 조회
- */
+/** 반복 수정은 다른 회차도 바꾸므로, 화면에 없는 상세 캐시를 제거해 다음에 열 때 예전 값이 먼저 보이는 것을 방지 */
 function removeInactiveScheduleDetails(queryClient: QueryClient, clubId: string | null) {
   queryClient.removeQueries({
     queryKey: adminQueryKeys.scheduleDetails(clubId),
@@ -135,13 +132,13 @@ export function useAdminMonthlySessionList(year: number, month: number, cardinal
 /** 일정 상세 (수정 폼 초기값용, Suspense) */
 export function useAdminScheduleDetail(eventId: number) {
   const clubId = useClubId();
-  return useSuspenseQuery(adminScheduleDetailQueryOptions(clubId, eventId, 'EVENT'));
+  return useSuspenseQuery(adminScheduleEditDetailQueryOptions(clubId, eventId, 'EVENT'));
 }
 
 /** 정기모임 상세 (수정 폼 초기값용, Suspense). 기수·반복 설정 초기값 포함 */
 export function useAdminSessionDetail(sessionId: number) {
   const clubId = useClubId();
-  return useSuspenseQuery(adminScheduleDetailQueryOptions(clubId, sessionId, 'SESSION'));
+  return useSuspenseQuery(adminScheduleEditDetailQueryOptions(clubId, sessionId, 'SESSION'));
 }
 
 export function useCreateSchedule() {

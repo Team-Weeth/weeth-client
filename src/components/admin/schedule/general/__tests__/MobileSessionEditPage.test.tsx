@@ -5,6 +5,7 @@ import {
   type MobileSessionEditPageProps,
 } from '@/components/admin/schedule/general/MobileSessionEditPage';
 import { useEditSessionForm } from '@/hooks/admin/useEditSessionForm';
+import { createQueryClient, createWrapper } from '@/test-utils/query';
 
 // 저장·삭제 로직은 PC 모달과 같은 훅이 맡는다(EditSessionModalContent.test.tsx).
 // 여기서는 페이지가 훅의 값을 올바르게 보여주고, 조작을 훅으로 넘기는지만 본다.
@@ -83,6 +84,7 @@ function renderPage(
       onClose={jest.fn()}
       {...props}
     />,
+    { wrapper: createWrapper(createQueryClient()) },
   );
   return state;
 }

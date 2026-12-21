@@ -30,6 +30,8 @@ function EditSessionModal({ open, onOpenChange, target, parentGroup }: EditSessi
     <EditModalShell
       open={open}
       onOpenChange={onOpenChange}
+      scheduleId={sessionId}
+      scheduleType="SESSION"
       hasChangesRef={hasChangesRef}
       requestCloseRef={requestCloseRef}
       fallback={<EditSessionModalLoading onClose={handleClose} />}
