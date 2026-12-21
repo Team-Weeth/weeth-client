@@ -11,7 +11,9 @@ import {
   useUserId,
   useUserRole,
 } from '@/stores';
+import { useIsTablet } from '@/hooks/useIsTablet';
 import { getTourSeenKey, listRegisteredTours, selectEligibleTour } from '@/tours/registry';
+import { toKSTDateStr } from '@/utils/shared/calendar';
 
 import type { ClubFeatures } from '@/flags/club-features/definitions';
 import type { TourDefinition, TourScope } from '@/tours/types';
@@ -31,6 +33,7 @@ function useEligibleTour({ clubId, scope, features }: UseEligibleTourInput): Tou
   const hasHydrated = useTourHasHydrated();
   const isSuppressed = useIsTourSuppressed();
   const activeTourId = useActiveTourId();
+  const isTabletUp = useIsTablet();
   const { requestStart, finish } = useTourActions();
 
   const candidate = hasHydrated
@@ -41,6 +44,8 @@ function useEligibleTour({ clubId, scope, features }: UseEligibleTourInput): Tou
         features,
         completed,
         isSuppressed,
+        isTabletUp,
+        today: toKSTDateStr(new Date().toISOString()),
         seenKeyFor: (tourId) => getTourSeenKey(userId, clubId, tourId),
       })
     : null;

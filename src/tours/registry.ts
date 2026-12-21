@@ -1,9 +1,14 @@
+import { ADMIN_SCHEDULE_TOUR } from '@/tours/definitions/admin-schedule';
+import { ADMIN_SCHEDULE_OVERVIEW_TOUR } from '@/tours/definitions/admin-schedule-overview';
+
 import type { ClubFeatures } from '@/flags/club-features/definitions';
 import type { Role } from '@/types/user';
 import type { TourDefinition, TourId, TourScope } from './types';
 
-/** No tour ships yet — the next "Adding a Tour" (.claude/rules/tour.md) adds the first entry here. */
-const TOUR_REGISTRY = {} satisfies Record<TourId, TourDefinition>;
+const TOUR_REGISTRY = {
+  'admin-schedule': ADMIN_SCHEDULE_TOUR,
+  'admin-schedule-overview': ADMIN_SCHEDULE_OVERVIEW_TOUR,
+} satisfies Record<TourId, TourDefinition>;
 
 /**
  * `Object.values`/`Object.entries` degrade to `{}`/`any[]` for `Record<never, X>` (TourId is
@@ -25,6 +30,10 @@ interface SelectEligibleTourInput {
   features: ClubFeatures;
   completed: Record<string, number>;
   isSuppressed: boolean;
+  /** 뷰포트가 696px 이상인지 — `minViewport: 'tablet'` 투어 판정용 */
+  isTabletUp: boolean;
+  /** 오늘 날짜('YYYY-MM-DD', KST) — `expiresAt` 판정용 */
+  today: string;
   seenKeyFor: (tourId: string) => string;
 }
 
@@ -44,6 +53,8 @@ function selectEligibleTour(
     .filter((tour) => tour.match(input.pathname))
     .filter((tour) => !tour.roles || (input.role !== null && tour.roles.includes(input.role)))
     .filter((tour) => !tour.requiresFeature || input.features[tour.requiresFeature])
+    .filter((tour) => tour.minViewport !== 'tablet' || input.isTabletUp)
+    .filter((tour) => !tour.expiresAt || input.today <= tour.expiresAt)
     .filter((tour) => (input.completed[input.seenKeyFor(tour.id)] ?? -1) < tour.version)
     .sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id));
 

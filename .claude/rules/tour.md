@@ -40,6 +40,7 @@ This project uses `useJoyride()` only — never the `<Joyride>` component. The h
 | `src/components/tour/TourMount.tsx` | `'use client'` — cheap gate + `next/dynamic` boundary |
 | `src/components/tour/TourRunner.tsx` | `'use client'` — `useJoyride`. The only place that imports react-joyride at runtime |
 | `src/components/tour/TourTooltip.tsx` | `'use client'` — cva + design tokens |
+| `src/components/tour/TourArrow.tsx` | `arrowComponent` — 밑변을 툴팁 테두리 위로 겹치고 빗변에 같은 테두리를 그려 박스와 이어지게 함 (기본 화살표는 테두리가 없어 끊겨 보임) |
 | `src/hooks/tour/useEligibleTour.ts` | resolves `selectEligibleTour()` against store + route + role + flags |
 | `src/stores/useTourStore.ts` | seen state (persisted) + active-tour lock (memory) |
 | `src/lib/analytics.ts` | PostHog wrapper (first custom event producer in this repo) |
@@ -145,7 +146,7 @@ const TOUR_BASE_OPTIONS = {
 
 | Fixed — do not change per tour | Overridable per tour/step |
 | --- | --- |
-| `continuous`, `scrollToFirstStep`, `tooltipComponent`, `locale`, every color, `width`, `zIndex`, `skipBeacon`, `showProgress`, `buttons`, `overlayClickAction`, `dismissKeyAction`, `targetWaitTimeout`, `closeButtonAction`, `styles.spotlight`, `floatingOptions` | `step.target`, `step.id`, `step.title`, `step.content`, `step.placement`, `step.spotlightPadding`, `step.isFixed`, `step.blockTargetInteraction`, `definition.startDelayMs` |
+| `continuous`, `scrollToFirstStep`, `tooltipComponent`, `arrowComponent`, `locale`, every color, `width`, `zIndex`, `skipBeacon`, `showProgress`, `buttons`, `overlayClickAction`, `dismissKeyAction`, `targetWaitTimeout`, `closeButtonAction`, `styles.spotlight`, `floatingOptions` | `step.target`, `step.id`, `step.title`, `step.content`, `step.placement`, `step.spotlightPadding`, `step.isFixed`, `step.blockTargetInteraction`, `definition.startDelayMs` |
 
 ## Gating Matrix
 
@@ -158,6 +159,7 @@ const TOUR_BASE_OPTIONS = {
 | Route matches | `definition.match(pathname)` | Tour skipped |
 | Role allowed | `useUserRole()` | Tour skipped |
 | Feature flag on | `features[requiresFeature]` (prop from the RSC layout) | Tour skipped |
+| Not expired | `today <= expiresAt` (KST, inclusive; omitted = never expires) | Tour skipped |
 | Not seen at this version | `completed[key] < version` | Tour skipped |
 | No suppressors | `suppressors.length === 0` | Render nothing |
 | Lock acquired | `requestStart(tour.id) === true` | Render nothing |
@@ -223,8 +225,9 @@ v3 already provides these — do not reimplement: focus trap (`disableFocusTrap:
 4. Spread `tourTarget(...)` onto each target element.
 5. Register the tour in `TOUR_REGISTRY` and the `TourId` union.
 6. If gated by a feature, set `requiresFeature` — reuse that feature's flag, never create a tour-only flag.
-7. Confirm `TourMount` is present in the layout for this `scope`.
-8. Add registry + e2e test cases. Run `pnpm test src/tours src/components/tour` and `pnpm typecheck`.
+7. For a "new feature" announcement, set `expiresAt: 'YYYY-MM-DD'` (default: 6 weeks after release; re-check it when the release date moves). Omit it for evergreen how-to tours. Expired tours stop showing but their code stays — remove it separately. Pin the clock in the tour's e2e spec so it does not fail after expiry.
+8. Confirm `TourMount` is present in the layout for this `scope`.
+9. Add registry + e2e test cases. Run `pnpm test src/tours src/components/tour` and `pnpm typecheck`.
 
 (The `/feature-tour` skill automates and expands this checklist.)
 

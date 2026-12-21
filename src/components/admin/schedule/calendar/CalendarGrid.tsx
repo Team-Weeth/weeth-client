@@ -33,6 +33,8 @@ interface CalendarGridProps {
   /** 월이 바뀔 때 날짜 영역을 페이드로 표시할지 여부. 첫 렌더에는 false로 전달 */
   fadeOnMonthChange?: boolean;
   className?: string;
+  /** 제품 투어 대상 표시용 (`tourTarget()`) */
+  'data-tour'?: string;
 }
 
 function CalendarGrid({
@@ -45,6 +47,7 @@ function CalendarGrid({
   onCrossMonthDateClick,
   fadeOnMonthChange = false,
   className,
+  'data-tour': dataTour,
 }: CalendarGridProps) {
   const cells = buildCalendarCells(year, month);
   const totalRows = cells.length / 7;
@@ -63,7 +66,7 @@ function CalendarGrid({
   });
 
   return (
-    <div ref={wrapperRef} className={cn('relative h-[636px]', className)}>
+    <div ref={wrapperRef} className={cn('relative h-[636px]', className)} data-tour={dataTour}>
       <div className="border-line bg-container-neutral flex h-full flex-col overflow-hidden rounded-[15px] border shadow-sm">
         {/* Weekday header row */}
         <div className="border-line grid shrink-0 grid-cols-[repeat(7,minmax(0,1fr))] border-b">

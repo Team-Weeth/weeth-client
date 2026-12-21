@@ -26,6 +26,8 @@ import {
   useAdminMonthlySessionList,
   useDeleteSchedule,
 } from '@/hooks/queries/admin/useAdminScheduleQueries';
+import { tourTarget } from '@/tours/target';
+import { ADMIN_SCHEDULE_OVERVIEW_TARGETS } from '@/tours/definitions/admin-schedule-overview';
 import type { Schedule, ScheduleType } from '@/types/admin/schedule';
 import type { AdminSession, AdminSessionGroup } from '@/types/admin/session';
 
@@ -239,6 +241,7 @@ function ScheduleOverviewContent() {
             {/* Filter chips */}
             <div
               ref={chipContainerRef}
+              {...tourTarget(ADMIN_SCHEDULE_OVERVIEW_TARGETS.typeTabs)}
               className="bg-background relative flex h-12 w-fit shrink-0 items-center gap-[5px] overflow-hidden rounded-md px-[6px]"
             >
               {/* Sliding indicator */}
@@ -307,6 +310,7 @@ function ScheduleOverviewContent() {
                     value={searchValue}
                     onValueChange={setSearchValue}
                     iconSize={24}
+                    {...tourTarget(ADMIN_SCHEDULE_OVERVIEW_TARGETS.search)}
                     // Figma 16084:100404 — 회색 카드 위의 흰 검색바 (492×48, radius 8, padding 12/16).
                     // 태블릿 폭에서는 생성 버튼이 잘리지 않도록 남은 폭만큼 줄어든다.
                     className="bg-container-neutral w-[492px] min-w-0 shrink"

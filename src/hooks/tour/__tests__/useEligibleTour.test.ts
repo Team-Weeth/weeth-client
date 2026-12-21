@@ -5,6 +5,7 @@ import { useEligibleTour } from '@/hooks/tour/useEligibleTour';
 import { DEFAULT_CLUB_FEATURES } from '@/flags/club-features/definitions';
 import { useTourStore } from '@/stores/useTourStore';
 import { useUserStore } from '@/stores/useUserStore';
+import { useIsTablet } from '@/hooks/useIsTablet';
 
 import type { TourDefinition } from '@/tours/types';
 
@@ -17,10 +18,15 @@ const FIXTURE_TOUR: TourDefinition<'fixture-tour'> = {
   steps: [{ id: 'step-1', target: '[data-tour="fixture-tour.step-1"]', content: '본문' }],
 };
 
+// jest.mock 팩토리는 `mock` 접두사 변수만 참조 가능
+let mockRegisteredTours: TourDefinition[] = [FIXTURE_TOUR];
+
 jest.mock('@/tours/registry', () => ({
   ...jest.requireActual('@/tours/registry'),
-  listRegisteredTours: () => [FIXTURE_TOUR],
+  listRegisteredTours: () => mockRegisteredTours,
 }));
+
+jest.mock('@/hooks/useIsTablet', () => ({ useIsTablet: jest.fn() }));
 
 function renderEligibleTour() {
   return renderHook(() =>
@@ -37,6 +43,12 @@ beforeEach(() => {
   });
   useUserStore.setState({ id: 1, name: null, profileImageUrl: null, role: 'ADMIN' });
   (usePathname as jest.Mock).mockReturnValue('/club-1/home');
+  (useIsTablet as jest.Mock).mockReturnValue(true);
+  mockRegisteredTours = [FIXTURE_TOUR];
+});
+
+afterEach(() => {
+  jest.useRealTimers();
 });
 
 describe('useEligibleTour', () => {
@@ -54,6 +66,28 @@ describe('useEligibleTour', () => {
 
     expect(result.current?.id).toBe('fixture-tour');
     expect(useTourStore.getState().activeTourId).toBe('fixture-tour');
+  });
+
+  it.each([
+    ['종료일 당일 23:59(KST)', '2027-02-01T14:59:00Z', 'fixture-tour'],
+    ['종료일 다음 날 0시(KST)', '2027-02-01T15:00:00Z', undefined],
+  ])('%s의 노출 여부를 KST로 판정한다', (_, now, expectedId) => {
+    jest.useFakeTimers({ now: new Date(now) });
+    mockRegisteredTours = [{ ...FIXTURE_TOUR, expiresAt: '2027-02-01' }];
+
+    const { result } = renderEligibleTour();
+
+    expect(result.current?.id).toBe(expectedId);
+  });
+
+  it('뷰포트 696px 미만이면 minViewport가 tablet인 투어의 락을 획득하지 않는다', () => {
+    (useIsTablet as jest.Mock).mockReturnValue(false);
+    mockRegisteredTours = [{ ...FIXTURE_TOUR, minViewport: 'tablet' }];
+
+    const { result } = renderEligibleTour();
+
+    expect(result.current).toBeNull();
+    expect(useTourStore.getState().activeTourId).toBeNull();
   });
 
   it('억제자가 있으면 처음부터 락을 획득하지 않는다', () => {
