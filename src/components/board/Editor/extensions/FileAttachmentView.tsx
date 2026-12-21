@@ -4,7 +4,7 @@ import { NodeViewWrapper } from '@tiptap/react';
 import type { NodeViewProps } from '@tiptap/react';
 import { TextSelection } from '@tiptap/pm/state';
 import { cn } from '@/lib/cn';
-import { buildDownloadUrl } from '@/lib/download';
+import { buildDownloadUrl, openOriginalInNativeApp } from '@/lib/download';
 import { stripUuidPrefix } from '@/lib/board';
 import FolderIcon from '@/assets/icons/folder.svg';
 import DownloadIcon from '@/assets/icons/download.svg';
@@ -94,6 +94,7 @@ function FileAttachmentView({ node, deleteNode, editor, getPos }: NodeViewProps)
           <a
             href={buildDownloadUrl(src, stripUuidPrefix(fileName))}
             download={stripUuidPrefix(fileName)}
+            onClick={(e) => openOriginalInNativeApp(e, src)}
             className="inline-flex"
           >
             {content}

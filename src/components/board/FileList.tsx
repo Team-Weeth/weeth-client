@@ -6,7 +6,7 @@ import FolderIcon from '@/assets/icons/folder.svg';
 import { Icon } from '@/components/ui/Icon';
 import { stripUuidPrefix } from '@/lib/board';
 import { cn } from '@/lib/cn';
-import { buildDownloadUrl } from '@/lib/download';
+import { buildDownloadUrl, openOriginalInNativeApp } from '@/lib/download';
 import type { DisplayFile } from '@/types/board';
 
 type FileListProps = {
@@ -67,6 +67,7 @@ function FileList({ files, editable, onRemove }: FileListProps) {
             key={item.id}
             href={buildDownloadUrl(item.fileUrl, stripUuidPrefix(item.fileName))}
             download={stripUuidPrefix(item.fileName)}
+            onClick={(e) => openOriginalInNativeApp(e, item.fileUrl)}
             className={cn(
               rowStyles,
               'cursor-pointer',

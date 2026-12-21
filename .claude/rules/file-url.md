@@ -24,6 +24,8 @@ The storage key (`POST/2026-10/{uuid}_{original name}`) is the only value that s
    and the `/api/download` allowlist read it. `src/constants/board/__tests__/fileHosts.test.ts` fails on hardcoded hosts elsewhere.
 4. **Downloads go through `buildDownloadUrl()` (`/api/download`).** `<a download>` is ignored for cross-origin S3/CDN
    links, so the browser would save the storage key (`{uuid}_name`) as the file name.
+   In the Capacitor app (`isNativeApp()`), the WebView cannot handle the proxy's attachment response, so download
+   links call `openOriginalInNativeApp()` to open the original file URL in the external browser instead.
 5. **Display names use `stripUuidPrefix()`**, which removes only a UUID / 8-hex prefix. Never cut at the first `_`;
    original names contain underscores (`Leets(8)D_9주차.pdf`).
 

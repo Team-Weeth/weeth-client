@@ -6,7 +6,7 @@ import DOMPurify from 'isomorphic-dompurify';
 import { cn } from '@/lib/cn';
 import { stripUuidPrefix } from '@/lib/board';
 import { fileNameFromUrl } from '@/lib/board/fileUrl';
-import { buildDownloadUrl } from '@/lib/download';
+import { buildDownloadUrl, openOriginalInNativeApp } from '@/lib/download';
 import { useLineClamp } from '@/hooks/useLineClamp';
 import type { FullscreenImageViewerImage } from '@/components/ui/FullscreenImageViewer';
 
@@ -87,6 +87,7 @@ function PostCardBody({
       const link = document.createElement('a');
       link.href = buildDownloadUrl(src, fileName);
       link.download = fileName;
+      link.addEventListener('click', (e) => openOriginalInNativeApp(e, src));
       link.className =
         'inline-flex items-center gap-400 rounded-sm border border-line bg-container-neutral px-200 py-200 transition-colors hover:bg-container-neutral-interaction cursor-pointer';
 

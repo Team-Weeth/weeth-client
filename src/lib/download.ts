@@ -10,4 +10,33 @@ function buildDownloadUrl(fileUrl: string, fileName: string): string {
   return `/api/download?${params.toString()}`;
 }
 
-export { buildDownloadUrl };
+interface CapacitorGlobal {
+  isNativePlatform?: () => boolean;
+}
+
+/** Capacitor 네이티브 셸(앱) 안에서 실행 중인지. 웹·SSR에서는 false */
+function isNativeApp(): boolean {
+  if (typeof window === 'undefined') return false;
+  const capacitor = (window as Window & { Capacitor?: CapacitorGlobal }).Capacitor;
+  return capacitor?.isNativePlatform?.() === true;
+}
+
+/**
+ * 앱 웹뷰(Android)에는 다운로드 처리기가 없어 `/api/download` 응답을 받지 못한다.
+ * 앱에서는 원본 파일 주소(다른 도메인)로 이동시켜 Capacitor가 외부 브라우저로 열게 한다.
+ * 웹에서는 아무것도 하지 않아 기본 링크(프록시 다운로드)가 동작한다.
+ *
+ * @returns 앱이라 기본 동작을 막고 원본 주소로 이동했으면 true
+ */
+function openOriginalInNativeApp(
+  event: { preventDefault: () => void },
+  fileUrl: string,
+  navigate: (url: string) => void = (url) => window.location.assign(url),
+): boolean {
+  if (!isNativeApp()) return false;
+  event.preventDefault();
+  navigate(fileUrl);
+  return true;
+}
+
+export { buildDownloadUrl, isNativeApp, openOriginalInNativeApp };
