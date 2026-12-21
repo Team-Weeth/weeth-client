@@ -4,7 +4,11 @@ import { useEffect } from 'react';
 import { useParams } from 'next/navigation';
 
 import { DuesSearchBar } from '@/components/admin/dues/DuesSearchBar';
-import { useDuesSetupValues, useDuesSetupActions } from '@/stores/useDuesSetupStore';
+import {
+  duesMemberIdsScope,
+  useDuesSetupValues,
+  useDuesSetupActions,
+} from '@/stores/useDuesSetupStore';
 import { toastError } from '@/stores/useToastStore';
 import { useDuesPaymentTargetsQuery } from '@/hooks/queries/admin/useDuesSetupQueries';
 import { useSaveDuesPaymentTargets } from '@/hooks/mutations/admin/useDuesSetupMutations';
@@ -26,8 +30,7 @@ function DuesSetupStep2() {
   const { clubId } = useParams<{ clubId: string }>();
   const { goToStep } = useDuesSetupNavigation();
 
-  const { accountId, cardinalNumber, selectedMemberIds, memberIdsInitialized } =
-    useDuesSetupValues();
+  const { accountId, cardinalNumber, selectedMemberIds, memberIdsScope } = useDuesSetupValues();
   const { setField } = useDuesSetupActions();
 
   // 새로고침으로 accountId(메모리 전용)가 사라진 경우 초안을 재조회해 복구한다.
@@ -40,15 +43,18 @@ function DuesSetupStep2() {
 
   const allTargets = data?.targets.content ?? [];
 
-  // 최초 조회 시 서버의 기존 대상(TARGETED)을 store에 복원한다(1회).
+  const scope = accountId !== null ? duesMemberIdsScope(clubId, accountId) : null;
+
+  // 서버의 기존 대상(TARGETED)을 store에 복원한다. 같은 장부에서는 1회만 수행해
+  // 작성 중인 선택을 덮어쓰지 않고, 다른 동아리·기수의 장부를 열면 다시 복원한다.
   useEffect(() => {
-    if (!data || memberIdsInitialized) return;
+    if (!data || scope === null || memberIdsScope === scope) return;
 
     const targetedIds = data.targets.content
       .filter((t) => t.targetStatus === 'TARGETED')
       .map((t) => t.paymentTargetInfo.clubMemberId);
-    setField({ selectedMemberIds: targetedIds, memberIdsInitialized: true });
-  }, [data, memberIdsInitialized, setField]);
+    setField({ selectedMemberIds: targetedIds, memberIdsScope: scope });
+  }, [data, scope, memberIdsScope, setField]);
 
   const {
     totalCount,
