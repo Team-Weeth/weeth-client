@@ -30,6 +30,11 @@ interface TourDefinition<T extends string = string> {
    * 모바일에서는 대상을 못 찾아 실패로 기록되고 매 진입마다 재시도되므로 미리 제외
    */
   minViewport?: 'tablet';
+  /**
+   * 마지막 노출일('YYYY-MM-DD', KST, 당일 포함). 새 기능 안내처럼 시간이 지나면 의미가 없는 투어용
+   * 생략하면 기한 없이 노출
+   */
+  expiresAt?: string;
   /** Skeleton → content render buffer, in ms. */
   startDelayMs?: number;
   steps: Step[];

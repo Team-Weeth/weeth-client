@@ -32,6 +32,8 @@ interface SelectEligibleTourInput {
   isSuppressed: boolean;
   /** 뷰포트가 696px 이상인지 — `minViewport: 'tablet'` 투어 판정용 */
   isTabletUp: boolean;
+  /** 오늘 날짜('YYYY-MM-DD', KST) — `expiresAt` 판정용 */
+  today: string;
   seenKeyFor: (tourId: string) => string;
 }
 
@@ -52,6 +54,7 @@ function selectEligibleTour(
     .filter((tour) => !tour.roles || (input.role !== null && tour.roles.includes(input.role)))
     .filter((tour) => !tour.requiresFeature || input.features[tour.requiresFeature])
     .filter((tour) => tour.minViewport !== 'tablet' || input.isTabletUp)
+    .filter((tour) => !tour.expiresAt || input.today <= tour.expiresAt)
     .filter((tour) => (input.completed[input.seenKeyFor(tour.id)] ?? -1) < tour.version)
     .sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id));
 

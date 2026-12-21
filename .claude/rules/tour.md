@@ -159,6 +159,7 @@ const TOUR_BASE_OPTIONS = {
 | Route matches | `definition.match(pathname)` | Tour skipped |
 | Role allowed | `useUserRole()` | Tour skipped |
 | Feature flag on | `features[requiresFeature]` (prop from the RSC layout) | Tour skipped |
+| Not expired | `today <= expiresAt` (KST, inclusive; omitted = never expires) | Tour skipped |
 | Not seen at this version | `completed[key] < version` | Tour skipped |
 | No suppressors | `suppressors.length === 0` | Render nothing |
 | Lock acquired | `requestStart(tour.id) === true` | Render nothing |
@@ -224,8 +225,9 @@ v3 already provides these — do not reimplement: focus trap (`disableFocusTrap:
 4. Spread `tourTarget(...)` onto each target element.
 5. Register the tour in `TOUR_REGISTRY` and the `TourId` union.
 6. If gated by a feature, set `requiresFeature` — reuse that feature's flag, never create a tour-only flag.
-7. Confirm `TourMount` is present in the layout for this `scope`.
-8. Add registry + e2e test cases. Run `pnpm test src/tours src/components/tour` and `pnpm typecheck`.
+7. For a "new feature" announcement, set `expiresAt: 'YYYY-MM-DD'` (default: 6 weeks after release; re-check it when the release date moves). Omit it for evergreen how-to tours. Expired tours stop showing but their code stays — remove it separately. Pin the clock in the tour's e2e spec so it does not fail after expiry.
+8. Confirm `TourMount` is present in the layout for this `scope`.
+9. Add registry + e2e test cases. Run `pnpm test src/tours src/components/tour` and `pnpm typecheck`.
 
 (The `/feature-tour` skill automates and expands this checklist.)
 

@@ -1,3 +1,4 @@
+import { ADMIN_SCHEDULE_TOUR_EXPIRES_AT } from '@/tours/config';
 import { tourSelector } from '@/tours/target';
 
 import type { TourDefinition, TourTargetId } from '@/tours/types';
@@ -33,6 +34,7 @@ const ADMIN_SCHEDULE_OVERVIEW_TOUR: TourDefinition<'admin-schedule-overview'> = 
   priority: 20,
   match: (pathname) => pathname.endsWith('/admin/schedule/overview'),
   minViewport: 'tablet',
+  expiresAt: ADMIN_SCHEDULE_TOUR_EXPIRES_AT,
   startDelayMs: 600,
   steps: ADMIN_SCHEDULE_OVERVIEW_STEPS,
 };

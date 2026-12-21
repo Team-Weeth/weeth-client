@@ -20,6 +20,7 @@ function buildInput(overrides: Partial<SelectEligibleTourInput> = {}): SelectEli
     completed: {},
     isSuppressed: false,
     isTabletUp: true,
+    today: '2026-12-21',
     seenKeyFor: (tourId) => `seen:${tourId}`,
     ...overrides,
   };
@@ -38,6 +39,24 @@ describe('selectEligibleTour — minViewport', () => {
 
   it('minViewport가 없으면 뷰포트와 무관하게 반환한다', () => {
     expect(selectEligibleTour(tours, buildInput({ isTabletUp: false }))?.id).toBe('admin-warning');
+  });
+});
+
+describe('selectEligibleTour — expiresAt', () => {
+  const expiringTour = { ...EXAMPLE_ADMIN_WARNING_TOUR, expiresAt: '2027-02-01' };
+
+  it.each([
+    ['종료일 전', '2027-01-31', 'admin-warning'],
+    ['종료일 당일', '2027-02-01', 'admin-warning'],
+    ['종료일 다음 날', '2027-02-02', undefined],
+  ])('%s(%s)이면 %s을 반환한다', (_, today, expectedId) => {
+    expect(selectEligibleTour([expiringTour], buildInput({ today }))?.id).toBe(expectedId);
+  });
+
+  it('expiresAt이 없으면 기한 없이 반환한다', () => {
+    expect(selectEligibleTour(tours, buildInput({ today: '2099-12-31' }))?.id).toBe(
+      'admin-warning',
+    );
   });
 });
 

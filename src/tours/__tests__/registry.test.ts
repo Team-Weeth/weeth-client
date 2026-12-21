@@ -46,6 +46,14 @@ describe('TOUR_REGISTRY', () => {
       });
     });
 
+    // 사전순 비교로 만료를 판정하므로 자릿수가 어긋나면 잘못된 날에 만료됨
+    it('expiresAt이 있으면 유효한 YYYY-MM-DD 날짜다', () => {
+      tours.forEach(({ expiresAt }) => {
+        if (!expiresAt) return;
+        expect(new Date(`${expiresAt}T00:00:00Z`).toISOString().slice(0, 10)).toBe(expiresAt);
+      });
+    });
+
     it('스텝 id가 투어 내에서 유일하다', () => {
       tours.forEach((tour) => {
         const ids = tour.steps.map((step) => step.id);
