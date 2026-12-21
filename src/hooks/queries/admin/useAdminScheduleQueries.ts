@@ -3,6 +3,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  type QueryClient,
   useSuspenseQuery,
 } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
@@ -22,7 +23,8 @@ import type {
   UpdateSessionBody,
 } from '@/types/admin/session';
 import { MutationCallbacks } from '@/types';
-import { adminScheduleDetailQueryOptions } from '@/hooks/queries/admin/useAdminScheduleDetailQuery';
+import { adminScheduleEditDetailQueryOptions } from '@/hooks/queries/admin/useAdminScheduleDetailQuery';
+import { addYearsToDateInput, toDateInputValue } from '@/utils/shared/date';
 import { adminQueryKeys } from './adminQueryKeys';
 
 function getErrorCode(error: unknown): number | undefined {
@@ -43,6 +45,14 @@ function isSessionInProgressDeleteError(error: unknown): boolean {
 
 export { isSessionForceRequiredError, isSessionInProgressDeleteError };
 
+/** 반복 수정은 다른 회차도 바꾸므로, 화면에 없는 상세 캐시를 제거해 다음에 열 때 예전 값이 먼저 보이는 것을 방지 */
+function removeInactiveScheduleDetails(queryClient: QueryClient, clubId: string | null) {
+  queryClient.removeQueries({
+    queryKey: adminQueryKeys.scheduleDetails(clubId),
+    type: 'inactive',
+  });
+}
+
 function toMonthRange(year: number, month: number) {
   const pad = (n: number) => String(n).padStart(2, '0');
   const lastDay = new Date(year, month, 0).getDate();
@@ -60,6 +70,28 @@ export function useAdminMonthlySchedules(year: number, month: number, cardinal?:
     queryKey: adminQueryKeys.monthlySchedule(clubId, year, month, cardinal),
     queryFn: async () => {
       const res = await adminScheduleApi.getMonthlySchedules(clubId!, start, end, cardinal);
+      return res.data.data;
+    },
+    enabled: !!clubId,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+  });
+}
+
+/** 오늘부터 1년 안의 일정. 달력에서 보는 달과 무관하게 '다가오는 일정'에 사용 */
+export function useAdminUpcomingSchedules(cardinal?: number) {
+  const clubId = useClubId();
+  const today = toDateInputValue();
+
+  return useQuery({
+    queryKey: adminQueryKeys.upcomingSchedules(clubId, today, cardinal),
+    queryFn: async () => {
+      const res = await adminScheduleApi.getMonthlySchedules(
+        clubId!,
+        `${today}T00:00:00`,
+        `${addYearsToDateInput(today, 1)}T23:59:59`,
+        cardinal,
+      );
       return res.data.data;
     },
     enabled: !!clubId,
@@ -97,33 +129,16 @@ export function useAdminMonthlySessionList(year: number, month: number, cardinal
   });
 }
 
-export function useAdminSessionList(cardinal?: number | null) {
-  const clubId = useClubId();
-
-  return useQuery({
-    queryKey: adminQueryKeys.sessionsByCardinal(clubId, cardinal ?? null),
-    queryFn: async () => {
-      const res = await adminScheduleApi.getSessionList(clubId!, {
-        cardinal: cardinal ?? undefined,
-      });
-      return res.data.data;
-    },
-    enabled: !!clubId,
-    staleTime: 5 * 60 * 1000,
-    gcTime: 10 * 60 * 1000,
-  });
-}
-
 /** 일정 상세 (수정 폼 초기값용, Suspense) */
 export function useAdminScheduleDetail(eventId: number) {
   const clubId = useClubId();
-  return useSuspenseQuery(adminScheduleDetailQueryOptions(clubId, eventId, 'EVENT'));
+  return useSuspenseQuery(adminScheduleEditDetailQueryOptions(clubId, eventId, 'EVENT'));
 }
 
 /** 정기모임 상세 (수정 폼 초기값용, Suspense). 기수·반복 설정 초기값 포함 */
 export function useAdminSessionDetail(sessionId: number) {
   const clubId = useClubId();
-  return useSuspenseQuery(adminScheduleDetailQueryOptions(clubId, sessionId, 'SESSION'));
+  return useSuspenseQuery(adminScheduleEditDetailQueryOptions(clubId, sessionId, 'SESSION'));
 }
 
 export function useCreateSchedule() {
@@ -177,6 +192,7 @@ export function useUpdateSession(callback?: MutationCallbacks) {
     mutationFn: ({ sessionId, body, scope, force }: UpdateSessionVariables) =>
       adminScheduleApi.updateSession(clubId!, sessionId, body, { scope, force }),
     onSuccess: () => {
+      removeInactiveScheduleDetails(queryClient, clubId);
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.sessions(clubId) });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.schedules(clubId) });
       toastSuccess('세션이 수정되었습니다');
@@ -265,6 +281,7 @@ export function useUpdateSchedule() {
     mutationFn: ({ eventId, body }: { eventId: number; body: UpdateEventBody }) =>
       adminScheduleApi.updateEvent(clubId!, eventId, body),
     onSuccess: () => {
+      removeInactiveScheduleDetails(queryClient, clubId);
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.schedules(clubId) });
     },
     onError: (error) => {

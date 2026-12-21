@@ -5,6 +5,9 @@ export const SCHEDULE_TYPE_LABEL: Record<ScheduleType, string> = {
   EVENT: '일반 일정',
 };
 
+/** 일정 관리 화면 '다가오는 일정'에 표시할 최대 개수 */
+export const MAX_UPCOMING_SCHEDULES = 2;
+
 export const SCHEDULE_ERROR_MESSAGE: Record<number, string> = {
   20800: '존재하지 않는 일정입니다.',
   20304: '존재하지 않는 세션 그룹입니다.',

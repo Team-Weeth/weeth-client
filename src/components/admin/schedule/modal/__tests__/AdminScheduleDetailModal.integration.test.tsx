@@ -1,0 +1,206 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { server } from '@/mocks/server';
+import { AdminScheduleDetailModal } from '@/components/admin/schedule/modal/AdminScheduleDetailModal';
+import { TooltipProvider } from '@/components/ui/Tooltip';
+import { toastError } from '@/stores/useToastStore';
+import { createQueryClient, createWrapper } from '@/test-utils/query';
+import type { Schedule } from '@/types/admin/schedule';
+
+jest.mock('@/stores', () => ({
+  useClubId: () => 'club-1',
+  useUserRole: () => 'ADMIN',
+}));
+jest.mock('@/stores/useToastStore', () => ({
+  toastError: jest.fn(),
+  toastSuccess: jest.fn(),
+  toastWarning: jest.fn(),
+}));
+jest.mock('@/hooks/useIsMobile', () => ({ useIsMobile: () => false }));
+jest.mock('@/hooks/useIsTablet', () => ({ useIsTablet: () => true }));
+
+const SCHEDULE: Schedule = {
+  id: 3,
+  title: '정기 회의',
+  type: 'EVENT',
+  start: '2026-06-01T10:00:00',
+  end: '2026-06-01T12:00:00',
+  location: '회의실 A',
+  cardinal: 7,
+};
+
+function createClubMember(clubMemberId: number, name: string, department: string) {
+  return {
+    userId: clubMemberId,
+    clubMemberId,
+    name,
+    email: `member${clubMemberId}@weeth.kr`,
+    department,
+    cardinals: [7],
+    memberStatus: 'ACTIVE',
+    memberRole: 'USER',
+    attendanceCount: 0,
+    absenceCount: 0,
+    attendanceRate: 0,
+    penaltyCount: 0,
+  };
+}
+
+function mockMemberSearch(members: ReturnType<typeof createClubMember>[]) {
+  server.use(
+    http.get('/api/proxy/admin/clubs/:clubId/members/search', ({ request }) => {
+      const keyword = new URL(request.url).searchParams.get('keyword') ?? '';
+      return HttpResponse.json({
+        code: 200,
+        message: '성공',
+        data: members.filter((member) => member.name.includes(keyword)),
+      });
+    }),
+  );
+}
+
+async function renderModal() {
+  const onOpenChange = jest.fn();
+  render(
+    <TooltipProvider>
+      <AdminScheduleDetailModal
+        open
+        onOpenChange={onOpenChange}
+        schedule={SCHEDULE}
+        onEdit={jest.fn()}
+        onDelete={jest.fn()}
+      />
+    </TooltipProvider>,
+    { wrapper: createWrapper(createQueryClient()) },
+  );
+  await screen.findByText('홍길동');
+  return { onOpenChange, user: userEvent.setup() };
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  server.use(
+    http.get('/api/proxy/admin/clubs/:clubId/positions', () =>
+      HttpResponse.json({ code: 200, message: '성공', data: [] }),
+    ),
+    http.get('/api/proxy/clubs/:clubId/cardinals', () =>
+      HttpResponse.json({ code: 200, message: '성공', data: [] }),
+    ),
+    http.get('/api/proxy/admin/clubs/:clubId/schedules/:id', ({ params }) =>
+      HttpResponse.json({
+        code: 200,
+        message: '성공',
+        data: {
+          id: Number(params.id),
+          type: 'EVENT',
+          title: '정기 회의',
+          start: SCHEDULE.start,
+          end: SCHEDULE.end,
+          creatorName: '홍길동',
+          totalAttendees: 1,
+          attendees: [
+            { name: '김철수', department: '컴퓨터공학과', profileImageUrl: null, role: 'USER' },
+          ],
+        },
+      }),
+    ),
+  );
+});
+
+describe('AdminScheduleDetailModal — 멤버 상세', () => {
+  it('주최자를 누르면 멤버 상세가 열리고, 닫으면 일정 상세로 돌아온다', async () => {
+    mockMemberSearch([createClubMember(1, '홍길동', '경영학과')]);
+    const { user, onOpenChange } = await renderModal();
+
+    await user.click(screen.getByRole('button', { name: '홍길동 멤버 상세 보기' }));
+
+    expect(await screen.findByRole('heading', { name: '멤버 상세' })).toBeInTheDocument();
+    expect(screen.getByText('member1@weeth.kr')).toBeInTheDocument();
+    for (const name of ['운영진으로 변경', '포지션 변경', '유저 추방', '기수 변경']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    }
+
+    await user.click(screen.getByRole('button', { name: '확인' }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole('heading', { name: '멤버 상세' })).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole('button', { name: '홍길동 멤버 상세 보기' })).toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('참석자 목록에서 학과가 같은 멤버의 상세를 연다', async () => {
+    mockMemberSearch([
+      createClubMember(1, '김철수', '경영학과'),
+      createClubMember(2, '김철수', '컴퓨터공학과'),
+    ]);
+    const { user } = await renderModal();
+
+    await user.click(screen.getByRole('button', { name: '참석자 1명 목록 보기' }));
+    await user.click(screen.getByRole('button', { name: '김철수 멤버 상세 보기' }));
+
+    expect(await screen.findByText('member2@weeth.kr')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['동명이인', [1, 2], '이름이 같은 멤버가 여러 명이라 상세 정보를 열 수 없습니다.'],
+    ['없는 멤버', [], '멤버 정보를 찾을 수 없습니다.'],
+  ])('%s이면 멤버 상세 대신 안내를 띄운다', async (_, ids, message) => {
+    mockMemberSearch(ids.map((id) => createClubMember(id, '홍길동', '경영학과')));
+    const { user } = await renderModal();
+
+    await user.click(screen.getByRole('button', { name: '홍길동 멤버 상세 보기' }));
+
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith(message));
+    expect(screen.queryByRole('heading', { name: '멤버 상세' })).not.toBeInTheDocument();
+  });
+});
+
+describe('AdminScheduleDetailModal — 상세 조회 실패', () => {
+  it('조회 실패 시 목록 데이터와 함께 실패 안내를 보여주고, 다시 시도로 상세를 불러온다', async () => {
+    let failing = true;
+    server.use(
+      http.get('/api/proxy/admin/clubs/:clubId/schedules/:id', ({ params }) =>
+        failing
+          ? HttpResponse.json({ code: 500, message: '서버 오류' }, { status: 500 })
+          : HttpResponse.json({
+              code: 200,
+              message: '성공',
+              data: {
+                id: Number(params.id),
+                type: 'EVENT',
+                title: '정기 회의',
+                start: SCHEDULE.start,
+                end: SCHEDULE.end,
+                creatorName: '홍길동',
+                totalAttendees: 0,
+                attendees: [],
+              },
+            }),
+      ),
+    );
+    render(
+      <TooltipProvider>
+        <AdminScheduleDetailModal
+          open
+          onOpenChange={jest.fn()}
+          schedule={SCHEDULE}
+          onEdit={jest.fn()}
+          onDelete={jest.fn()}
+        />
+      </TooltipProvider>,
+      { wrapper: createWrapper(createQueryClient()) },
+    );
+    const user = userEvent.setup();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('상세 정보를 불러오지 못했습니다.');
+    expect(screen.getByRole('alertdialog', { name: '정기 회의' })).toBeInTheDocument();
+
+    failing = false;
+    await user.click(screen.getByRole('button', { name: '다시 시도' }));
+
+    expect(await screen.findByText('홍길동')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});

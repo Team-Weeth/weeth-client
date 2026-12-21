@@ -138,7 +138,7 @@ interface MobileScheduleOverviewProps {
  * 일정 모아보기 모바일(태블릿 미만) 화면. 데이터·모달은 ScheduleOverviewContent가 데스크톱과 공유하고,
  * 이 컴포넌트는 레이아웃과 검색 바 열림 상태만 관리한다.
  *
- * 화면 높이에 고정한다. 일반 일정 표는 남은 높이를 채우고 표 안에서만 스크롤하며,
+ * 화면 높이에 고정한다. 일반 일정 표는 내용만큼만 차지하다가 남은 높이를 넘으면 표 안에서만 스크롤하며,
  * 세션 탭은 카드 목록 영역만 스크롤한다. 생성 버튼 바는 항상 하단에 있다.
  */
 function MobileScheduleOverview({
@@ -405,13 +405,13 @@ function MobileScheduleOverview({
               hasSwitchedTab && TAB_CONTENT_MOTION,
             )}
           >
-            <div className="border-line bg-container-neutral flex min-h-0 flex-1 flex-col overflow-clip rounded-lg border">
+            <div className="border-line bg-container-neutral flex min-h-0 flex-col overflow-clip rounded-lg border">
               <div className="bg-container-neutral-interaction typo-sub3 text-text-alternative shrink-0 px-400 py-300">
                 일정 내용
               </div>
               <div
                 data-testid="event-list-scroller"
-                className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+                className="min-h-0 overflow-y-auto overscroll-contain"
                 onScroll={handleEventListScroll}
               >
                 {isEventLoading ? (

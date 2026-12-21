@@ -21,6 +21,7 @@ import {
   PaginationPrevious,
   PaginationNext,
 } from '@/components/ui/pagination';
+import { MemberProfileTrigger } from '@/components/ui/schedule/MemberProfileTrigger';
 import { CalendarModalFooter } from '@/components/calendar/CalendarModalFooter';
 import { usePaginationWindow } from '@/hooks/usePaginationWindow';
 import { useIsTablet } from '@/hooks/useIsTablet';
@@ -32,21 +33,24 @@ const ITEMS_PER_PAGE = 8;
 interface CalendarAttendeeListContentProps {
   attendees: AttendeeInfo[];
   onBack: () => void;
+  /** 지정하면 참석자를 눌러 멤버 상세를 열 수 있음 */
+  onMemberClick?: (member: AttendeeInfo) => void;
 }
 
 interface AttendeeTableRowProps {
   attendee: AttendeeInfo;
   showAvatar: boolean;
+  onMemberClick?: (member: AttendeeInfo) => void;
 }
 
-function AttendeeTableRow({ attendee, showAvatar }: AttendeeTableRowProps) {
+function AttendeeTableRow({ attendee, showAvatar, onMemberClick }: AttendeeTableRowProps) {
   return (
     <TableRow className="hover:bg-container-neutral">
       <TableCell
         className={cn('h-[48px] py-0 pl-400', showAvatar ? 'w-[175px] min-w-[128px]' : 'w-[110px]')}
       >
         {showAvatar ? (
-          <div className="flex items-center gap-300">
+          <MemberProfileTrigger member={attendee} onClick={onMemberClick} className="gap-300">
             <Avatar size={40} type="round">
               {attendee.imageUrl ? (
                 <AvatarImage src={attendee.imageUrl} alt={attendee.name} />
@@ -54,9 +58,15 @@ function AttendeeTableRow({ attendee, showAvatar }: AttendeeTableRowProps) {
               <AvatarFallback variant="person" />
             </Avatar>
             <span className="typo-body2 text-text-strong">{attendee.name}</span>
-          </div>
+          </MemberProfileTrigger>
         ) : (
-          <span className="typo-body2 text-text-strong truncate">{attendee.name}</span>
+          <MemberProfileTrigger
+            member={attendee}
+            onClick={onMemberClick}
+            className="max-w-full after:absolute after:inset-x-0 after:-inset-y-300"
+          >
+            <span className="typo-body2 text-text-strong truncate">{attendee.name}</span>
+          </MemberProfileTrigger>
         )}
       </TableCell>
       <TableCell
@@ -76,7 +86,11 @@ function AttendeeTableRow({ attendee, showAvatar }: AttendeeTableRowProps) {
   );
 }
 
-function CalendarAttendeeListContent({ attendees, onBack }: CalendarAttendeeListContentProps) {
+function CalendarAttendeeListContent({
+  attendees,
+  onBack,
+  onMemberClick,
+}: CalendarAttendeeListContentProps) {
   const isTablet = useIsTablet();
 
   // Desktop: page-based
@@ -136,6 +150,7 @@ function CalendarAttendeeListContent({ attendees, onBack }: CalendarAttendeeList
                     key={`${attendee.name}-${idx}`}
                     attendee={attendee}
                     showAvatar={false}
+                    onMemberClick={onMemberClick}
                   />
                 ))}
               </TableBody>
@@ -185,6 +200,7 @@ function CalendarAttendeeListContent({ attendees, onBack }: CalendarAttendeeList
                   key={`${attendee.name}-${pageStart + idx}`}
                   attendee={attendee}
                   showAvatar={true}
+                  onMemberClick={onMemberClick}
                 />
               ))}
             </TableBody>

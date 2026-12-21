@@ -77,3 +77,20 @@ it('취소하면 저장하지 않고 재진입 시 선택 초안을 초기화한
   expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
   expect(screen.getByRole('button', { name: '디자인' })).toHaveAttribute('aria-pressed', 'false');
 });
+
+it('지금 지정된 포지션을 선택된 상태로 보여준다', () => {
+  render(
+    <ChangePositionModal
+      open
+      memberCount={1}
+      memberName="김위드"
+      currentOption={POSITION_OPTIONS[1]}
+      options={POSITION_OPTIONS}
+      onSubmit={jest.fn()}
+      onOpenChange={jest.fn()}
+    />,
+  );
+
+  expect(screen.getByRole('button', { name: '디자인' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: '저장' })).toBeEnabled();
+});

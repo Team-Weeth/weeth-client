@@ -1,12 +1,12 @@
 'use client';
 
-import { Suspense } from 'react';
 import {
   MobileEditPageLayout,
   MobileEditPageLoading,
   MobileEditSaveButton,
 } from '@/components/admin/schedule/general/MobileEditPageLayout';
 import { ScheduleDeleteAlertDialog } from '@/components/admin/schedule/modal/ScheduleDeleteAlertDialog';
+import { ScheduleEditBoundary } from '@/components/admin/schedule/modal/ScheduleEditBoundary';
 import { ScheduleFormBody } from '@/components/admin/schedule/modal/ScheduleFormBody';
 import { useEditScheduleForm } from '@/hooks/admin/useEditScheduleForm';
 import type { Schedule } from '@/types/admin/schedule';
@@ -28,14 +28,18 @@ function MobileScheduleEditPage({
   className,
 }: MobileScheduleEditPageProps) {
   return (
-    <Suspense fallback={<MobileEditPageLoading title={TITLE} onBack={onClose} />}>
+    <ScheduleEditBoundary
+      scheduleId={schedule.id}
+      scheduleType="EVENT"
+      fallback={<MobileEditPageLoading title={TITLE} onBack={onClose} />}
+    >
       <MobileScheduleEditPageContent
         scheduleId={schedule.id}
         onClose={onClose}
         onDelete={onDelete}
         className={className}
       />
-    </Suspense>
+    </ScheduleEditBoundary>
   );
 }
 

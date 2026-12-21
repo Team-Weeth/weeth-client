@@ -13,6 +13,8 @@ interface ChangePositionModalProps {
   onOpenChange: (open: boolean) => void;
   memberCount: number;
   memberName?: string;
+  /** 지금 지정된 포지션. 처음에 선택된 상태로 표시하고, 없으면 아무것도 고르지 않은 상태로 시작 */
+  currentOption?: MemberPositionOption | null;
   options: readonly MemberPositionOption[];
   /** null이면 지정 해제 */
   onSubmit: (option: MemberPositionOption | null) => void;
@@ -22,7 +24,7 @@ interface ChangePositionModalProps {
 type PositionSelection = MemberPositionOption | null | undefined;
 
 export function ChangePositionModal(props: ChangePositionModalProps) {
-  // 닫으면 선택 초안을 버리고 다음 진입 시 새로 선택합니다.
+  // 닫으면 선택 초안을 버리고 다음 진입 시 현재 포지션부터 다시 시작
   return props.open ? <PositionSelectionDialog {...props} /> : null;
 }
 
@@ -31,10 +33,13 @@ function PositionSelectionDialog({
   onOpenChange,
   memberCount,
   memberName,
+  currentOption,
   options,
   onSubmit,
 }: ChangePositionModalProps) {
-  const [selected, setSelected] = useState<PositionSelection>(undefined);
+  const [selected, setSelected] = useState<PositionSelection>(() =>
+    options.find((option) => option.id === currentOption?.id),
+  );
   const hasSelection = selected !== undefined;
   const close = () => onOpenChange(false);
 

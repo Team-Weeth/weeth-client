@@ -7,6 +7,7 @@ import {
 
 import { adminMemberApi } from '@/lib/apis/adminMember';
 import { revalidateDashboard } from '@/lib/actions/club';
+import type { Cardinal } from '@/types/admin/cardinal';
 import type { ClubMemberRole, Member } from '@/types/admin/member';
 import type { PageResponse } from '@/types/common';
 import { useClubId } from '@/stores';
@@ -145,10 +146,16 @@ export function useChangeMemberCardinals() {
       return adminMemberApi.updateMemberCardinals(clubId, clubMemberId, { cardinalIds, force });
     },
     onMutate: async ({ clubMemberId, cardinalIds }) => {
-      const nextCardinal = [...cardinalIds].sort((a, b) => a - b).join(', ');
+      // 요청은 기수 id로 보내지만 화면은 기수 번호를 표시하므로 번호로 바꿔 반영
+      const cardinals = queryClient.getQueryData<Cardinal[]>(['cardinals', clubId]);
+      const nextCardinal = cardinals
+        ?.filter(({ id }) => cardinalIds.includes(id))
+        .map(({ cardinalNumber }) => cardinalNumber)
+        .sort((a, b) => a - b)
+        .join(', ');
 
       return updateMemberCaches(queryClient, queryKey, (m) =>
-        m.clubMemberId === clubMemberId ? { ...m, cardinal: nextCardinal } : m,
+        m.clubMemberId === clubMemberId && nextCardinal ? { ...m, cardinal: nextCardinal } : m,
       );
     },
     onError: (_err, _vars, context) => {

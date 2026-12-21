@@ -1,11 +1,15 @@
 'use client';
 
+import { cn } from '@/lib/cn';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import AdminCloseIcon from '@/assets/icons/admin/ic_admin_close.svg';
 import { ModalIconButton } from '@/components/admin/modal/ModalIconButton';
 import { CreateGeneralScheduleForm } from '@/components/admin/schedule/modal/CreateGeneralScheduleForm';
 import { CreateSessionScheduleForm } from '@/components/admin/schedule/modal/CreateSessionScheduleForm';
-import { SCHEDULE_MODAL_CONTENT_CLASS } from '@/components/admin/schedule/modal/constants';
+import {
+  SCHEDULE_MODAL_CONTENT_CLASS,
+  SCHEDULE_MODAL_MOTION_CLASS,
+} from '@/components/admin/schedule/modal/constants';
 import type { ScheduleType } from '@/types/admin/schedule';
 import type { CreateSessionBody } from '@/types/admin/session';
 
@@ -29,9 +33,11 @@ function CreateScheduleModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className={SCHEDULE_MODAL_CONTENT_CLASS}
+        className={cn(SCHEDULE_MODAL_CONTENT_CLASS, SCHEDULE_MODAL_MOTION_CLASS)}
+        overlayClassName={SCHEDULE_MODAL_MOTION_CLASS}
         showCloseButton={false}
         adminMobileFullscreen={false}
+        animateExit
       >
         <DialogTitle className="sr-only">일정 생성</DialogTitle>
         <div className="bg-background flex h-[96px] shrink-0 items-center justify-between pr-[10px] pl-700">
