@@ -93,6 +93,24 @@ describe('PostCardBody', () => {
     });
   });
 
+  it('이미지 묶음은 로드된 이미지 비율대로 너비를 나눈다', () => {
+    const { container } = render(
+      <PostCardBody content='<div data-image-group=""><figure><img src="a.png"></figure><figure><img src="b.png"></figure></div>' />,
+    );
+    const [wide, square] = Array.from(container.querySelectorAll('img'));
+    const load = (img: HTMLImageElement, width: number, height: number) => {
+      Object.defineProperty(img, 'naturalWidth', { value: width });
+      Object.defineProperty(img, 'naturalHeight', { value: height });
+      img.dispatchEvent(new Event('load'));
+    };
+
+    load(wide, 200, 100);
+    load(square, 100, 100);
+
+    const growOf = (img: HTMLImageElement) => Number(img.closest('figure')?.style.flexGrow);
+    expect(growOf(wide)).toBe(growOf(square) * 2);
+  });
+
   describe('expandable 접기/펼치기', () => {
     it('expandable 미지정이면 이어서 보기 버튼이 없다', () => {
       render(<PostCardBody content="<p>내용</p>" />);

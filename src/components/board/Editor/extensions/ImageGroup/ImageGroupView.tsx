@@ -13,7 +13,6 @@ import type { GroupImage } from './ImageGroup';
 import { FullscreenImageViewer } from '@/components/ui/FullscreenImageViewer';
 import type { FullscreenImageViewerImage } from '@/components/ui/FullscreenImageViewer';
 import { collectDocImages } from '@/utils/board/imageDocUtils';
-import { DROP_ZONE_WIDTH } from '@/utils/board/imageGroupUtils';
 import { useJustifiedLayout } from '@/hooks/board/useJustifiedLayout';
 import { useSubSelection } from '@/hooks/board/useSubSelection';
 import { useImageGroupDrop } from '@/hooks/board/useImageGroupDrop';
@@ -30,11 +29,7 @@ function ImageGroupView({ node, editor, selected, getPos, updateAttributes }: No
   const [viewerIndex, setViewerIndex] = useState(0);
   const [viewerKey, setViewerKey] = useState(0);
 
-  const { targetH, cellWidths, handleImageDimLoad } = useJustifiedLayout(
-    images,
-    isEditable,
-    containerRef,
-  );
+  const { targetH, cellWidths, handleImageDimLoad } = useJustifiedLayout(images, containerRef);
 
   const { subSelectedIdx, setSubSelectedIdx, handleDoubleClick, handleContainerClick } =
     useSubSelection(isEditable, containerRef);
@@ -135,9 +130,9 @@ function ImageGroupView({ node, editor, selected, getPos, updateAttributes }: No
     <NodeViewWrapper
       className={cn(
         'w-full',
-        // textblock 인접 시 GapZone이 숨겨지므로, figure margin(spacing-400)에 맞춰 여백 보정
-        nodeBefore?.isTextblock && 'mt-400',
-        nodeAfter?.isTextblock && 'mb-400',
+        // textblock 인접 시 GapZone이 숨겨지므로, figure margin(16px)에 맞춰 여백 보정
+        nodeBefore?.isTextblock && 'mt-300',
+        nodeAfter?.isTextblock && 'mb-300',
       )}
     >
       {!nodeBefore?.isTextblock && (
@@ -147,30 +142,20 @@ function ImageGroupView({ node, editor, selected, getPos, updateAttributes }: No
       <div
         ref={containerRef}
         className={cn(
-          'relative flex w-full',
+          'relative flex w-full gap-200',
           // items-stretch는 CSS 기본값이지만, justified 미확정 시 placeholder 방식 사용
           !targetH && 'items-stretch',
           // justified 레이아웃 확정 전 높이 붕괴 방지 + 전환 부드럽게
           !targetH && 'min-h-[200px]',
           'transition-[height] duration-200 motion-reduce:transition-none',
           isEditable && 'cursor-grab',
-          !isEditable && 'gap-200',
         )}
         style={targetH !== null ? { height: targetH } : undefined}
         {...(subSelectedIdx === null ? { 'data-drag-handle': '' } : {})}
         onClick={handleContainerClick}
       >
-        {/* 그룹 선택 링: DropZoneLine 영역을 제외한 실제 이미지 범위에만 표시 */}
         {selected && isEditable && subSelectedIdx === null && (
-          <div
-            className="ring-brand-primary pointer-events-none absolute rounded-sm ring-2"
-            style={{
-              top: 0,
-              bottom: 0,
-              left: isEditable ? DROP_ZONE_WIDTH : 0,
-              right: isEditable ? DROP_ZONE_WIDTH : 0,
-            }}
-          />
+          <div className="ring-brand-primary pointer-events-none absolute inset-0 rounded-sm ring-2" />
         )}
 
         {/* 그룹 선택 시 툴바 (그룹 해제 + 삭제) */}
@@ -182,14 +167,21 @@ function ImageGroupView({ node, editor, selected, getPos, updateAttributes }: No
           />
         )}
 
-        <DropZoneLine idx={0} active={dropIndicatorIdx === 0} isEditable={isEditable} />
-
         {images.map((image, idx) => (
           <div
             key={image.uploadId ?? image.src}
-            className={cn('flex', !cellWidths && 'min-w-0 flex-1')}
+            className={cn('relative flex', !cellWidths && 'min-w-0 flex-1')}
             style={cellWidths ? { width: cellWidths[idx] } : undefined}
           >
+            {idx === 0 && (
+              <DropZoneLine
+                idx={0}
+                active={dropIndicatorIdx === 0}
+                isEditable={isEditable}
+                className="-left-200"
+              />
+            )}
+
             <div
               data-group-image
               data-cell-idx={idx}
@@ -280,6 +272,7 @@ function ImageGroupView({ node, editor, selected, getPos, updateAttributes }: No
               idx={idx + 1}
               active={dropIndicatorIdx === idx + 1}
               isEditable={isEditable}
+              className="-right-200"
             />
           </div>
         ))}
@@ -303,13 +296,15 @@ interface DropZoneLineProps {
   idx: number;
   active: boolean;
   isEditable: boolean;
+  className?: string;
 }
 
-function DropZoneLine({ idx, active, isEditable }: DropZoneLineProps) {
+// 상세 본문과 배치가 같도록 자리를 차지하지 않고 이미지 사이 간격(8px) 위에 겹쳐 배치
+function DropZoneLine({ idx, active, isEditable, className }: DropZoneLineProps) {
   if (!isEditable) return null;
 
   return (
-    <div data-drop-idx={idx} className="relative z-10 h-full w-600 shrink-0">
+    <div data-drop-idx={idx} className={cn('absolute inset-y-0 z-10 w-200', className)}>
       {active && (
         <div className="bg-brand-primary absolute inset-y-0 left-1/2 w-[2px] -translate-x-1/2" />
       )}
