@@ -759,6 +759,11 @@ select:focus {
   @apply text-text-alternative pointer-events-none float-left h-0 content-[attr(data-placeholder)];
 }
 
+/* 상세 본문의 빈 문단은 내용이 없어 높이 0이 되므로, 에디터처럼 한 줄 높이 유지 */
+.ProseMirror.prose-readonly p:empty::before {
+  content: '\200b';
+}
+
 /* 리스트 */
 .ProseMirror li p {
   @apply my-0;
@@ -1022,6 +1027,8 @@ select:focus {
   background-color: transparent;
   color: var(--text-normal);
   font-size: 0.9em;
+  /* 상세 본문은 부모(typo-body1)의 px 줄 높이를 물려받아 에디터와 달라지므로 비율로 고정 */
+  line-height: 1.5;
   padding: 0;
 }
 
