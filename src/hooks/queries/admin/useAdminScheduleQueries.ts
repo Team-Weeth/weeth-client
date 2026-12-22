@@ -28,6 +28,12 @@ import { addYearsToDateInput, toDateInputValue } from '@/utils/shared/date';
 import { toCalendarGridRange } from '@/utils/shared/calendar';
 import { adminQueryKeys } from './adminQueryKeys';
 
+/**
+ * 기본값('online')은 오프라인 요청을 실패 처리하지 않고 보류했다가, 다시 연결되면 저절로 실행하고 화면을 닫음.
+ * 바로 실패시켜 오류를 알리고 입력값을 유지하도록 항상 요청
+ */
+const SAVE_NETWORK_MODE = 'always';
+
 function getErrorCode(error: unknown): number | undefined {
   return isAxiosError(error) ? error.response?.data?.code : undefined;
 }
@@ -165,9 +171,11 @@ export function useCreateSchedule() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    networkMode: SAVE_NETWORK_MODE,
     mutationFn: (body: CreateEventBody) => adminScheduleApi.createEvent(clubId!, body),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.schedules(clubId) });
+      toastSuccess('일정이 생성되었습니다');
     },
     onError: (error) => {
       const code = isAxiosError(error) ? error.response?.data?.code : undefined;
@@ -181,6 +189,7 @@ export function useCreateSession(callback?: MutationCallbacks) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    networkMode: SAVE_NETWORK_MODE,
     mutationFn: (body: CreateSessionBody) => adminScheduleApi.createSession(clubId!, body),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.sessions(clubId) });
@@ -208,6 +217,7 @@ export function useUpdateSession(callback?: MutationCallbacks) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    networkMode: SAVE_NETWORK_MODE,
     mutationFn: ({ sessionId, body, scope, force }: UpdateSessionVariables) =>
       adminScheduleApi.updateSession(clubId!, sessionId, body, { scope, force }),
     onSuccess: () => {
@@ -241,6 +251,7 @@ export function useDeleteSession(callback?: MutationCallbacks) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    networkMode: SAVE_NETWORK_MODE,
     mutationFn: ({ sessionId, scope, force }: DeleteSessionVariables) =>
       adminScheduleApi.deleteSession(clubId!, sessionId, { scope, force }),
     onSuccess: () => {
@@ -272,6 +283,7 @@ export function useDeleteSessionGroup(callback?: MutationCallbacks) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    networkMode: SAVE_NETWORK_MODE,
     mutationFn: ({ groupId, force }: DeleteSessionGroupVariables) =>
       adminScheduleApi.deleteSessionGroup(clubId!, groupId, { force }),
     onSuccess: () => {
@@ -297,11 +309,13 @@ export function useUpdateSchedule() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    networkMode: SAVE_NETWORK_MODE,
     mutationFn: ({ eventId, body }: { eventId: number; body: UpdateEventBody }) =>
       adminScheduleApi.updateEvent(clubId!, eventId, body),
     onSuccess: () => {
       removeInactiveScheduleDetails(queryClient, clubId);
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.schedules(clubId) });
+      toastSuccess('일정이 수정되었습니다');
     },
     onError: (error) => {
       const code = isAxiosError(error) ? error.response?.data?.code : undefined;
@@ -315,12 +329,14 @@ export function useDeleteSchedule(callback?: MutationCallbacks) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    networkMode: SAVE_NETWORK_MODE,
     mutationFn: (eventId: number) => adminScheduleApi.deleteEvent(clubId!, eventId),
     onSuccess: () => {
       if (callback?.onSuccess) {
         callback.onSuccess();
       }
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.schedules(clubId) });
+      toastSuccess('일정이 삭제되었습니다');
     },
     onError: (error) => {
       const code = isAxiosError(error) ? error.response?.data?.code : undefined;
