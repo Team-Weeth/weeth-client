@@ -712,7 +712,7 @@ select:focus {
 
 @utility typo-md-body {
   font-size: 16px;
-  line-height: 24px;
+  line-height: 28px;
   font-weight: 400;
   letter-spacing: var(--letter-spacing);
 }
@@ -832,7 +832,9 @@ select:focus {
 }
 
 .ProseMirror ul[data-type='taskList'] > li > label {
-  @apply mt-100 flex items-center self-start;
+  @apply flex items-center self-start;
+  /* 첫 줄(28px) 가운데에 체크박스(16px) 정렬 */
+  margin-top: 6px;
 }
 
 .ProseMirror ul[data-type='taskList'] li > div {

@@ -88,15 +88,17 @@ function BlockAddMenu({ editor, containerRef, onImageUpload, onFileUpload }: Blo
       const coords = editor.view.coordsAtPos(selection.from);
       const containerRect = containerRef.current.getBoundingClientRect();
 
-      // 컨테이너 왼쪽 바깥: 버튼(26px) + 간격(6px) = 32px 앞에 배치
+      // 컨테이너 왼쪽 바깥: 버튼(28px) + 간격(12px) = 40px 앞에 배치
       // 라인 중앙 정렬: 라인 높이 중간에 버튼 세로 중앙 정렬
       const lineHeight = coords.bottom - coords.top;
       setButtonPos({
-        top: coords.top + Math.round((lineHeight - 26) / 2),
-        left: containerRect.left - 32,
+        top: coords.top + Math.round((lineHeight - 28) / 2),
+        left: containerRect.left - 40,
       });
     };
 
+    // 본문을 클릭하기 전에도 버튼이 보이도록 레이아웃이 잡힌 뒤 한 번 계산
+    const initialFrame = requestAnimationFrame(update);
     editor.on('selectionUpdate', update);
     editor.on('transaction', update);
     editor.on('focus', update);
@@ -105,6 +107,7 @@ function BlockAddMenu({ editor, containerRef, onImageUpload, onFileUpload }: Blo
     window.addEventListener('resize', update, { passive: true });
 
     return () => {
+      cancelAnimationFrame(initialFrame);
       editor.off('selectionUpdate', update);
       editor.off('transaction', update);
       editor.off('focus', update);
@@ -150,20 +153,23 @@ function BlockAddMenu({ editor, containerRef, onImageUpload, onFileUpload }: Blo
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => setMenuOpen((prev) => !prev)}
         className={cn(
-          'border-line bg-container-neutral flex size-[26px] cursor-pointer items-center justify-center rounded-sm border transition-colors',
+          'border-line bg-container-neutral flex size-[28px] cursor-pointer items-center justify-center rounded-sm border transition-colors motion-reduce:transition-none',
           'text-icon-normal hover:bg-container-neutral-interaction',
         )}
       >
         <Plus
-          size={16}
-          className={cn('transition-transform duration-200', menuOpen && 'rotate-45')}
+          size={20}
+          className={cn(
+            'transition-transform duration-200 motion-reduce:transition-none',
+            menuOpen && 'rotate-45',
+          )}
         />
       </button>
 
       {menuOpen && (
         <div
           ref={menuRef}
-          className="border-line bg-container-neutral absolute top-full left-0 z-50 mt-100 min-w-[160px] rounded-md border p-100 shadow-md"
+          className="animate-in fade-in zoom-in-95 border-line bg-container-neutral absolute top-full left-0 z-50 mt-100 min-w-[160px] origin-top-left rounded-md border p-100 shadow-md duration-150 motion-reduce:animate-none"
         >
           {menuItems.map(({ label, icon: Icon, command }) => (
             <button

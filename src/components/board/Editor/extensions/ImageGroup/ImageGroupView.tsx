@@ -152,7 +152,7 @@ function ImageGroupView({ node, editor, selected, getPos, updateAttributes }: No
           !targetH && 'items-stretch',
           // justified 레이아웃 확정 전 높이 붕괴 방지 + 전환 부드럽게
           !targetH && 'min-h-[200px]',
-          'transition-[height] duration-200',
+          'transition-[height] duration-200 motion-reduce:transition-none',
           isEditable && 'cursor-grab',
           !isEditable && 'gap-200',
         )}
@@ -227,7 +227,7 @@ function ImageGroupView({ node, editor, selected, getPos, updateAttributes }: No
                     src={image.src}
                     alt={image.alt ?? ''}
                     className={cn(
-                      'absolute inset-0 h-full w-full object-cover',
+                      'absolute inset-0 h-full w-full object-cover transition-opacity duration-200 motion-reduce:transition-none',
                       image.uploading && 'opacity-60',
                     )}
                     draggable={false}
@@ -245,7 +245,10 @@ function ImageGroupView({ node, editor, selected, getPos, updateAttributes }: No
                 <img
                   src={image.src}
                   alt={image.alt ?? ''}
-                  className={cn('h-full w-full', image.uploading && 'opacity-60')}
+                  className={cn(
+                    'h-full w-full transition-opacity duration-200 motion-reduce:transition-none',
+                    image.uploading && 'opacity-60',
+                  )}
                   draggable={false}
                 />
               )}

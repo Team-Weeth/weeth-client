@@ -144,7 +144,7 @@ export function BubbleMenuBar({ editor, containerRef }: BubbleMenuBarProps) {
           {renderButtons(HEADING_BUTTONS, editor, active)}
         </div>
         {showLinkInput && (
-          <div className="pt-100">
+          <div className="animate-in fade-in pt-100 duration-150 motion-reduce:animate-none">
             <LinkInput
               editor={editor}
               onClose={() => {

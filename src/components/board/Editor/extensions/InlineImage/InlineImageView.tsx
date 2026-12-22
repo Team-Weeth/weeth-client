@@ -160,7 +160,7 @@ function InlineImageView({
                   alt={alt ?? ''}
                   width={width ?? undefined}
                   className={cn(
-                    'max-w-full rounded-sm',
+                    'max-w-full rounded-sm transition-opacity duration-200 motion-reduce:transition-none',
                     isEditable && 'cursor-grab',
                     uploading && 'opacity-60',
                     showHandles && 'ring-brand-primary ring-2',
