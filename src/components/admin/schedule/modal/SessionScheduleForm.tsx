@@ -20,6 +20,7 @@ import {
 } from '@/constants/admin/session.constants';
 import { RECURRENCE_PERIOD_MESSAGE } from '@/constants/admin/schedule.constants';
 import {
+  countRecurringSessions,
   getMonthlyRecurrenceNotice,
   isRecurrencePeriodValid,
 } from '@/utils/admin/scheduleFormUtils';
@@ -28,7 +29,7 @@ import { cn } from '@/lib/cn';
 import { tourTarget } from '@/tours/target';
 import { ADMIN_SESSION_RECURRENCE_TARGETS } from '@/tours/definitions/admin-session-recurrence';
 import type { Cardinal } from '@/types/admin/cardinal';
-import type { ScheduleFormState, SessionFormState } from './types';
+import { isDateRangeValid, type ScheduleFormState, type SessionFormState } from './types';
 
 interface SessionScheduleFormProps {
   form: ScheduleFormState;
@@ -57,6 +58,11 @@ function SessionScheduleForm({
   const hasRecurrence = session.recurrenceType !== 'NONE';
   const monthlyNotice =
     session.recurrenceType === 'MONTHLY' ? getMonthlyRecurrenceNotice(form.startDate) : null;
+  // 저장할 수 없는 기간이면 개수 대신 오류만 표시
+  const sessionCount =
+    isDateRangeValid(form) && isRecurrencePeriodValid(form) && isRecurrenceEndValid
+      ? countRecurringSessions(form.startDate, session.recurrenceEndDate, session.recurrenceType)
+      : 0;
   // 반복 종료는 일정 종료 일자 이후, 시작 일자 기준 1년 이내에서 선택 가능
   const recurrenceMinDate = form.endDate;
   const recurrenceMaxDate = addYearsToDateInput(form.startDate, 1);
@@ -138,6 +144,11 @@ function SessionScheduleForm({
             {!isRecurrenceEndValid && (
               <p className="typo-caption2 text-state-error">
                 반복 종료 일자는 종료 일자 이후여야 합니다.
+              </p>
+            )}
+            {sessionCount > 0 && (
+              <p className="typo-caption2 text-text-alternative">
+                총 {sessionCount}개의 세션이 생성돼요.
               </p>
             )}
           </div>

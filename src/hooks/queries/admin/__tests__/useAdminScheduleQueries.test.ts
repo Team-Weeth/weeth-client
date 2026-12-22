@@ -1,6 +1,7 @@
 import { onlineManager } from '@tanstack/react-query';
 import { renderHook, waitFor, act } from '@testing-library/react';
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import { SESSION_CREATE_TIMEOUT_MESSAGE } from '@/constants/admin/schedule.constants';
 import { adminScheduleApi } from '@/lib/apis/adminSchedule';
 import { adminQueryKeys } from '@/hooks/queries/admin/adminQueryKeys';
 import { createQueryClient, createWrapper } from '@/test-utils/query';
@@ -35,7 +36,9 @@ jest.mock('@/stores', () => ({ useClubId: () => 'club-1' }));
 
 const mockToastSuccess = jest.fn();
 const mockToastError = jest.fn();
+const mockToast = jest.fn();
 jest.mock('@/stores/useToastStore', () => ({
+  toast: (...args: unknown[]) => mockToast(...args),
   toastSuccess: (...args: unknown[]) => mockToastSuccess(...args),
   toastError: (...args: unknown[]) => mockToastError(...args),
 }));
@@ -228,6 +231,45 @@ describe('useCreateSession', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(mockToastSuccess).toHaveBeenCalledWith('세션이 생성되었습니다');
     expect(onSuccess).toHaveBeenCalled();
+  });
+
+  describe('시간 초과', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    const gatewayTimeout = createAxiosError();
+    gatewayTimeout.response!.status = 504;
+
+    it.each<[string, AxiosError]>([
+      ['클라이언트 제한 시간', new AxiosError('timeout of 10000ms exceeded', 'ECONNABORTED')],
+      ['게이트웨이 504', gatewayTimeout],
+    ])(
+      '%s: 생성 여부를 확인하라고 안내하고 목록을 바로, 그리고 잠시 뒤 다시 조회한다',
+      async (_, error) => {
+        (adminScheduleApi.createSession as jest.Mock).mockRejectedValue(error);
+        const queryClient = createQueryClient();
+        const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+        const { result } = renderHook(() => useCreateSession(), {
+          wrapper: createWrapper(queryClient),
+        });
+
+        await act(async () => {
+          result.current.mutate({} as never);
+          await jest.advanceTimersByTimeAsync(0);
+        });
+
+        expect(mockToast).toHaveBeenCalledWith(
+          expect.objectContaining({ title: SESSION_CREATE_TIMEOUT_MESSAGE }),
+        );
+        expect(mockToastError).not.toHaveBeenCalled();
+        expect(invalidate).toHaveBeenCalledTimes(2);
+
+        await act(async () => {
+          await jest.advanceTimersByTimeAsync(10_000);
+        });
+        expect(invalidate).toHaveBeenCalledTimes(4);
+      },
+    );
   });
 });
 

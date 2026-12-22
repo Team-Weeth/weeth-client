@@ -55,3 +55,18 @@ describe('SessionScheduleForm 반복 기간 오류', () => {
     expect(screen.queryAllByText(RECURRENCE_PERIOD_MESSAGE)).toHaveLength(shown ? 1 : 0);
   });
 });
+
+describe('SessionScheduleForm 생성 개수', () => {
+  it('반복 종료 아래에 생성될 세션 수를 표시한다', () => {
+    renderForm('2027-06-01', 'WEEKLY');
+    expect(screen.getByText('총 5개의 세션이 생성돼요.')).toBeInTheDocument();
+  });
+
+  it.each<[string, SessionRecurrenceType, string]>([
+    ['반복하지 않으면', 'NONE', '2027-06-01'],
+    ['종료 일자가 1년을 넘으면', 'WEEKLY', '2028-06-02'],
+  ])('%s 표시하지 않는다', (_, recurrenceType, endDate) => {
+    renderForm('2027-06-01', recurrenceType, endDate);
+    expect(screen.queryByText(/개의 세션이 생성돼요/)).not.toBeInTheDocument();
+  });
+});

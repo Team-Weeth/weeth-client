@@ -16,6 +16,10 @@ export const NO_CARDINAL_MESSAGE =
 export const RECURRENCE_PERIOD_MESSAGE =
   '반복하려면 종료 일자가 시작 일자로부터 1년 이내여야 합니다.';
 
+/** 세션 생성 응답이 제한 시간을 넘었을 때의 안내. 서버는 계속 저장 중일 수 있어 바로 다시 저장하면 중복 생성 */
+export const SESSION_CREATE_TIMEOUT_MESSAGE =
+  '저장이 오래 걸리고 있어요. 다시 저장하기 전에 세션이 생성되었는지 확인해 주세요.';
+
 /** 일정 관리 화면 '다가오는 일정'에 표시할 최대 개수 */
 export const MAX_UPCOMING_SCHEDULES = 2;
 
