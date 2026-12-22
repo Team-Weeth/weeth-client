@@ -20,7 +20,14 @@ interface ChannelListProps extends React.ComponentProps<'ul'> {
  * notice/channel 타입에 따라 아이콘을 분기하고, 타입 경계에 Divider를 렌더링
  * 정렬은 useBoardList의 select에서 처리됨 (매 렌더 정렬 방지)
  */
-function ChannelList({ className, items, activeId, onItemSelect, ...props }: ChannelListProps) {
+function ChannelList({
+  className,
+  items,
+  activeId,
+  onItemSelect,
+  onPointerEnter,
+  ...props
+}: ChannelListProps) {
   // 첫 로드 때 활성 게시판이 URL에 맞춰 뒤늦게 바뀌므로, 사용자가 목록에 닿은 뒤에만 색 전환 적용
   const [hasInteracted, setHasInteracted] = useState(false);
   const colorTransition =
@@ -30,7 +37,10 @@ function ChannelList({ className, items, activeId, onItemSelect, ...props }: Cha
     <ul
       className={cn('flex flex-col gap-200', className)}
       role="list"
-      onPointerEnter={() => setHasInteracted(true)}
+      onPointerEnter={(e) => {
+        setHasInteracted(true);
+        onPointerEnter?.(e);
+      }}
       {...props}
     >
       {items.map((item, index) => {
