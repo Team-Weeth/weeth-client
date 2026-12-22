@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
+import { RECURRENCE_PERIOD_MESSAGE } from '@/constants/admin/schedule.constants';
 import { useEditSessionForm } from '@/hooks/admin/useEditSessionForm';
 import type { AdminScheduleDetail } from '@/types/admin/schedule';
 
@@ -171,5 +172,20 @@ describe('useEditSessionForm', () => {
 
     expect(result.current.isRecurrenceEndValid).toBe(false);
     expect(result.current.isValid).toBe(false);
+  });
+
+  it('반복 설정을 바꾸면서 종료 일자가 1년을 넘으면 이유를 알리고 저장을 막는다', () => {
+    const { result } = renderForm();
+
+    act(() => result.current.updateForm({ endDate: '2027-06-05' }));
+    expect(result.current.isValid).toBe(true);
+
+    act(() => result.current.updateSessionOptions({ recurrenceType: 'DAILY' }));
+    expect(result.current.dateRangeError).toBe(RECURRENCE_PERIOD_MESSAGE);
+    expect(result.current.isValid).toBe(false);
+
+    act(() => result.current.updateSessionOptions({ recurrenceType: 'NONE' }));
+    expect(result.current.dateRangeError).toBeUndefined();
+    expect(result.current.isValid).toBe(true);
   });
 });

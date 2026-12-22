@@ -68,8 +68,7 @@ const FILTER_CHIPS: { key: ScheduleType; label: string }[] = [
 function ScheduleOverviewContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { cardinals, activeCardinal, latestCardinal, setSelectedCardinalId } =
-    useCardinalSelector();
+  const { cardinals, activeCardinal, setSelectedCardinalId } = useCardinalSelector();
 
   const {
     year: currentYear,
@@ -197,8 +196,8 @@ function ScheduleOverviewContent() {
   const pageEditSession = isEditingInPage ? editSessionTarget : null;
   const isCreatePageOpen = isCreateOpen && isCreatingInPage;
   const isFormPageOpen = isCreatePageOpen || pageEditSchedule !== null || pageEditSession !== null;
-  const createCardinalNumber =
-    activeCardinal?.cardinalNumber ?? latestCardinal?.cardinalNumber ?? null;
+  // '전체'면 null로 두고 생성 폼에서 직접 선택
+  const createCardinalNumber = activeCardinal?.cardinalNumber ?? null;
 
   return (
     <>

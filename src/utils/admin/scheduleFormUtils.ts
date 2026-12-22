@@ -1,4 +1,4 @@
-import { toDateInputValue } from '@/utils/shared/date';
+import { addYearsToDateInput, toDateInputValue } from '@/utils/shared/date';
 import type { AdminScheduleDetail } from '@/types/admin/schedule';
 import type { AdminSession, AdminSessionGroup } from '@/types/admin/session';
 
@@ -70,6 +70,11 @@ export function createEmptyScheduleForm(): ScheduleFormState {
     location: '',
     content: '',
   };
+}
+
+/** 반복 종료일은 종료 일자 이후이면서 시작 일자 기준 1년 이내여야 하므로(서버 20307), 종료 일자가 1년을 넘으면 반복 불가 */
+export function isRecurrencePeriodValid(form: ScheduleFormState): boolean {
+  return form.endDate <= addYearsToDateInput(form.startDate, 1);
 }
 
 // TODO: [API] 없는 날짜를 건너뛰는 동작과 '매월 마지막 날' 옵션이 서버에 추가되면 문구 변경 (WTH-128)

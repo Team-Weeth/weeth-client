@@ -62,13 +62,16 @@ describe('MobileScheduleCreatePage (integration)', () => {
     });
   });
 
-  it('기수가 없으면 저장할 수 없는 이유를 표시한다', () => {
-    mockCardinals = [];
-    renderPage('EVENT', null);
+  it.each<ScheduleType>(['EVENT', 'SESSION'])(
+    '%s: 기수가 없으면 저장할 수 없는 이유를 표시한다',
+    (type) => {
+      mockCardinals = [];
+      renderPage(type, null);
 
-    expect(screen.getByRole('alert')).toHaveTextContent('등록된 기수가 없어 저장할 수 없습니다.');
-    expect(saveButton()).toBeDisabled();
-  });
+      expect(screen.getByRole('alert')).toHaveTextContent('등록된 기수가 없어 저장할 수 없습니다.');
+      expect(saveButton()).toBeDisabled();
+    },
+  );
 
   it('반복 세션을 저장하면 고른 기수와 반복 설정으로 요청하고 닫는다', async () => {
     const { user, onClose } = renderPage('SESSION');

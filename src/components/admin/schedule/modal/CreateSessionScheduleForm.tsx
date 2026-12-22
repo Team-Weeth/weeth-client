@@ -3,6 +3,7 @@
 import type { RefObject } from 'react';
 import { CreateModalLayout } from '@/components/admin/schedule/modal/CreateModalLayout';
 import { SessionScheduleForm } from '@/components/admin/schedule/modal/SessionScheduleForm';
+import { NO_CARDINAL_MESSAGE } from '@/constants/admin/schedule.constants';
 import { useCreateSessionForm } from '@/hooks/admin/useCreateSessionForm';
 
 interface CreateSessionScheduleFormProps {
@@ -25,6 +26,7 @@ function CreateSessionScheduleForm({
     selectedCardinal,
     isRecurrenceEndValid,
     hasChanges,
+    hasNoCardinal,
     isValid,
     isPending,
     submit,
@@ -37,6 +39,7 @@ function CreateSessionScheduleForm({
       onClose={onClose}
       saveDisabled={!isValid || isPending}
       onSave={submit}
+      errorMessage={hasNoCardinal ? NO_CARDINAL_MESSAGE : undefined}
       hasChangesRef={hasChangesRef}
       requestCloseRef={requestCloseRef}
     >

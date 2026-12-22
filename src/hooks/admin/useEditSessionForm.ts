@@ -3,10 +3,12 @@
 import { useState } from 'react';
 import { useSessionMutations } from '@/hooks/admin/useSessionMutations';
 import { useAdminSessionDetail } from '@/hooks/queries/admin/useAdminScheduleQueries';
+import { RECURRENCE_PERIOD_MESSAGE } from '@/constants/admin/schedule.constants';
 import { RECURRING_SESSION_DELETE_COPY } from '@/constants/admin/session.constants';
 import { isDateRangeValid } from '@/components/admin/schedule/modal/types';
 import {
   isFormChanged,
+  isRecurrencePeriodValid,
   isScheduleTitleValid,
   toInitialScheduleForm,
 } from '@/utils/admin/scheduleFormUtils';
@@ -117,13 +119,20 @@ function useEditSessionForm({
     isFormChanged(form, initialForm) ||
     sessionOptions.cardinal !== initialOptions.cardinal ||
     recurrenceChanged;
+  const isPeriodValid =
+    !recurrenceChanged || sessionOptions.recurrenceType === 'NONE' || isRecurrencePeriodValid(form);
   // 반복 설정을 바꾸지 않았으면 전송하지 않으므로 검증에서 제외 (칸이 숨겨진 동안 저장이 막히는 것도 방지)
   const isRecurrenceEndValid =
+    // 종료 일자가 1년을 넘은 오류는 일자 선택란에만 표시
+    !isPeriodValid ||
     !recurrenceChanged ||
     sessionOptions.recurrenceType === 'NONE' ||
     sessionOptions.recurrenceEndDate >= form.endDate;
   const isValid =
-    isScheduleTitleValid(form.title) && isDateRangeValid(form) && isRecurrenceEndValid;
+    isScheduleTitleValid(form.title) &&
+    isDateRangeValid(form) &&
+    isPeriodValid &&
+    isRecurrenceEndValid;
 
   const updateForm = (patch: Partial<ScheduleFormState>) => {
     setForm((prev) => ({ ...prev, ...patch }));
@@ -212,6 +221,7 @@ function useEditSessionForm({
     sessionOptions,
     updateSessionOptions,
     isRecurrenceEndValid,
+    dateRangeError: isPeriodValid ? undefined : RECURRENCE_PERIOD_MESSAGE,
     hasChanges,
     isValid,
     isPending: isUpdating,

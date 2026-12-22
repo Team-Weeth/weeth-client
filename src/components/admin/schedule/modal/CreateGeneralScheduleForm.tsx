@@ -1,6 +1,7 @@
 'use client';
 
 import type { RefObject } from 'react';
+import { CardinalSelectField } from '@/components/admin/schedule/general/CardinalSelectField';
 import { CreateModalLayout } from '@/components/admin/schedule/modal/CreateModalLayout';
 import { ScheduleFormBody } from '@/components/admin/schedule/modal/ScheduleFormBody';
 import { NO_CARDINAL_MESSAGE } from '@/constants/admin/schedule.constants';
@@ -19,8 +20,17 @@ function CreateGeneralScheduleForm({
   hasChangesRef,
   requestCloseRef,
 }: CreateGeneralScheduleFormProps) {
-  const { form, updateForm, hasChanges, hasNoCardinal, isValid, isPending, submit } =
-    useCreateScheduleForm({ cardinalNumber, onClose });
+  const {
+    form,
+    updateForm,
+    cardinal,
+    setCardinal,
+    hasChanges,
+    hasNoCardinal,
+    isValid,
+    isPending,
+    submit,
+  } = useCreateScheduleForm({ cardinalNumber, onClose });
 
   return (
     <CreateModalLayout
@@ -38,6 +48,7 @@ function CreateGeneralScheduleForm({
         onFormChange={updateForm}
         titleLabel="일정 제목"
         titlePlaceholder="ex)중간고사 기간"
+        afterTitle={<CardinalSelectField value={cardinal} onChange={setCardinal} />}
       />
     </CreateModalLayout>
   );

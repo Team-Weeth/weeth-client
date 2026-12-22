@@ -53,7 +53,7 @@ import type { ScheduleDetail } from '@/types/calendar';
 
 function ScheduleManagementContent() {
   const clubId = useClubId();
-  const { cardinals, selectedCardinalId, setSelectedCardinalId, activeCardinal, latestCardinal } =
+  const { cardinals, selectedCardinalId, setSelectedCardinalId, activeCardinal } =
     useCardinalSelector();
   const { year, month, prev, next, goToToday, goToYearMonth } = useMonthNavigator();
 
@@ -245,8 +245,8 @@ function ScheduleManagementContent() {
   };
 
   const isCreatePageOpen = isCreateOpen && isCreatingInPage;
-  const createCardinalNumber =
-    activeCardinal?.cardinalNumber ?? latestCardinal?.cardinalNumber ?? null;
+  // '전체'면 null로 두고 생성 폼에서 직접 선택
+  const createCardinalNumber = activeCardinal?.cardinalNumber ?? null;
 
   return (
     <>

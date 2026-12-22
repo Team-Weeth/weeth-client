@@ -71,6 +71,7 @@ describe('MobileScheduleEditPage', () => {
     expect(screen.getByRole('heading', { name: '일반 일정 수정' })).toBeInTheDocument();
     expect(screen.getByDisplayValue('중간고사 기간')).toBeInTheDocument();
     expect(screen.getByDisplayValue('가천관 123호')).toBeInTheDocument();
+    expect(screen.getByText('7기')).toBeInTheDocument();
   });
 
   it('열려 있는 동안 페이지 투어를 보류한다', () => {

@@ -1,15 +1,18 @@
 import { render, screen } from '@testing-library/react';
 import { SessionScheduleForm } from '@/components/admin/schedule/modal/SessionScheduleForm';
+import { RECURRENCE_PERIOD_MESSAGE } from '@/constants/admin/schedule.constants';
 import type { SessionRecurrenceType } from '@/types/admin/session';
 
-function renderForm(startDate: string, recurrenceType: SessionRecurrenceType) {
+jest.mock('@/hooks/queries/useCardinalsQuery', () => ({ useCardinals: () => ({ data: [] }) }));
+
+function renderForm(startDate: string, recurrenceType: SessionRecurrenceType, endDate = startDate) {
   render(
     <SessionScheduleForm
       form={{
         title: '정기 모임',
         startDate,
         startTime: '19:00',
-        endDate: startDate,
+        endDate,
         endTime: '21:00',
         location: '',
         content: '',
@@ -39,5 +42,16 @@ describe('SessionScheduleForm 매월 반복 안내', () => {
   ])('시작일 %s, 반복 %s이면 안내하지 않는다', (startDate, recurrenceType) => {
     renderForm(startDate, recurrenceType);
     expect(screen.queryByText(/마지막 날에 세션이 생성돼요/)).not.toBeInTheDocument();
+  });
+});
+
+describe('SessionScheduleForm 반복 기간 오류', () => {
+  it.each<[string, SessionRecurrenceType, boolean]>([
+    ['2027-12-02', 'WEEKLY', true],
+    ['2027-12-01', 'WEEKLY', false],
+    ['2027-12-02', 'NONE', false],
+  ])('종료일 %s, 반복 %s이면 오류 표시 여부는 %s', (endDate, recurrenceType, shown) => {
+    renderForm('2026-12-01', recurrenceType, endDate);
+    expect(screen.queryAllByText(RECURRENCE_PERIOD_MESSAGE)).toHaveLength(shown ? 1 : 0);
   });
 });

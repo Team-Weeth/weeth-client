@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/DropdownMenu';
 import { Icon } from '@/components/ui/Icon';
 import ArrowDownIcon from '@/assets/icons/arrow_down.svg';
+import { CardinalSelectField } from '@/components/admin/schedule/general/CardinalSelectField';
 import { ScheduleDateRangeFields } from '@/components/admin/schedule/general/ScheduleDateRangeFields';
 import { ScheduleFormField } from '@/components/admin/schedule/general/ScheduleFormField';
 import { ScheduleTextField } from '@/components/admin/schedule/general/ScheduleTextField';
@@ -17,7 +18,11 @@ import {
   SESSION_RECURRENCE_LABEL,
   SESSION_RECURRENCE_OPTIONS,
 } from '@/constants/admin/session.constants';
-import { getMonthlyRecurrenceNotice } from '@/utils/admin/scheduleFormUtils';
+import { RECURRENCE_PERIOD_MESSAGE } from '@/constants/admin/schedule.constants';
+import {
+  getMonthlyRecurrenceNotice,
+  isRecurrencePeriodValid,
+} from '@/utils/admin/scheduleFormUtils';
 import { addYearsToDateInput } from '@/utils/shared/date';
 import { cn } from '@/lib/cn';
 import { tourTarget } from '@/tours/target';
@@ -49,7 +54,6 @@ function SessionScheduleForm({
   className,
   variant = 'default',
 }: SessionScheduleFormProps) {
-  const sortedCardinals = [...cardinals].sort((a, b) => b.cardinalNumber - a.cardinalNumber);
   const hasRecurrence = session.recurrenceType !== 'NONE';
   const monthlyNotice =
     session.recurrenceType === 'MONTHLY' ? getMonthlyRecurrenceNotice(form.startDate) : null;
@@ -70,45 +74,23 @@ function SessionScheduleForm({
       />
 
       {/* 기수 */}
-      <ScheduleFormField label="기수">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              className="bg-container-neutral flex w-30 cursor-pointer items-center gap-100 rounded-sm py-200 pr-200 pl-300"
-            >
-              <span className="typo-button2 text-text-normal flex-1 text-left">
-                {selectedCardinal ? `${selectedCardinal.cardinalNumber}기` : '선택'}
-              </span>
-              <Icon src={ArrowDownIcon} size={20} className="text-icon-normal" />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="start"
-            className={cn(
-              'min-w-30',
-              sortedCardinals.length > 5 &&
-                'max-h-[min(var(--radix-dropdown-menu-content-available-height),270px)]',
-            )}
-          >
-            {cardinals.length === 0 ? (
-              <DropdownMenuItem disabled>기수 없음</DropdownMenuItem>
-            ) : (
-              sortedCardinals.map((c) => (
-                <DropdownMenuItem
-                  key={c.id}
-                  onSelect={() => onSessionChange({ selectedCardinalId: c.id })}
-                >
-                  {c.cardinalNumber}기
-                </DropdownMenuItem>
-              ))
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </ScheduleFormField>
+      <CardinalSelectField
+        value={selectedCardinal?.cardinalNumber ?? null}
+        onChange={(cardinalNumber) => {
+          const target = cardinals.find((c) => c.cardinalNumber === cardinalNumber);
+          if (target) onSessionChange({ selectedCardinalId: target.id });
+        }}
+      />
 
       {/* 시작 / 종료 일자 */}
-      <ScheduleDateRangeFields form={form} onFormChange={onFormChange} variant={variant} />
+      <ScheduleDateRangeFields
+        form={form}
+        onFormChange={onFormChange}
+        errorMessage={
+          hasRecurrence && !isRecurrencePeriodValid(form) ? RECURRENCE_PERIOD_MESSAGE : undefined
+        }
+        variant={variant}
+      />
 
       {/* 반복 설정 */}
       <ScheduleFormField

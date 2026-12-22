@@ -6,6 +6,7 @@ import {
   MobileEditPageFrame,
   MobileEditSaveButton,
 } from '@/components/admin/schedule/general/MobileEditPageLayout';
+import { CardinalSelectField } from '@/components/admin/schedule/general/CardinalSelectField';
 import { DiscardConfirmArea } from '@/components/admin/schedule/modal/DiscardConfirmArea';
 import { ScheduleFormBody } from '@/components/admin/schedule/modal/ScheduleFormBody';
 import { SessionScheduleForm } from '@/components/admin/schedule/modal/SessionScheduleForm';
@@ -17,7 +18,7 @@ import type { ScheduleType } from '@/types/admin/schedule';
 
 interface MobileScheduleCreatePageProps {
   type: ScheduleType;
-  /** 일반 일정에 저장할 기수. 세션은 폼에서 직접 선택 */
+  /** 일반 일정의 기수 초기값. '전체'면 null. 세션은 항상 폼에서 직접 선택 */
   cardinalNumber: number | null;
   onClose: () => void;
   className?: string;
@@ -43,8 +44,17 @@ interface GeneralCreatePageProps {
 }
 
 function GeneralCreatePage({ cardinalNumber, onClose, className }: GeneralCreatePageProps) {
-  const { form, updateForm, hasChanges, hasNoCardinal, isValid, isPending, submit } =
-    useCreateScheduleForm({ cardinalNumber, onClose });
+  const {
+    form,
+    updateForm,
+    cardinal,
+    setCardinal,
+    hasChanges,
+    hasNoCardinal,
+    isValid,
+    isPending,
+    submit,
+  } = useCreateScheduleForm({ cardinalNumber, onClose });
 
   return (
     <CreatePageLayout
@@ -63,6 +73,7 @@ function GeneralCreatePage({ cardinalNumber, onClose, className }: GeneralCreate
         onFormChange={updateForm}
         titleLabel="일정 제목"
         titlePlaceholder="예 : 중간고사 기간"
+        afterTitle={<CardinalSelectField value={cardinal} onChange={setCardinal} />}
       />
     </CreatePageLayout>
   );
@@ -83,6 +94,7 @@ function SessionCreatePage({ onClose, className }: SessionCreatePageProps) {
     selectedCardinal,
     isRecurrenceEndValid,
     hasChanges,
+    hasNoCardinal,
     isValid,
     isPending,
     submit,
@@ -97,6 +109,7 @@ function SessionCreatePage({ onClose, className }: SessionCreatePageProps) {
       onClose={onClose}
       saveDisabled={!isValid || isPending}
       onSave={submit}
+      errorMessage={hasNoCardinal ? NO_CARDINAL_MESSAGE : undefined}
     >
       <SessionScheduleForm
         className="py-0"

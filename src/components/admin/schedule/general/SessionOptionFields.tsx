@@ -1,90 +1,24 @@
 'use client';
 
-import { cn } from '@/lib/cn';
 import { CalendarPicker } from '@/components/ui/CalendarPicker';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/DropdownMenu';
-import { Icon } from '@/components/ui/Icon';
 import { ScheduleFormField } from '@/components/admin/schedule/general/ScheduleFormField';
-import ArrowDownIcon from '@/assets/icons/arrow_down.svg';
+import { SelectDropdownField } from '@/components/admin/schedule/general/SelectDropdownField';
 import {
   SESSION_RECURRENCE_LABEL,
   SESSION_RECURRENCE_OPTIONS,
 } from '@/constants/admin/session.constants';
-import { useCardinals } from '@/hooks/queries/useCardinalsQuery';
 import { addYearsToDateInput } from '@/utils/shared/date';
 import type { ScheduleFormState } from '@/components/admin/schedule/modal/types';
 import type { SessionOptionsState } from '@/hooks/admin/useEditSessionForm';
 import type { SessionRecurrenceType } from '@/types/admin/session';
 
-interface SelectDropdownFieldProps {
-  label: string;
-  value: string;
-  options: { key: string; label: string; disabled?: boolean; onSelect: () => void }[];
-}
-
-/** 시안의 드롭다운 모양 선택 필드 (기수·반복 설정) */
-function SelectDropdownField({ label, value, options }: SelectDropdownFieldProps) {
+// TODO: [API] 일반 일정 수정 요청에 기수가 추가되면 CardinalSelectField로 교체 (WTH-128)
+/** 일반 일정 수정의 기수 표시. 서버가 기수 변경을 받지 않아 읽기 전용 */
+function CardinalReadOnlyField({ value }: { value: number }) {
   return (
-    <ScheduleFormField label={label}>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            className="bg-container-neutral flex w-30 cursor-pointer items-center gap-100 rounded-sm py-200 pr-200 pl-300"
-          >
-            <span className="typo-button2 text-text-normal flex-1 text-left">{value}</span>
-            <Icon src={ArrowDownIcon} size={20} className="text-icon-normal" />
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="start"
-          className={cn(
-            'min-w-30',
-            options.length > 5 &&
-              'max-h-[min(var(--radix-dropdown-menu-content-available-height),270px)]',
-          )}
-        >
-          {options.map((option) => (
-            <DropdownMenuItem
-              key={option.key}
-              disabled={option.disabled}
-              onSelect={option.onSelect}
-            >
-              {option.label}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
+    <ScheduleFormField label="기수">
+      <p className="typo-button2 text-text-alternative px-100">{value}기</p>
     </ScheduleFormField>
-  );
-}
-
-interface SessionCardinalFieldProps {
-  value: number;
-  onChange: (cardinal: number) => void;
-}
-
-/** 세션 수정의 기수 선택 (PC 모달·모바일 페이지 공용) */
-function SessionCardinalField({ value, onChange }: SessionCardinalFieldProps) {
-  const { data: cardinals = [] } = useCardinals();
-
-  return (
-    <SelectDropdownField
-      label="기수"
-      value={`${value}기`}
-      options={[...cardinals]
-        .sort((a, b) => b.cardinalNumber - a.cardinalNumber)
-        .map((c) => ({
-          key: String(c.id),
-          label: `${c.cardinalNumber}기`,
-          onSelect: () => onChange(c.cardinalNumber),
-        }))}
-    />
   );
 }
 
@@ -141,9 +75,4 @@ function SessionRecurrenceFields({
   );
 }
 
-export {
-  SessionCardinalField,
-  SessionRecurrenceFields,
-  type SessionCardinalFieldProps,
-  type SessionRecurrenceFieldsProps,
-};
+export { CardinalReadOnlyField, SessionRecurrenceFields, type SessionRecurrenceFieldsProps };
