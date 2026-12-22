@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CommentInput } from '@/components/board/Comment/CommentInput';
 
@@ -70,6 +70,25 @@ describe('CommentInput', () => {
       await user.type(textarea, '테스트');
       await user.click(screen.getByRole('button', { name: '댓글 전송' }));
       expect(textarea).toHaveValue('');
+    });
+
+    it('등록이 끝날 때까지 내용을 유지하고 중복 전송을 막는다', async () => {
+      const user = userEvent.setup();
+      let finish: (ok: boolean) => void = () => {};
+      const onSubmit = jest.fn(() => new Promise<boolean>((resolve) => (finish = resolve)));
+      render(<CommentInput onSubmit={onSubmit} />);
+      const textarea = screen.getByPlaceholderText('댓글을 입력하세요');
+      await user.type(textarea, '테스트');
+      await user.click(screen.getByRole('button', { name: '댓글 전송' }));
+
+      expect(textarea).toHaveValue('테스트');
+      expect(textarea).toHaveAttribute('readonly');
+      expect(screen.getByRole('button', { name: '댓글 전송' })).toBeDisabled();
+
+      await act(async () => finish(true));
+      expect(textarea).toHaveValue('');
+      expect(textarea).not.toHaveAttribute('readonly');
+      expect(onSubmit).toHaveBeenCalledTimes(1);
     });
 
     it('onSubmit이 false를 반환하면 초안이 유지된다', async () => {

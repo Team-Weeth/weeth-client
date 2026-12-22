@@ -84,6 +84,36 @@ function PostCardBody({
     });
   }, [sanitized, ref]);
 
+  // 에디터의 이미지 묶음은 비율대로 너비를 나눠 높이를 맞추므로, 상세에서도 이미지 비율을 flex-grow로 지정
+  useEffect(() => {
+    if (!ref.current) return;
+    ref.current
+      .querySelectorAll<HTMLImageElement>('[data-image-group] figure img')
+      .forEach((img) => {
+        const figure = img.closest('figure');
+        const applyRatio = () => {
+          if (!figure || !img.naturalWidth || !img.naturalHeight) return;
+          // flex-grow 합이 1보다 작으면 줄이 다 차지 않으므로 100배
+          figure.style.flexGrow = String((img.naturalWidth / img.naturalHeight) * 100);
+        };
+        applyRatio();
+        img.addEventListener('load', applyRatio, { once: true });
+      });
+  }, [sanitized, ref]);
+
+  // 문법 강조 라이브러리는 코드 블록이 있는 글에서만 불러와 상세 번들에서 제외
+  useEffect(() => {
+    const root = ref.current;
+    if (!root?.querySelector('pre > code')) return;
+    let cancelled = false;
+    void import('@/lib/board/highlightCodeBlocks').then(({ highlightCodeBlocks }) => {
+      if (!cancelled) highlightCodeBlocks(root);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [sanitized, ref]);
+
   // Tiptap FileAttachment 노드는 빈 <div data-file-attachment>로 직렬화된다.
   // 에디터 밖(읽기 모드)에서는 NodeView가 동작하지 않으므로, 각 자리에 FileList를 portal로 렌더링해
   // 하단·댓글 첨부와 같은 컴포넌트(디자인·원본명 다운로드·앱 처리)를 쓴다.

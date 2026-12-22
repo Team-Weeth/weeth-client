@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import type { RefObject } from 'react';
 import type { GroupImage } from '@/components/board/Editor/extensions/ImageGroup/ImageGroup';
-import { DROP_ZONE_WIDTH, READ_ONLY_GAP } from '@/utils/board/imageGroupUtils';
+import { IMAGE_GROUP_GAP } from '@/utils/board/imageGroupUtils';
 
 type Dim = { w: number; h: number };
 
@@ -17,7 +17,6 @@ interface UseJustifiedLayoutResult {
  */
 export function useJustifiedLayout(
   images: GroupImage[],
-  isEditable: boolean,
   containerRef: RefObject<HTMLDivElement | null>,
 ): UseJustifiedLayoutResult {
   // src → 자연 크기 캐시 (이미지 재정렬 시에도 재측정 불필요)
@@ -47,12 +46,7 @@ export function useJustifiedLayout(
     }
   };
 
-  // Justified layout 계산
-  // 편집 모드: DropZoneLine(12px) × (N+1)개가 공간을 차지함
-  // 읽기 전용: gap-200(8px) × (N-1)개가 공간을 차지함
-  const dropZoneOverhead = isEditable
-    ? DROP_ZONE_WIDTH * (images.length + 1)
-    : READ_ONLY_GAP * Math.max(0, images.length - 1);
+  const totalGap = IMAGE_GROUP_GAP * Math.max(0, images.length - 1);
   const allDimsLoaded = containerWidth > 0 && images.every((img) => dimsBySrc[img.src]);
 
   let targetH: number | null = null;
@@ -63,11 +57,10 @@ export function useJustifiedLayout(
       const d = dimsBySrc[img.src]!;
       return sum + d.w / d.h;
     }, 0);
-    targetH = (containerWidth - dropZoneOverhead) / aspectSum;
-    // 각 flex-wrapper 너비 = 이미지 너비 + (편집 모드면 내부 DropZone 너비 포함)
+    targetH = (containerWidth - totalGap) / aspectSum;
     cellWidths = images.map((img) => {
       const d = dimsBySrc[img.src]!;
-      return targetH! * (d.w / d.h) + (isEditable ? DROP_ZONE_WIDTH : 0);
+      return targetH! * (d.w / d.h);
     });
   }
 

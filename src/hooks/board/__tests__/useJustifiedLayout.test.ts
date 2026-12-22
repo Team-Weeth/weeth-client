@@ -1,6 +1,6 @@
 import { renderHook, act } from '@testing-library/react';
 import { useJustifiedLayout } from '@/hooks/board/useJustifiedLayout';
-import { DROP_ZONE_WIDTH, READ_ONLY_GAP } from '@/utils/board/imageGroupUtils';
+import { IMAGE_GROUP_GAP } from '@/utils/board/imageGroupUtils';
 import type { GroupImage } from '@/components/board/Editor/extensions/ImageGroup/ImageGroup';
 
 function makeImage(src: string): GroupImage {
@@ -63,7 +63,7 @@ describe('useJustifiedLayout', () => {
       const images = [makeImage('a.png')];
       const containerRef = makeContainerRef(400);
 
-      const { result } = renderHook(() => useJustifiedLayout(images, true, containerRef));
+      const { result } = renderHook(() => useJustifiedLayout(images, containerRef));
 
       expect(result.current.targetH).toBeNull();
       expect(result.current.cellWidths).toBeNull();
@@ -76,7 +76,7 @@ describe('useJustifiedLayout', () => {
       const containerWidth = 800;
       const containerRef = makeContainerRef(containerWidth);
 
-      const { result } = renderHook(() => useJustifiedLayout(images, false, containerRef));
+      const { result } = renderHook(() => useJustifiedLayout(images, containerRef));
 
       // 컨테이너 너비 확정 (ResizeObserver 트리거)
       act(() => {
@@ -89,8 +89,7 @@ describe('useJustifiedLayout', () => {
         result.current.handleImageDimLoad('b.png', makeSyntheticLoadEvent(100, 100));
       });
 
-      // 읽기 전용: overhead = READ_ONLY_GAP * (2 - 1) = 8
-      const overhead = READ_ONLY_GAP * 1;
+      const overhead = IMAGE_GROUP_GAP;
       const aspectSum = 1 + 1; // 각 100/100
       const expectedTargetH = (containerWidth - overhead) / aspectSum;
 
@@ -98,56 +97,26 @@ describe('useJustifiedLayout', () => {
       expect(result.current.cellWidths).toHaveLength(2);
     });
 
-    it('편집 모드에서는 DropZoneLine 너비를 overhead에 포함한다', () => {
+    it('비율이 다른 이미지는 높이가 같고, 너비와 간격의 합이 컨테이너 너비와 같다', () => {
       const images = [makeImage('a.png'), makeImage('b.png')];
-      const containerWidth = 800;
-      const containerRef = makeContainerRef(containerWidth);
+      const containerRef = makeContainerRef(608);
+      const { result } = renderHook(() => useJustifiedLayout(images, containerRef));
 
-      const { result } = renderHook(() => useJustifiedLayout(images, true, containerRef));
-
-      act(() => {
-        triggerResize(containerWidth);
-      });
       act(() => {
         result.current.handleImageDimLoad('a.png', makeSyntheticLoadEvent(200, 100));
-        result.current.handleImageDimLoad('b.png', makeSyntheticLoadEvent(200, 100));
+        result.current.handleImageDimLoad('b.png', makeSyntheticLoadEvent(100, 100));
       });
 
-      // 편집 모드: overhead = DROP_ZONE_WIDTH * (2 + 1) = 36
-      const overhead = DROP_ZONE_WIDTH * 3;
-      const aspectSum = 200 / 100 + 200 / 100; // 2 + 2 = 4
-      const expectedTargetH = (containerWidth - overhead) / aspectSum;
-
-      expect(result.current.targetH).toBeCloseTo(expectedTargetH);
-    });
-
-    it('편집 모드에서 각 cellWidth에 DROP_ZONE_WIDTH가 추가된다', () => {
-      const images = [makeImage('a.png')];
-      const containerWidth = 500;
-      const containerRef = makeContainerRef(containerWidth);
-
-      const { result } = renderHook(() => useJustifiedLayout(images, true, containerRef));
-
-      act(() => {
-        triggerResize(containerWidth);
-      });
-      act(() => {
-        result.current.handleImageDimLoad('a.png', makeSyntheticLoadEvent(100, 100));
-      });
-
-      // cellWidth = targetH * (w/h) + DROP_ZONE_WIDTH
-      const overhead = DROP_ZONE_WIDTH * 2; // N+1 = 2
-      const targetH = (containerWidth - overhead) / 1;
-      const expectedCellWidth = targetH * 1 + DROP_ZONE_WIDTH;
-
-      expect(result.current.cellWidths![0]).toBeCloseTo(expectedCellWidth);
+      expect(result.current.targetH).toBeCloseTo(200);
+      expect(result.current.cellWidths![0]).toBeCloseTo(400);
+      expect(result.current.cellWidths![1]).toBeCloseTo(200);
     });
 
     it('이미 로드된 src의 치수를 중복 등록해도 덮어쓰지 않는다', () => {
       const images = [makeImage('a.png')];
       const containerRef = makeContainerRef(400);
 
-      const { result } = renderHook(() => useJustifiedLayout(images, false, containerRef));
+      const { result } = renderHook(() => useJustifiedLayout(images, containerRef));
 
       act(() => {
         triggerResize(400);
@@ -157,16 +126,14 @@ describe('useJustifiedLayout', () => {
       });
 
       // 두 번째 호출은 무시되어야 함; 100×100 기준으로 계산
-      const overhead = READ_ONLY_GAP * 0; // 이미지 1장 → (1-1) = 0
-      const expectedTargetH = (400 - overhead) / 1;
-      expect(result.current.targetH).toBeCloseTo(expectedTargetH);
+      expect(result.current.targetH).toBeCloseTo(400);
     });
 
     it('naturalWidth나 naturalHeight가 0이면 치수를 등록하지 않는다', () => {
       const images = [makeImage('a.png')];
       const containerRef = makeContainerRef(400);
 
-      const { result } = renderHook(() => useJustifiedLayout(images, false, containerRef));
+      const { result } = renderHook(() => useJustifiedLayout(images, containerRef));
 
       act(() => {
         triggerResize(400);
@@ -183,7 +150,7 @@ describe('useJustifiedLayout', () => {
       const images = [makeImage('a.png')];
       const containerRef = makeContainerRef(0);
 
-      const { result } = renderHook(() => useJustifiedLayout(images, false, containerRef));
+      const { result } = renderHook(() => useJustifiedLayout(images, containerRef));
 
       act(() => {
         result.current.handleImageDimLoad('a.png', makeSyntheticLoadEvent(100, 100));
@@ -198,7 +165,7 @@ describe('useJustifiedLayout', () => {
       const images = [makeImage('a.png')];
       const containerRef = makeContainerRef(400);
 
-      const { unmount } = renderHook(() => useJustifiedLayout(images, false, containerRef));
+      const { unmount } = renderHook(() => useJustifiedLayout(images, containerRef));
 
       unmount();
 

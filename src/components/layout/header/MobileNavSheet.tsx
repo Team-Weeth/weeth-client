@@ -14,6 +14,7 @@ import MenuIcon from '@/assets/icons/menu.svg';
 import CalendarIcon from '@/assets/icons/calendar.svg';
 import AdminDuesIcon from '@/assets/icons/admin/ic_admin_dues.svg';
 import GamepadIcon from '@/assets/icons/gamepad.svg';
+import { Button } from '@/components/ui/Button';
 import { Divider } from '@/components/ui/Divider';
 import { Icon } from '@/components/ui/Icon';
 import { Sheet, SheetClose, SheetContent, SheetTrigger } from '@/components/ui/Sheet';
@@ -76,13 +77,9 @@ function MobileNavSheet() {
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <button
-          type="button"
-          aria-label="메뉴 열기"
-          className="flex cursor-pointer items-center justify-center rounded-sm outline-none"
-        >
-          <Icon src={MenuIcon} alt="menu" size={40} className="text-icon-normal p-2" />
-        </button>
+        <Button variant="tertiary" size="icon-md" aria-label="메뉴 열기" className="outline-none">
+          <Icon src={MenuIcon} size={24} className="text-icon-normal" />
+        </Button>
       </SheetTrigger>
       <SheetContent
         side="left"

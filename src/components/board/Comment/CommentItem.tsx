@@ -27,6 +27,8 @@ interface CommentItemProps {
   date: string;
   isAuthor?: boolean;
   isDeleted?: boolean;
+  /** 화면을 연 뒤 내가 등록한 항목 여부. 등장 애니메이션 적용 */
+  isNew?: boolean;
   imageFileUrls?: DisplayFile[];
   nonImageFileUrls?: DisplayFile[];
   replies?: ReplyItemProps[];
@@ -50,6 +52,7 @@ function CommentItem({
   date,
   isAuthor,
   isDeleted,
+  isNew = false,
   imageFileUrls,
   nonImageFileUrls,
   replies,
@@ -67,6 +70,8 @@ function CommentItem({
   const isEditing = activeEditId === id;
 
   const [deleteOpen, setDeleteOpen] = useState(false);
+  // 첫 렌더에서는 본문이 움직이지 않도록 수정 모드를 거친 뒤에만 페이드 적용
+  const [hasEdited, setHasEdited] = useState(false);
   const replyInputRef = useScrollIntoView<HTMLDivElement>(replyOpen);
 
   const {
@@ -80,6 +85,7 @@ function CommentItem({
   const startEditing = () => {
     if (!canEdit || activeEditId !== null) return;
     resetRemovedIds();
+    setHasEdited(true);
     startEdit(id);
   };
 
@@ -108,7 +114,14 @@ function CommentItem({
   };
 
   return (
-    <div className={cn('flex flex-col', className)}>
+    <div
+      className={cn(
+        'flex flex-col',
+        isNew &&
+          'animate-in fade-in slide-in-from-top-1 duration-200 ease-out motion-reduce:animate-none',
+        className,
+      )}
+    >
       <div className="flex items-start gap-[7px] self-stretch px-450 py-400">
         <div className="flex flex-1 flex-col gap-200">
           <div className="flex items-center gap-[5px]">
@@ -120,7 +133,7 @@ function CommentItem({
           </div>
           {isEditing ? (
             <CommentInput
-              className="mt-100"
+              className="animate-in fade-in mt-100 duration-150 motion-reduce:animate-none"
               defaultValue={content}
               placeholder="댓글을 수정하세요"
               onSubmit={handleEditSubmit}
@@ -130,7 +143,12 @@ function CommentItem({
               onRemoveExistingFile={handleRemoveExistingFile}
             />
           ) : (
-            <>
+            <div
+              className={cn(
+                'flex flex-col gap-200',
+                hasEdited && 'animate-in fade-in duration-150 motion-reduce:animate-none',
+              )}
+            >
               <LinkifiedText
                 text={content}
                 className={cn(
@@ -143,7 +161,7 @@ function CommentItem({
                 nonImageFileUrls={nonImageFileUrls}
               />
               <p className="typo-caption2 text-text-alternative">{date}</p>
-            </>
+            </div>
           )}
         </div>
         {!isEditing && (
@@ -188,7 +206,10 @@ function CommentItem({
       />
 
       {replyOpen && (
-        <div ref={replyInputRef} className="mt-200 mr-450 ml-[38px]">
+        <div
+          ref={replyInputRef}
+          className="animate-in fade-in slide-in-from-top-1 mt-200 mr-450 ml-[38px] duration-200 ease-out motion-reduce:animate-none"
+        >
           <CommentInput
             placeholder="답글을 입력하세요"
             onSubmit={handleReplySubmit}

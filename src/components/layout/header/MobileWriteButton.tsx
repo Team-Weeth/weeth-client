@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useParams, usePathname } from 'next/navigation';
 
+import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import EditIcon from '@/assets/icons/edit.svg';
 import { useWritePost } from '@/hooks/home/useWritePost';
@@ -44,14 +45,9 @@ function MobileWriteButton() {
 
   return (
     <>
-      <button
-        type="button"
-        aria-label="글쓰기"
-        onClick={handleWriteClick}
-        className="flex items-center justify-center rounded-sm p-200"
-      >
+      <Button variant="tertiary" size="icon-md" aria-label="글쓰기" onClick={handleWriteClick}>
         <Icon src={EditIcon} size={24} className="text-icon-normal" />
-      </button>
+      </Button>
       <CardinalMissingModal open={cardinalModalOpen} onClose={() => setCardinalModalOpen(false)} />
       <ProfileIncompleteModal
         open={profileModalOpen}

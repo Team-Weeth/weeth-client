@@ -94,7 +94,14 @@ function InlineImageView({
   const showHandles = isEditable && (selected || resizing);
 
   return (
-    <NodeViewWrapper className="w-full">
+    <NodeViewWrapper
+      className={cn(
+        'w-full',
+        // textblock 인접 시 GapZone이 숨겨지므로, 상세 본문의 figure margin(16px)에 맞춰 여백 보정
+        nodeBefore?.isTextblock && 'mt-300',
+        nodeAfter?.isTextblock && 'mb-300',
+      )}
+    >
       {!nodeBefore?.isTextblock && (
         <GapZone isEditable={isEditable} onInsert={handleInsertBefore} />
       )}
@@ -127,7 +134,7 @@ function InlineImageView({
               <div
                 ref={containerRef}
                 className={cn(
-                  'group relative m-200 inline-block',
+                  'group relative inline-block',
                   !isEditable && !uploading && 'cursor-pointer',
                 )}
                 role={!isEditable && !uploading ? 'button' : undefined}
@@ -160,7 +167,7 @@ function InlineImageView({
                   alt={alt ?? ''}
                   width={width ?? undefined}
                   className={cn(
-                    'max-w-full rounded-sm',
+                    'max-w-full rounded-sm transition-opacity duration-200 motion-reduce:transition-none',
                     isEditable && 'cursor-grab',
                     uploading && 'opacity-60',
                     showHandles && 'ring-brand-primary ring-2',
