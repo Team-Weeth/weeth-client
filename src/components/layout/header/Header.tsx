@@ -14,6 +14,7 @@ import { PostingActions } from './PostingActions';
 import { DefaultActions } from './DefaultActions';
 import { MobileNavSheet } from './MobileNavSheet';
 import { MobileWriteButton } from './MobileWriteButton';
+import { buttonVariants } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { AvatarMenuButton } from '@/components/layout/header/AvatarMenuButton';
 import { useDuesVisibility } from '@/hooks/queries';
@@ -117,14 +118,9 @@ export default function Header({ isMain = true }: HeaderProps) {
                       <Link
                         href={`/${clubId}/admin`}
                         aria-label="운영진 페이지로 이동"
-                        className="flex cursor-pointer items-center justify-center rounded-full"
+                        className={buttonVariants({ variant: 'tertiary', size: 'icon-md' })}
                       >
-                        <Icon
-                          src={ExitToAppIcon}
-                          alt="avatar"
-                          size={40}
-                          className="text-icon-normal p-2"
-                        />
+                        <Icon src={ExitToAppIcon} size={24} className="text-icon-normal" />
                       </Link>
                     )}
                     <AvatarMenuButton profileImageUrl={profileImageUrl} />
