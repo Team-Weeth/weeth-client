@@ -72,6 +72,13 @@ export function createEmptyScheduleForm(): ScheduleFormState {
   };
 }
 
+// TODO: [API] 없는 날짜를 건너뛰는 동작과 '매월 마지막 날' 옵션이 서버에 추가되면 문구 변경 (WTH-128)
+/** 매월 반복 시작일이 29~31일일 때의 안내. 서버는 해당 날짜가 없는 달의 회차를 말일로 당겨 생성 */
+export function getMonthlyRecurrenceNotice(startDate: string): string | null {
+  const day = Number(startDate.slice(8, 10));
+  return day > 28 ? `${day}일이 없는 달에는 그 달의 마지막 날에 세션이 생성돼요.` : null;
+}
+
 export function toInitialScheduleForm(detail: AdminScheduleDetail): ScheduleFormState {
   return {
     title: detail.title,

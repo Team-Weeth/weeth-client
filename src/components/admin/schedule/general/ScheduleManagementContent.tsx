@@ -44,6 +44,7 @@ import {
   buildCalendarCells,
   buildScheduleMap,
   isScheduleOnDate,
+  toDisplayEndDateStr,
   toKSTDateStr,
 } from '@/utils/shared/calendar';
 import type { Schedule, ScheduleType } from '@/types/admin/schedule';
@@ -97,7 +98,7 @@ function ScheduleManagementContent() {
   const monthSchedules = schedules.filter(
     (s) =>
       toKSTDateStr(s.start).slice(0, 7) <= viewingMonthPrefix &&
-      toKSTDateStr(s.end).slice(0, 7) >= viewingMonthPrefix,
+      toDisplayEndDateStr(s).slice(0, 7) >= viewingMonthPrefix,
   );
   const { mutate: deleteSchedule } = useDeleteSchedule();
   const { submitDeleteSession, forceConfirmDialog } = useSessionMutations();

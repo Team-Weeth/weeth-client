@@ -57,6 +57,10 @@ jest.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 jest.mock('@/stores', () => ({ useClubId: () => 'club-1' }));
+// 픽스처 일정과 같은 달
+jest.mock('@/hooks/useMonthNavigator', () => ({
+  useMonthNavigator: () => ({ year: 2026, month: 6, prev: jest.fn(), next: jest.fn() }),
+}));
 jest.mock('@/hooks/useIsTablet', () => ({ useIsTablet: () => mockIsTablet }));
 jest.mock('@/hooks/useCardinalSelector', () => ({
   useCardinalSelector: () => ({ cardinals: [] }),

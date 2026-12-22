@@ -5,6 +5,13 @@ export const SCHEDULE_TYPE_LABEL: Record<ScheduleType, string> = {
   EVENT: '일반 일정',
 };
 
+/** 일정 모아보기에서 검색 결과가 없을 때의 안내 */
+export const NO_SEARCH_RESULT_MESSAGE = '검색 결과가 없어요';
+
+/** 기수가 하나도 없어 일반 일정을 저장할 수 없을 때의 안내 */
+export const NO_CARDINAL_MESSAGE =
+  '등록된 기수가 없어 저장할 수 없습니다. 기수를 먼저 추가해 주세요.';
+
 /** 일정 관리 화면 '다가오는 일정'에 표시할 최대 개수 */
 export const MAX_UPCOMING_SCHEDULES = 2;
 

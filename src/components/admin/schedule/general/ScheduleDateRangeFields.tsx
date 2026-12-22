@@ -24,7 +24,7 @@ function ScheduleDateRangeFields({
   const dateClassName = isPage ? 'w-30' : undefined;
 
   return (
-    <div className="flex flex-col gap-100">
+    <div className="flex flex-col gap-200">
       <div className={cn('tablet:flex-row flex flex-col', isPage ? 'gap-400' : 'gap-600')}>
         <DateTimeInput
           label="시작 일자"
@@ -46,7 +46,7 @@ function ScheduleDateRangeFields({
         />
       </div>
       {!isDateRangeValid(form) && (
-        <span className="typo-caption2 text-state-error px-400 pt-200">
+        <span className="typo-caption2 text-state-error">
           종료 일시는 시작 일시보다 이후여야 합니다.
         </span>
       )}

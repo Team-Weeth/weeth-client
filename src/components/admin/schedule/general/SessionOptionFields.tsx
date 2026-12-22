@@ -122,7 +122,7 @@ function SessionRecurrenceFields({
       />
       {options.recurrenceType !== 'NONE' && (
         <ScheduleFormField label="반복 종료">
-          <div className="flex flex-col gap-100">
+          <div className="flex flex-col gap-200">
             <CalendarPicker
               value={options.recurrenceEndDate}
               onChange={(v) => onChange({ recurrenceEndDate: v })}

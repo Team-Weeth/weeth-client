@@ -19,6 +19,7 @@ import AdminPlusIcon from '@/assets/icons/admin/ic_admin_plus.svg';
 import InfoCircleIcon from '@/assets/icons/info_circle.svg';
 import { isRepeating } from '@/utils/admin/sessionScheduleListUtils';
 import { formatShortYearMonth, matchesScheduleQuery } from '@/utils/admin/scheduleUtils';
+import { toDisplayEndDateStr } from '@/utils/shared/calendar';
 import { useMonthNavigator } from '@/hooks/useMonthNavigator';
 import { useCardinalSelector } from '@/hooks/useCardinalSelector';
 import { useIsTablet } from '@/hooks/useIsTablet';
@@ -119,7 +120,14 @@ function ScheduleOverviewContent() {
     isError: isSessionError,
     refetch: refetchSessions,
   } = useAdminMonthlySessionList(currentYear, currentMonth, activeCardinal?.cardinalNumber);
-  const schedules = monthly?.schedules ?? [];
+  const monthlySchedules = monthly?.schedules ?? [];
+  // 서버는 이 달 1일 00:00에 끝나는 전달 일정도 응답하므로 달력과 같은 기준으로 제외
+  const monthStart = `${currentYear}-${String(currentMonth).padStart(2, '0')}-01`;
+  const schedules = monthlySchedules.filter(
+    (s) => s.type === 'EVENT' && toDisplayEndDateStr(s) >= monthStart,
+  );
+  const excludedEventCount =
+    monthlySchedules.filter((s) => s.type === 'EVENT').length - schedules.length;
   const sessionGroups = sessionData?.sessions ?? [];
 
   const { mutate: deleteSchedule } = useDeleteSchedule();
@@ -145,13 +153,11 @@ function ScheduleOverviewContent() {
   }, [activeFilter]);
 
   const chipCounts: Record<ScheduleType, number> = {
-    EVENT: monthly?.eventCount ?? 0,
+    EVENT: (monthly?.eventCount ?? 0) - excludedEventCount,
     SESSION: monthly?.sessionGroupCount ?? 0,
   };
 
-  const eventFiltered = schedules.filter(
-    (s) => s.type === 'EVENT' && matchesScheduleQuery(s, searchValue),
-  );
+  const eventFiltered = schedules.filter((s) => matchesScheduleQuery(s, searchValue));
 
   const sortedSchedules = [...eventFiltered].sort(
     (a, b) => new Date(a.start).getTime() - new Date(b.start).getTime(),
@@ -400,6 +406,7 @@ function ScheduleOverviewContent() {
                     <ScheduleList
                       className={sortedSchedules.length > 0 ? 'min-h-0 flex-1' : undefined}
                       schedules={sortedSchedules}
+                      searchValue={searchValue}
                       onEdit={handleEditSchedule}
                       onDelete={handleDelete}
                     />

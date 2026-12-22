@@ -9,6 +9,7 @@ import {
 import { DiscardConfirmArea } from '@/components/admin/schedule/modal/DiscardConfirmArea';
 import { ScheduleFormBody } from '@/components/admin/schedule/modal/ScheduleFormBody';
 import { SessionScheduleForm } from '@/components/admin/schedule/modal/SessionScheduleForm';
+import { NO_CARDINAL_MESSAGE } from '@/constants/admin/schedule.constants';
 import { useCreateScheduleForm } from '@/hooks/admin/useCreateScheduleForm';
 import { useCreateSessionForm } from '@/hooks/admin/useCreateSessionForm';
 import { useTourContext } from '@/hooks/tour/useTourContext';
@@ -42,10 +43,8 @@ interface GeneralCreatePageProps {
 }
 
 function GeneralCreatePage({ cardinalNumber, onClose, className }: GeneralCreatePageProps) {
-  const { form, updateForm, hasChanges, isValid, isPending, submit } = useCreateScheduleForm({
-    cardinalNumber,
-    onClose,
-  });
+  const { form, updateForm, hasChanges, hasNoCardinal, isValid, isPending, submit } =
+    useCreateScheduleForm({ cardinalNumber, onClose });
 
   return (
     <CreatePageLayout
@@ -55,6 +54,7 @@ function GeneralCreatePage({ cardinalNumber, onClose, className }: GeneralCreate
       onClose={onClose}
       saveDisabled={!isValid || isPending}
       onSave={submit}
+      errorMessage={hasNoCardinal ? NO_CARDINAL_MESSAGE : undefined}
     >
       <ScheduleFormBody
         className="py-0"
@@ -119,6 +119,8 @@ interface CreatePageLayoutProps {
   onClose: () => void;
   saveDisabled: boolean;
   onSave: () => void;
+  /** 저장할 수 없는 이유. 스크롤과 무관하게 보이도록 저장 버튼 위에 표시 */
+  errorMessage?: string;
   children: React.ReactNode;
   className?: string;
 }
@@ -129,6 +131,7 @@ function CreatePageLayout({
   onClose,
   saveDisabled,
   onSave,
+  errorMessage,
   children,
   className,
 }: CreatePageLayoutProps) {
@@ -148,7 +151,16 @@ function CreatePageLayout({
           <BackButton onClick={() => (hasChanges ? setDiscardOpen(true) : onClose())} />
         </DiscardConfirmArea>
       }
-      footer={<MobileEditSaveButton disabled={saveDisabled} onClick={onSave} />}
+      footer={
+        <>
+          {errorMessage && (
+            <p role="alert" className="typo-caption2 text-state-error pb-300">
+              {errorMessage}
+            </p>
+          )}
+          <MobileEditSaveButton disabled={saveDisabled} onClick={onSave} />
+        </>
+      }
     >
       {children}
     </MobileEditPageFrame>

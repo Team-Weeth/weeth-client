@@ -10,7 +10,11 @@ import SmArrowRightIcon from '@/assets/icons/admin/ic_admin_sm_arrow_right.svg';
 import SubdirectoryArrowRightIcon from '@/assets/icons/admin/ic_subdirectory_arrow_right.svg';
 import { useClubId } from '@/stores';
 import { buildAdminAttendancePath } from '@/utils/admin/attendancePath';
-import { deriveChildSessionStatus, deriveSessionStatus } from '@/utils/admin/sessionUtils';
+import {
+  canManageAttendance,
+  deriveSessionGroupStatus,
+  deriveSessionStatus,
+} from '@/utils/admin/sessionUtils';
 import {
   formatGroupDateRange,
   formatRecurrenceCycle,
@@ -80,9 +84,9 @@ interface MobileSessionChildItemProps {
 }
 
 function MobileSessionChildItem({ session, onEdit }: MobileSessionChildItemProps) {
-  const status = deriveChildSessionStatus(session.status, session.start);
-  // 시안: 예정 회차는 아직 출석할 내용이 없어 출석 관리 진입점을 두지 않는다.
-  const showAttendance = status !== 'SCHEDULED';
+  const status = deriveSessionStatus(session.status, session.start, session.end);
+  // 시안: 예정 회차는 아직 출석할 내용이 없어 출석 관리 진입점을 두지 않는다. (당일은 예외)
+  const showAttendance = canManageAttendance(status, session.start);
 
   return (
     <li
@@ -129,13 +133,10 @@ function MobileSessionGroupCard({
 }: MobileSessionGroupCardProps) {
   const repeating = isRepeating(group);
   const firstSession = group.sessions[0];
-  const status = deriveSessionStatus(
-    group.status,
-    group.startDate,
-    group.endDate ?? group.startDate,
-  );
+  const status = deriveSessionGroupStatus(group);
   const canToggle = repeating && group.groupId !== null && group.sessions.length > 1;
-  const showAttendance = !repeating && status !== 'SCHEDULED';
+  const showAttendance =
+    !repeating && canManageAttendance(status, firstSession?.start ?? group.startDate);
 
   const recurrenceText = repeating
     ? [

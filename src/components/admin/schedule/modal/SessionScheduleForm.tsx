@@ -17,6 +17,7 @@ import {
   SESSION_RECURRENCE_LABEL,
   SESSION_RECURRENCE_OPTIONS,
 } from '@/constants/admin/session.constants';
+import { getMonthlyRecurrenceNotice } from '@/utils/admin/scheduleFormUtils';
 import { addYearsToDateInput } from '@/utils/shared/date';
 import { cn } from '@/lib/cn';
 import { tourTarget } from '@/tours/target';
@@ -50,6 +51,8 @@ function SessionScheduleForm({
 }: SessionScheduleFormProps) {
   const sortedCardinals = [...cardinals].sort((a, b) => b.cardinalNumber - a.cardinalNumber);
   const hasRecurrence = session.recurrenceType !== 'NONE';
+  const monthlyNotice =
+    session.recurrenceType === 'MONTHLY' ? getMonthlyRecurrenceNotice(form.startDate) : null;
   // 반복 종료는 일정 종료 일자 이후, 시작 일자 기준 1년 이내에서 선택 가능
   const recurrenceMinDate = form.endDate;
   const recurrenceMaxDate = addYearsToDateInput(form.startDate, 1);
@@ -112,35 +115,38 @@ function SessionScheduleForm({
         label="반복 설정"
         {...tourTarget(ADMIN_SESSION_RECURRENCE_TARGETS.recurrence)}
       >
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              className="bg-container-neutral flex w-30 cursor-pointer items-center gap-100 rounded-sm py-200 pr-200 pl-300"
-            >
-              <span className="typo-button2 text-text-normal flex-1 text-left">
-                {SESSION_RECURRENCE_LABEL[session.recurrenceType]}
-              </span>
-              <Icon src={ArrowDownIcon} size={20} className="text-icon-normal" />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="min-w-30">
-            {SESSION_RECURRENCE_OPTIONS.map((type) => (
-              <DropdownMenuItem
-                key={type}
-                onSelect={() => onSessionChange({ recurrenceType: type })}
+        <div className="flex flex-col gap-200">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className="bg-container-neutral flex w-30 cursor-pointer items-center gap-100 rounded-sm py-200 pr-200 pl-300"
               >
-                {SESSION_RECURRENCE_LABEL[type]}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+                <span className="typo-button2 text-text-normal flex-1 text-left">
+                  {SESSION_RECURRENCE_LABEL[session.recurrenceType]}
+                </span>
+                <Icon src={ArrowDownIcon} size={20} className="text-icon-normal" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="min-w-30">
+              {SESSION_RECURRENCE_OPTIONS.map((type) => (
+                <DropdownMenuItem
+                  key={type}
+                  onSelect={() => onSessionChange({ recurrenceType: type })}
+                >
+                  {SESSION_RECURRENCE_LABEL[type]}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {monthlyNotice && <p className="typo-caption2 text-text-alternative">{monthlyNotice}</p>}
+        </div>
       </ScheduleFormField>
 
       {/* 반복 종료 */}
       {hasRecurrence && (
         <ScheduleFormField label="반복 종료">
-          <div className="flex flex-col gap-100">
+          <div className="flex flex-col gap-200">
             <CalendarPicker
               value={session.recurrenceEndDate}
               onChange={(v) => onSessionChange({ recurrenceEndDate: v })}
@@ -148,7 +154,7 @@ function SessionScheduleForm({
               maxDate={recurrenceMaxDate}
             />
             {!isRecurrenceEndValid && (
-              <p className="typo-caption2 text-state-error pt-1">
+              <p className="typo-caption2 text-state-error">
                 반복 종료 일자는 종료 일자 이후여야 합니다.
               </p>
             )}

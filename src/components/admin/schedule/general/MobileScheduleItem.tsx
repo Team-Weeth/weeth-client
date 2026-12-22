@@ -4,7 +4,11 @@ import { ScheduleTag } from '@/components/admin/schedule/general/ScheduleTag';
 import { ScheduleDeleteAlertDialog } from '@/components/admin/schedule/modal/ScheduleDeleteAlertDialog';
 import { SCHEDULE_TYPE_LABEL } from '@/constants/admin/schedule.constants';
 import type { Schedule } from '@/types/admin/schedule';
-import { getDayLabel, getDayOfMonth, formatScheduleDateTime } from '@/utils/admin/scheduleUtils';
+import {
+  getDayLabel,
+  getDayOfMonth,
+  formatScheduleDateTimeRange,
+} from '@/utils/admin/scheduleUtils';
 
 interface MobileScheduleItemProps extends React.HTMLAttributes<HTMLElement> {
   schedule: Schedule;
@@ -45,7 +49,9 @@ function MobileScheduleItem({
           </ScheduleTag>
         </div>
         <div className="flex flex-col items-start gap-[6px] pt-200">
-          <ScheduleTag icon="calendar">{formatScheduleDateTime(schedule.start)}</ScheduleTag>
+          <ScheduleTag icon="calendar" className="h-auto min-h-6 break-keep whitespace-normal">
+            {formatScheduleDateTimeRange(schedule.start, schedule.end)}
+          </ScheduleTag>
           {schedule.location && <ScheduleTag icon="location">{schedule.location}</ScheduleTag>}
         </div>
         <div className="flex justify-end gap-200 pt-200">
