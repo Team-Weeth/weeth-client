@@ -66,7 +66,14 @@ function CategorySelector({
             <BreadcrumbItem className="typo-button1 text-text-strong">{channelName}</BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
-        <Icon src={ArrowDownIcon} size={20} className="text-icon-normal" />
+        <Icon
+          src={ArrowDownIcon}
+          size={20}
+          className={cn(
+            'text-icon-normal transition-transform duration-200 motion-reduce:transition-none',
+            open && 'rotate-180',
+          )}
+        />
       </DropdownMenuTrigger>
 
       <DropdownMenuContent
