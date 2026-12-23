@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
 import { isDateRangeValid } from '@/components/admin/schedule/modal/types';
+import { useScheduleFormDraftState } from '@/hooks/admin/useScheduleFormDraft';
 import { useCardinals } from '@/hooks/queries/useCardinalsQuery';
 import { useCreateSchedule } from '@/hooks/queries/admin/useAdminScheduleQueries';
 import {
@@ -21,9 +21,15 @@ interface UseCreateScheduleFormOptions {
 
 /** 일반 일정 생성의 폼 상태·검증·저장. PC 생성 모달과 모바일 생성 페이지 공용 */
 function useCreateScheduleForm({ cardinalNumber, onClose }: UseCreateScheduleFormOptions) {
-  const [initialForm] = useState<ScheduleFormState>(createEmptyScheduleForm);
-  const [form, setForm] = useState<ScheduleFormState>(initialForm);
-  const [selectedCardinal, setSelectedCardinal] = useState<number | null>(null);
+  const [initialForm] = useScheduleFormDraftState<ScheduleFormState>(
+    'initialForm',
+    createEmptyScheduleForm,
+  );
+  const [form, setForm] = useScheduleFormDraftState<ScheduleFormState>('form', () => initialForm);
+  const [selectedCardinal, setSelectedCardinal] = useScheduleFormDraftState<number | null>(
+    'selectedCardinal',
+    () => null,
+  );
   const cardinal = selectedCardinal ?? cardinalNumber;
   const { mutate, isPending } = useCreateSchedule();
   const { data: cardinals } = useCardinals();

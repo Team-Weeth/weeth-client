@@ -83,11 +83,10 @@ jest.mock('@/components/admin/schedule/modal/EditScheduleModal', () => ({
 jest.mock('@/components/admin/schedule/modal/EditSessionModal', () => ({
   EditSessionModal: jest.fn(() => null),
 }));
-// 수정 페이지의 폼은 각자의 테스트에서 검증. 입력값 유지 확인용 입력란만 있는 대역
+// 수정 페이지의 폼은 각자의 테스트에서, 전환 중 입력값 유지는 ScheduleFormWidthSwitch에서 검증
 jest.mock('@/components/admin/schedule/general/MobileScheduleEditPage', () => ({
   MobileScheduleEditPage: ({ onClose }: { onClose: () => void }) => (
     <section aria-label="일반 일정 수정">
-      <input aria-label="초안" />
       <button type="button" onClick={onClose}>
         닫기
       </button>
@@ -251,7 +250,7 @@ describe('ScheduleManagementContent (integration)', () => {
     expect(screen.getByRole('heading', { name: '일정 관리', hidden: true })).toBeVisible();
   });
 
-  it('모바일에서 연 생성 페이지는 폭이 넓어져도 입력값을 유지한다', async () => {
+  it('생성 페이지를 연 채 폭이 넓어지면 모달로 바뀐다', async () => {
     const { rerender } = render(<ScheduleManagementContent />, {
       wrapper: createWrapper(createQueryClient()),
     });
@@ -259,14 +258,13 @@ describe('ScheduleManagementContent (integration)', () => {
     await user.click(screen.getByRole('button', { name: '일정 생성' }));
     (await screen.findByRole('button', { name: '일반 일정' })).focus();
     await user.keyboard('{Enter}');
-    const title = screen.getByPlaceholderText('예 : 중간고사 기간');
-    await user.type(title, '중간고사');
+    expect(screen.getByRole('region', { name: '일반 일정 생성' })).toBeInTheDocument();
 
     jest.mocked(useIsTablet).mockReturnValue(true);
     rerender(<ScheduleManagementContent />);
 
-    expect(screen.getByPlaceholderText('예 : 중간고사 기간')).toHaveValue('중간고사');
-    expect(screen.queryByRole('dialog', { name: '일정 생성' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: '일반 일정 생성' })).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: '일정 생성' })).toBeInTheDocument();
   });
 
   it('모바일 상세 화면이 떠 있는 동안 페이지 투어를 보류하고, 돌아오면 해제한다', async () => {
@@ -442,23 +440,23 @@ describe('ScheduleManagementContent (integration)', () => {
       },
     );
 
-    it('모바일에서 연 수정 페이지는 폭이 넓어져도 입력값을 유지한다', async () => {
+    it('수정 페이지를 연 채 폭이 넓어지면 모달로 바뀐다', async () => {
       const { rerender } = render(<ScheduleManagementContent />, {
         wrapper: createWrapper(createQueryClient()),
       });
       const user = userEvent.setup();
       await openMobileDetail(user, '팀 회의');
       await user.click(screen.getByRole('button', { name: '수정' }));
-      await user.type(await screen.findByRole('textbox', { name: '초안' }), '바뀐 제목');
+      await screen.findByRole('region', { name: '일반 일정 수정' });
 
       jest.mocked(useIsTablet).mockReturnValue(true);
       rerender(<ScheduleManagementContent />);
 
-      expect(screen.getByRole('textbox', { name: '초안' })).toHaveValue('바뀐 제목');
-      expect(EditScheduleModal).not.toHaveBeenCalled();
+      expect(screen.queryByRole('region', { name: '일반 일정 수정' })).not.toBeInTheDocument();
+      expect(jest.mocked(EditScheduleModal).mock.lastCall?.[0].open).toBe(true);
     });
 
-    it('태블릿 이상에서 연 수정 모달은 폭이 좁아져도 유지한다', async () => {
+    it('수정 모달을 연 채 폭이 좁아지면 페이지로 바뀐다', async () => {
       jest.mocked(useIsTablet).mockReturnValue(true);
       const { rerender } = render(<ScheduleManagementContent />, {
         wrapper: createWrapper(createQueryClient()),
@@ -473,8 +471,7 @@ describe('ScheduleManagementContent (integration)', () => {
       jest.mocked(useIsTablet).mockReturnValue(false);
       rerender(<ScheduleManagementContent />);
 
-      expect(jest.mocked(EditScheduleModal).mock.lastCall?.[0].open).toBe(true);
-      expect(screen.queryByRole('region', { name: '일반 일정 수정' })).not.toBeInTheDocument();
+      expect(screen.getByRole('region', { name: '일반 일정 수정' })).toBeInTheDocument();
     });
   });
 

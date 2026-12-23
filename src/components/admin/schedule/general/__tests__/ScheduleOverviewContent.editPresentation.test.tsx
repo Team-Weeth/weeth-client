@@ -1,7 +1,8 @@
-import { useState } from 'react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ScheduleOverviewContent } from '@/components/admin/schedule/general/ScheduleOverviewContent';
+import { useScheduleFormDraftState } from '@/hooks/admin/useScheduleFormDraft';
+import { createQueryClient, createWrapper } from '@/test-utils/query';
 import type { Schedule } from '@/types/admin/schedule';
 import type { AdminSessionGroup } from '@/types/admin/session';
 
@@ -39,9 +40,9 @@ const mockSessionGroup: AdminSessionGroup = {
   ],
 };
 
-/** 다시 마운트되면 입력값이 사라지는 편집기 대역. 초안 유지 여부 확인용 */
+/** 실제 폼처럼 입력값을 보관소에 두는 편집기 대역. 전환 뒤 유지 여부 확인용 */
 function MockEditor({ name, onClose }: { name: string; onClose: () => void }) {
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useScheduleFormDraftState('draft', () => '');
   return (
     <section aria-label={name}>
       <input aria-label="초안" value={draft} onChange={(e) => setDraft(e.target.value)} />
@@ -113,7 +114,9 @@ jest.mock('@/components/admin/schedule/modal/EditSessionModal', () => ({
 
 function renderAt(width: 'mobile' | 'tablet') {
   mockIsTablet = width === 'tablet';
-  const view = render(<ScheduleOverviewContent />);
+  const view = render(<ScheduleOverviewContent />, {
+    wrapper: createWrapper(createQueryClient()),
+  });
   return {
     resizeTo: (next: 'mobile' | 'tablet') => {
       mockIsTablet = next === 'tablet';
@@ -130,7 +133,7 @@ const tabletScheduleEditButton = () =>
     .getAllByRole('button', { name: '수정' })
     .find((button) => button.closest('article') === null) as HTMLElement;
 
-describe('ScheduleOverviewContent 생성·수정 방식 고정', () => {
+describe('ScheduleOverviewContent 생성·수정 방식 전환', () => {
   beforeAll(() => {
     // jsdom에 ResizeObserver 없음. 탭 칩 위치 측정용이라 동작 없는 대역으로 충분
     global.ResizeObserver = class {
@@ -140,7 +143,7 @@ describe('ScheduleOverviewContent 생성·수정 방식 고정', () => {
     } as unknown as typeof ResizeObserver;
   });
 
-  it('모바일에서 시작한 일정 수정은 폭이 넓어져도 입력값을 유지한다', async () => {
+  it('일정 수정 중 폭이 넓어지면 입력값을 유지한 채 모달로 바뀐다', async () => {
     const user = userEvent.setup();
     const { resizeTo } = renderAt('mobile');
 
@@ -148,12 +151,12 @@ describe('ScheduleOverviewContent 생성·수정 방식 고정', () => {
     await user.type(screen.getByRole('textbox', { name: '초안' }), '바뀐 제목');
     resizeTo('tablet');
 
-    expect(screen.getByRole('region', { name: '일정 수정 페이지' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: '일정 수정 모달' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: '초안' })).toHaveValue('바뀐 제목');
-    expect(screen.queryByRole('region', { name: '일정 수정 모달' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: '일정 수정 페이지' })).not.toBeInTheDocument();
   });
 
-  it('모바일에서 시작한 세션 수정은 폭이 넓어져도 입력값을 유지한다', async () => {
+  it('세션 수정 중 폭이 넓어지면 입력값을 유지한 채 모달로 바뀐다', async () => {
     const user = userEvent.setup();
     const { resizeTo } = renderAt('mobile');
 
@@ -162,12 +165,12 @@ describe('ScheduleOverviewContent 생성·수정 방식 고정', () => {
     await user.type(screen.getByRole('textbox', { name: '초안' }), '바뀐 제목');
     resizeTo('tablet');
 
-    expect(screen.getByRole('region', { name: '세션 수정 페이지' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: '세션 수정 모달' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: '초안' })).toHaveValue('바뀐 제목');
-    expect(screen.queryByRole('region', { name: '세션 수정 모달' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: '세션 수정 페이지' })).not.toBeInTheDocument();
   });
 
-  it('태블릿 이상에서 시작한 수정은 폭이 좁아져도 모달을 유지한다', async () => {
+  it('수정 중 폭이 좁아지면 입력값을 유지한 채 페이지로 바뀐다', async () => {
     const user = userEvent.setup();
     const { resizeTo } = renderAt('tablet');
 
@@ -176,12 +179,12 @@ describe('ScheduleOverviewContent 생성·수정 방식 고정', () => {
     await user.type(screen.getByRole('textbox', { name: '초안' }), '바뀐 제목');
     resizeTo('mobile');
 
-    expect(screen.getByRole('region', { name: '일정 수정 모달' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: '일정 수정 페이지' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: '초안' })).toHaveValue('바뀐 제목');
-    expect(screen.queryByRole('region', { name: '일정 수정 페이지' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: '일정 수정 모달' })).not.toBeInTheDocument();
   });
 
-  it('모바일에서 시작한 생성은 페이지로 열리고, 폭이 넓어져도 입력값을 유지한다', async () => {
+  it('모바일 생성은 페이지로 열리고, 폭이 넓어지면 입력값을 유지한 채 모달로 바뀐다', async () => {
     const user = userEvent.setup();
     const { resizeTo } = renderAt('mobile');
 
@@ -190,16 +193,16 @@ describe('ScheduleOverviewContent 생성·수정 방식 고정', () => {
     await user.type(screen.getByRole('textbox', { name: '초안' }), '새 세션');
     resizeTo('tablet');
 
-    expect(screen.getByRole('region', { name: '생성 페이지 SESSION' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: '생성 모달' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: '초안' })).toHaveValue('새 세션');
-    expect(screen.queryByRole('region', { name: '생성 모달' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /생성 페이지/ })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: '닫기' }));
-    expect(screen.queryByRole('region', { name: '생성 페이지 SESSION' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: '생성 모달' })).not.toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /세션/ })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('태블릿 이상에서 시작한 생성은 모달로 열린다', async () => {
+  it('태블릿 이상 생성은 모달로 열리고, 폭이 좁아지면 페이지로 바뀐다', async () => {
     const user = userEvent.setup();
     const { resizeTo } = renderAt('tablet');
 
@@ -207,8 +210,8 @@ describe('ScheduleOverviewContent 생성·수정 방식 고정', () => {
     expect(await screen.findByRole('region', { name: '생성 모달' })).toBeInTheDocument();
     resizeTo('mobile');
 
-    expect(screen.getByRole('region', { name: '생성 모달' })).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: /생성 페이지/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: '생성 페이지 EVENT' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: '생성 모달' })).not.toBeInTheDocument();
   });
 
   it('폭이 바뀐 뒤 닫으면 다음 수정은 바뀐 폭의 방식으로 연다', async () => {
@@ -218,7 +221,7 @@ describe('ScheduleOverviewContent 생성·수정 방식 고정', () => {
     await user.click(mobileScheduleEditButton());
     resizeTo('tablet');
     await user.click(screen.getByRole('button', { name: '닫기' }));
-    expect(screen.queryByRole('region', { name: '일정 수정 페이지' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /일정 수정/ })).not.toBeInTheDocument();
 
     await user.click(tabletScheduleEditButton());
 

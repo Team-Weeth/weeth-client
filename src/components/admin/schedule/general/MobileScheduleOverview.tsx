@@ -225,7 +225,7 @@ function MobileScheduleOverview({
 
   // 생성·수정 페이지는 목록과 같은 자리에 띄우고, 목록은 언마운트하지 않고 hidden으로 숨김
   // 돌아왔을 때 검색·탭뿐 아니라 회차 펼침 상태와 목록 스크롤 위치까지 유지하기 위함
-  // `className`(`tablet:hidden`)은 목록에만 적용. 입력 중 폭이 넓어져도 입력하던 페이지를 그대로 유지
+  // `className`(`tablet:hidden`)은 목록에만 적용. 저장 중 폭이 넓어져도 요청이 끝날 때까지 페이지를 유지
   const sessionEditContext = editSession
     ? resolveSessionEditContext(editSession.target, editSession.parentGroup)
     : null;
