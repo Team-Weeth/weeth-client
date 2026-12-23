@@ -5,7 +5,7 @@ import { NextRequest } from 'next/server';
 import { GET } from '@/app/api/download/route';
 import { FILE_URL_ENVIRONMENTS, toFileUrl } from '@/test-utils/fileUrlEnvironments';
 
-const STORAGE_KEY = 'POST/2026-10/f474b69c-a73c-4ae9-83be-8053f681419c_Leets(8)D_9주차.pdf';
+const STORAGE_KEY = 'POST/2026-10/00000000-0000-4000-8000-000000000001_Sample(1)A_2주차.pdf';
 
 function requestDownload(url: string, fileName: string) {
   const params = new URLSearchParams({ url, fileName });
@@ -26,7 +26,7 @@ describe('GET /api/download', () => {
     async (env) => {
       const res = await requestDownload(
         toFileUrl(env.responseOrigin, STORAGE_KEY),
-        'Leets(8)D_9주차.pdf',
+        'Sample(1)A_2주차.pdf',
       );
 
       expect(res.status).toBe(200);
@@ -35,7 +35,7 @@ describe('GET /api/download', () => {
       // inline이면 브라우저가 PDF 뷰어로 연다
       expect(disposition.startsWith('attachment;')).toBe(true);
       expect(decodeURIComponent(disposition.split("filename*=UTF-8''")[1])).toBe(
-        'Leets(8)D_9주차.pdf',
+        'Sample(1)A_2주차.pdf',
       );
     },
   );

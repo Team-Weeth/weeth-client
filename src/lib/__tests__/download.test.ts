@@ -1,7 +1,7 @@
 import { buildDownloadUrl, isNativeApp, openOriginalInNativeApp } from '@/lib/download';
 
 const FILE_URL =
-  'https://cdn.weeth.kr/COMMENT/2026-12/d56c9295-5819-415a-b00a-220f69c7e9b5_empty_sample.pdf';
+  'https://cdn.weeth.kr/COMMENT/2026-12/00000000-0000-4000-8000-000000000002_empty_sample.pdf';
 
 function setNativePlatform(isNative: boolean | undefined) {
   const win = window as Window & { Capacitor?: { isNativePlatform: () => boolean } };

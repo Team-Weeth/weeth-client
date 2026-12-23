@@ -1,6 +1,6 @@
 import { resolveContentFileUrls } from '@/lib/board/resolveContentFileUrls';
 
-const STORAGE_KEY = 'POST/2026-10/f474b69c-a73c-4ae9-83be-8053f681419c_Leets(8)D_9주차.pdf';
+const STORAGE_KEY = 'POST/2026-10/00000000-0000-4000-8000-000000000001_Sample(1)A_2주차.pdf';
 const S3_URL = `https://weeth-s3-prod.s3.ap-northeast-2.amazonaws.com/${encodeURI(STORAGE_KEY)}`;
 const CDN_URL = `https://cdn.weeth.kr/${encodeURI(STORAGE_KEY)}`;
 

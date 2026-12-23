@@ -36,7 +36,7 @@ function isImageFileByType(contentType: string): boolean {
 
 /**
  * 저장 키 형식(`{uuid}_원본파일명`)의 UUID 접두사를 제거한다.
- * 원본 파일명에 든 언더바(`Leets(8)D_9주차.pdf`)나 날짜·hex처럼 보이는 접두사(`20240315_회의록.pdf`)는
+ * 원본 파일명에 든 언더바(`Sample(1)A_2주차.pdf`)나 날짜·hex처럼 보이는 접두사(`20240315_회의록.pdf`)는
  * 보존해야 하므로 정식 UUID 형태만 제거한다.
  */
 const UUID_PREFIX_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_/i;

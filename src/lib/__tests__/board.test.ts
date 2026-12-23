@@ -69,7 +69,7 @@ describe('isImageFileByType', () => {
 
 describe('stripUuidPrefix', () => {
   it.each([
-    ['f474b69c-a73c-4ae9-83be-8053f681419c_Leets(8)D_9주차.pdf', 'Leets(8)D_9주차.pdf'],
+    ['00000000-0000-4000-8000-000000000001_Sample(1)A_2주차.pdf', 'Sample(1)A_2주차.pdf'],
     ['F474B69C-A73C-4AE9-83BE-8053F681419C_photo.jpg', 'photo.jpg'],
   ])('UUID 접두사를 제거한다: %s', (input, expected) => {
     expect(stripUuidPrefix(input)).toBe(expected);
@@ -77,7 +77,7 @@ describe('stripUuidPrefix', () => {
 
   it.each([
     'nounderscore',
-    'Leets(8)D_9주차.pdf',
+    'Sample(1)A_2주차.pdf',
     'my_file.jpg',
     '회의록 [최종]_v2 #1.hwp',
     '20240315_회의록.pdf',

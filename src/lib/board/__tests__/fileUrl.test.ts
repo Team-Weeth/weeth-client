@@ -9,8 +9,8 @@ import { FILE_URL_ENVIRONMENTS, fileUrlsIn, toFileUrl } from '@/test-utils/fileU
 import type { FileItem } from '@/types/file';
 
 const STORAGE_KEYS = [
-  'POST/2026-10/f474b69c-a73c-4ae9-83be-8053f681419c_Leets(8)D_9주차.pdf',
-  'POST/2026-10/6b93fe99-e212-452e-9110-4898e216661d_회의록 [최종] #2 & Q&A.png',
+  'POST/2026-10/00000000-0000-4000-8000-000000000001_Sample(1)A_2주차.pdf',
+  'POST/2026-10/00000000-0000-4000-8000-000000000003_회의록 [최종] #2 & Q&A.png',
 ];
 
 function makeFileItem(overrides: Partial<FileItem>): FileItem {
@@ -80,8 +80,8 @@ describe('storageKey 원문 비교', () => {
   it.each(FILE_URL_ENVIRONMENTS)(
     '$name 환경: 파일명에 원래 든 %20과 공백을 서로 구분한다',
     (env) => {
-      const literalKey = 'POST/2026-10/6b93fe99-e212-452e-9110-4898e216661d_report%20final.png';
-      const spaceKey = 'POST/2026-10/6b93fe99-e212-452e-9110-4898e216661d_report final.png';
+      const literalKey = 'POST/2026-10/00000000-0000-4000-8000-000000000003_report%20final.png';
+      const spaceKey = 'POST/2026-10/00000000-0000-4000-8000-000000000003_report final.png';
       const literal = fileUrlsIn(env, literalKey);
 
       expect(literal.contentUrl).toContain('report%2520final.png');

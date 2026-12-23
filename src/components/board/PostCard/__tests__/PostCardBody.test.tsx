@@ -129,8 +129,8 @@ describe('PostCardBody', () => {
 
   describe('파일 첨부 카드 (HTML 렌더링 경로)', () => {
     const STORAGE_KEY =
-      'POST/2026-10/f474b69c-a73c-4ae9-83be-8053f681419c_Leets(8)D_9주차 [최종].pdf';
-    const ORIGINAL_NAME = 'Leets(8)D_9주차 [최종].pdf';
+      'POST/2026-10/00000000-0000-4000-8000-000000000001_Sample(1)A_2주차 [최종].pdf';
+    const ORIGINAL_NAME = 'Sample(1)A_2주차 [최종].pdf';
 
     function attachmentHtml(src: string, fileName?: string) {
       const nameAttr = fileName === undefined ? '' : ` data-file-name="${fileName}"`;
@@ -174,7 +174,7 @@ describe('PostCardBody', () => {
 
     it('data-file-name은 UUID처럼 보여도 원본 파일명으로 그대로 쓴다', () => {
       const { contentUrl } = fileUrlsIn(FILE_URL_ENVIRONMENTS[0], STORAGE_KEY);
-      const explicitName = 'f474b69c-a73c-4ae9-83be-8053f681419c_report.pdf';
+      const explicitName = '00000000-0000-4000-8000-000000000001_report.pdf';
 
       render(<PostCardBody content={attachmentHtml(contentUrl, explicitName)} />);
 

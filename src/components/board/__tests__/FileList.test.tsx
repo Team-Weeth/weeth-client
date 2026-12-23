@@ -47,7 +47,7 @@ describe('FileList', () => {
       render(
         <FileList
           files={[
-            makeFile({ fileName: 'Leets(8)D_9주차.pdf', fileUrl: 'https://cdn.weeth.kr/a.pdf' }),
+            makeFile({ fileName: 'Sample(1)A_2주차.pdf', fileUrl: 'https://cdn.weeth.kr/a.pdf' }),
           ]}
         />,
       );
@@ -55,8 +55,8 @@ describe('FileList', () => {
       const href = new URL(link.getAttribute('href')!, 'http://localhost');
       expect(href.pathname).toBe('/api/download');
       expect(href.searchParams.get('url')).toBe('https://cdn.weeth.kr/a.pdf');
-      expect(href.searchParams.get('fileName')).toBe('Leets(8)D_9주차.pdf');
-      expect(link).toHaveAttribute('download', 'Leets(8)D_9주차.pdf');
+      expect(href.searchParams.get('fileName')).toBe('Sample(1)A_2주차.pdf');
+      expect(link).toHaveAttribute('download', 'Sample(1)A_2주차.pdf');
       // 새 창으로 열면 PDF는 다운로드되지 않고 브라우저 뷰어로 열린다
       expect(link).not.toHaveAttribute('target');
     });

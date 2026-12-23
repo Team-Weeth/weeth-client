@@ -7,7 +7,7 @@ function decodedFileNameStar(header: string): string {
 
 describe('buildAttachmentDisposition', () => {
   it.each([
-    'Leets(8)D_9주차.pdf',
+    'Sample(1)A_2주차.pdf',
     '회의록 최종본.hwp',
     "[공지] 1차 발표 #2 & Q&A (수정)'s.pptx",
     '100% 완료!.zip',
@@ -23,7 +23,7 @@ describe('buildAttachmentDisposition', () => {
   });
 
   it('ASCII 폴백 filename에는 비ASCII 문자를 치환한다', () => {
-    expect(buildAttachmentDisposition('9주차.pdf')).toContain('filename="9__.pdf"');
+    expect(buildAttachmentDisposition('2주차.pdf')).toContain('filename="2__.pdf"');
   });
 
   it.each([
