@@ -1,7 +1,10 @@
 import { onlineManager } from '@tanstack/react-query';
 import { renderHook, waitFor, act } from '@testing-library/react';
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
-import { SESSION_CREATE_TIMEOUT_MESSAGE } from '@/constants/admin/schedule.constants';
+import {
+  EVENT_CREATE_TIMEOUT_MESSAGE,
+  SESSION_CREATE_TIMEOUT_MESSAGE,
+} from '@/constants/admin/schedule.constants';
 import { adminScheduleApi } from '@/lib/apis/adminSchedule';
 import { adminQueryKeys } from '@/hooks/queries/admin/adminQueryKeys';
 import { createQueryClient, createWrapper } from '@/test-utils/query';
@@ -550,6 +553,56 @@ describe('저장 중 다시 저장', () => {
       expect(api).toHaveBeenCalledTimes(2);
     },
   );
+});
+
+describe('권한이 해제된 뒤 저장', () => {
+  it.each([
+    [21103, '동아리 멤버가 아니어서 처리할 수 없어요.'],
+    [21104, '관리자 권한이 없어 처리할 수 없어요.'],
+    [21106, '비활성 멤버는 처리할 수 없어요.'],
+  ])('%s이면 원인을 안내한다', async (code, message) => {
+    jest.mocked(adminScheduleApi.createEvent).mockRejectedValue(createAxiosError(code));
+    const { result } = renderHook(() => useCreateSchedule(), {
+      wrapper: createWrapper(createQueryClient()),
+    });
+
+    act(() => result.current.mutate({} as never));
+
+    await waitFor(() => expect(mockToastError).toHaveBeenCalledWith(message));
+  });
+});
+
+describe('일반 일정 생성 시간 초과', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('생성 여부 확인을 안내하고 목록을 바로, 잠시 뒤 한 번 더 조회한다', async () => {
+    jest
+      .mocked(adminScheduleApi.createEvent)
+      .mockRejectedValue(new AxiosError('timeout', AxiosError.ECONNABORTED));
+    const qc = createQueryClient();
+    const invalidateSpy = jest.spyOn(qc, 'invalidateQueries');
+    const { result } = renderHook(() => useCreateSchedule(), { wrapper: createWrapper(qc) });
+
+    await act(async () => {
+      result.current.mutate({} as never);
+      await jest.advanceTimersByTimeAsync(0);
+    });
+
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: EVENT_CREATE_TIMEOUT_MESSAGE }),
+    );
+    expect(mockToastError).not.toHaveBeenCalled();
+    expect(invalidateSpy).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(10_000);
+    });
+    expect(invalidateSpy).toHaveBeenCalledTimes(2);
+    expect(invalidateSpy).toHaveBeenLastCalledWith({
+      queryKey: adminQueryKeys.schedules('club-1'),
+    });
+  });
 });
 
 describe('오프라인에서 저장·삭제', () => {
