@@ -42,6 +42,14 @@ describe('ScheduleItem', () => {
     expect(screen.getByText('회의실 A')).toBeInTheDocument();
   });
 
+  it.each([
+    ['2026-06-20T12:00:00', '6월 20일 오전 10:00 ~ 오후 12:00'],
+    ['2026-06-22T18:00:00', '6월 20일 오전 10:00 ~ 6월 22일 오후 6:00'],
+  ])('종료가 %s이면 기간을 "%s"로 표시한다', (end, expected) => {
+    renderItem(createSchedule({ end }));
+    expect(screen.getByText(expected)).toBeInTheDocument();
+  });
+
   it('장소가 없으면 장소 태그를 표시하지 않는다', () => {
     renderItem(createSchedule({ location: '' }));
 

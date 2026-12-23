@@ -15,7 +15,7 @@ import type { Schedule, ScheduleType } from '@/types/admin/schedule';
 import type { ScheduleDetail } from '@/types/calendar';
 
 interface AdminScheduleMobileScreenProps {
-  /** 생성 페이지가 자리를 대신하는 동안 숨길지 여부 */
+  /** 생성·수정 페이지가 자리를 대신하는 동안 숨길지 여부 */
   hidden?: boolean;
   year: number;
   month: number;

@@ -3,13 +3,16 @@
 import { useState } from 'react';
 import { useSessionMutations } from '@/hooks/admin/useSessionMutations';
 import { useAdminSessionDetail } from '@/hooks/queries/admin/useAdminScheduleQueries';
+import { RECURRENCE_PERIOD_MESSAGE } from '@/constants/admin/schedule.constants';
 import { RECURRING_SESSION_DELETE_COPY } from '@/constants/admin/session.constants';
 import { isDateRangeValid } from '@/components/admin/schedule/modal/types';
 import {
   isFormChanged,
+  isRecurrencePeriodValid,
   isScheduleTitleValid,
   toInitialScheduleForm,
 } from '@/utils/admin/scheduleFormUtils';
+import { deriveSessionStatus } from '@/utils/admin/sessionUtils';
 import type { DiscardSource } from '@/hooks/admin/useEditScheduleForm';
 import type {
   ScheduleFormState,
@@ -29,7 +32,7 @@ interface UseEditSessionFormOptions {
   /**
    * 반복 그룹의 자식 세션을 수정 중인지 여부.
    * - true: "이후 모두 삭제"는 이 세션 + 이후 세션만 삭제 (THIS_AND_FUTURE)
-   * - false: "이후 모두 삭제"는 그룹 전체 삭제 (submitDeleteGroup)
+   * - false: 묶음 자체를 수정 중. 저장은 전체 회차에 적용하고, 삭제는 그룹 전체 삭제 (submitDeleteGroup)
    */
   isChildOfRecurringGroup?: boolean;
   /** 반복 세션일 때만 값이 있음 (그룹 전체 삭제용) */
@@ -117,13 +120,20 @@ function useEditSessionForm({
     isFormChanged(form, initialForm) ||
     sessionOptions.cardinal !== initialOptions.cardinal ||
     recurrenceChanged;
+  const isPeriodValid =
+    !recurrenceChanged || sessionOptions.recurrenceType === 'NONE' || isRecurrencePeriodValid(form);
   // 반복 설정을 바꾸지 않았으면 전송하지 않으므로 검증에서 제외 (칸이 숨겨진 동안 저장이 막히는 것도 방지)
   const isRecurrenceEndValid =
+    // 종료 일자가 1년을 넘은 오류는 일자 선택란에만 표시
+    !isPeriodValid ||
     !recurrenceChanged ||
     sessionOptions.recurrenceType === 'NONE' ||
     sessionOptions.recurrenceEndDate >= form.endDate;
   const isValid =
-    isScheduleTitleValid(form.title) && isDateRangeValid(form) && isRecurrenceEndValid;
+    isScheduleTitleValid(form.title) &&
+    isDateRangeValid(form) &&
+    isPeriodValid &&
+    isRecurrenceEndValid;
 
   const updateForm = (patch: Partial<ScheduleFormState>) => {
     setForm((prev) => ({ ...prev, ...patch }));
@@ -151,16 +161,19 @@ function useEditSessionForm({
     const scope: SessionUpdateScope = type === 'all' ? 'THIS_AND_FUTURE' : 'THIS_ONLY';
     submitUpdate(sessionId, toUpdateBody(form, sessionOptions, initialOptions), scope, false, {
       onSuccess: onClose,
+      // '이후 모두'는 이 회차가 가장 이르므로, 두 범위 모두 이 회차의 저장된 일시만 확인하면 충분
+      includesEnded: deriveSessionStatus('OPEN', detail.start, detail.end) === 'COMPLETED',
     });
   };
 
   /**
-   * 반복 세션이면 저장 범위를 묻고, 단일 세션이면 바로 저장.
+   * 반복 세션의 한 회차를 수정하면 저장 범위를 묻고, 단일 세션이면 바로 저장.
+   * 묶음 자체를 수정하면 `sessionId`가 첫 회차라 '이후 모두'가 전체 회차에 적용되므로 범위를 묻지 않음
    * 반복 세션의 반복 설정 변경은 '이 세션 및 이후'로만 가능해(서버 20312) 범위를 묻지 않음
    */
   const submit = () => {
     if (!isValid || isUpdating) return;
-    if (isRecurring && recurrenceChanged) runUpdate('all');
+    if (isRecurring && (recurrenceChanged || !isChildOfRecurringGroup)) runUpdate('all');
     else if (isRecurring) setSaveConfirmOpen(true);
     else runUpdate('this');
   };
@@ -212,6 +225,7 @@ function useEditSessionForm({
     sessionOptions,
     updateSessionOptions,
     isRecurrenceEndValid,
+    dateRangeError: isPeriodValid ? undefined : RECURRENCE_PERIOD_MESSAGE,
     hasChanges,
     isValid,
     isPending: isUpdating,

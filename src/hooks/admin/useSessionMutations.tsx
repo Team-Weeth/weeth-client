@@ -25,6 +25,14 @@ interface SubmitOptions {
   onSuccess?: () => void;
 }
 
+interface SubmitUpdateOptions extends SubmitOptions {
+  /**
+   * 수정 범위에 종료된 세션이 있는지. 참이면 요청 전에 동의를 받음.
+   * 서버는 '이후 모두' 범위에서 자정에 마감 처리된 회차만 거부(20305)하므로, 단건 수정과 당일 종료된 세션은 화면에서 확인 필요
+   */
+  includesEnded?: boolean;
+}
+
 /**
  * 세션 update/delete/groupDelete mutation을 force=true 재요청 흐름과 함께 묶어 노출.
  * - 호출자는 submitXxx만 부르고, CLOSED 포함 시 다이얼로그가 자동으로 뜸
@@ -45,24 +53,30 @@ function useSessionMutations() {
     body: UpdateSessionBody,
     scope: SessionUpdateScope,
     force = false,
-    options?: SubmitOptions,
+    options?: SubmitUpdateOptions,
   ) => {
+    const confirmEndedSession = () =>
+      setForceConfirm({
+        title: '종료된 세션이 포함되어 있어요',
+        description:
+          scope === 'THIS_AND_FUTURE'
+            ? '이미 종료된 세션도 함께 수정할까요?'
+            : '이미 종료된 세션이에요. 그래도 수정할까요?',
+        actionLabel: scope === 'THIS_AND_FUTURE' ? '모두 수정' : '수정',
+        retry: () => submitUpdate(sessionId, body, scope, true, options),
+      });
+
+    if (!force && options?.includesEnded) {
+      confirmEndedSession();
+      return;
+    }
+
     updateSession(
       { sessionId, body, scope, force },
       {
         onSuccess: () => options?.onSuccess?.(),
         onError: (error) => {
-          if (!force && isSessionForceRequiredError(error)) {
-            setForceConfirm({
-              title: '종료된 세션이 포함되어 있어요',
-              description:
-                scope === 'THIS_AND_FUTURE'
-                  ? '이후 일정 중 이미 종료된 세션도 함께 수정할까요?'
-                  : '이미 종료된 세션이에요. 그래도 수정할까요?',
-              actionLabel: scope === 'THIS_AND_FUTURE' ? '모두 수정' : '수정',
-              retry: () => submitUpdate(sessionId, body, scope, true, options),
-            });
-          }
+          if (!force && isSessionForceRequiredError(error)) confirmEndedSession();
         },
       },
     );

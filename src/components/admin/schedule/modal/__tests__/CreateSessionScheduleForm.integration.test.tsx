@@ -21,7 +21,11 @@ function renderForm() {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <CreateSessionScheduleForm onClose={onClose} />
+      <CreateSessionScheduleForm
+        onClose={onClose}
+        hasChangesRef={{ current: false }}
+        requestCloseRef={{ current: null }}
+      />
     </QueryClientProvider>,
   );
   return onClose;

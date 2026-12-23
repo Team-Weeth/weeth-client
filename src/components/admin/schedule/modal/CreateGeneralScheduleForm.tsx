@@ -1,41 +1,56 @@
 'use client';
 
-import { Button } from '@/components/ui/Button';
+import type { RefObject } from 'react';
+import { CardinalSelectField } from '@/components/admin/schedule/general/CardinalSelectField';
+import { CreateModalLayout } from '@/components/admin/schedule/modal/CreateModalLayout';
 import { ScheduleFormBody } from '@/components/admin/schedule/modal/ScheduleFormBody';
+import { NO_CARDINAL_MESSAGE } from '@/constants/admin/schedule.constants';
 import { useCreateScheduleForm } from '@/hooks/admin/useCreateScheduleForm';
-import { SCHEDULE_MODAL_FOOTER_CLASS } from './constants';
 
 interface CreateGeneralScheduleFormProps {
   cardinalNumber: number | null;
   onClose: () => void;
+  hasChangesRef: RefObject<boolean>;
+  requestCloseRef: RefObject<(() => void) | null>;
 }
 
-function CreateGeneralScheduleForm({ cardinalNumber, onClose }: CreateGeneralScheduleFormProps) {
-  const { form, updateForm, isValid, isPending, submit } = useCreateScheduleForm({
-    cardinalNumber,
-    onClose,
-  });
+function CreateGeneralScheduleForm({
+  cardinalNumber,
+  onClose,
+  hasChangesRef,
+  requestCloseRef,
+}: CreateGeneralScheduleFormProps) {
+  const {
+    form,
+    updateForm,
+    cardinal,
+    setCardinal,
+    hasChanges,
+    hasNoCardinal,
+    isValid,
+    isPending,
+    submit,
+  } = useCreateScheduleForm({ cardinalNumber, onClose });
 
   return (
-    <>
-      <div className="scrollbar-none min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain px-700 [-webkit-overflow-scrolling:touch]">
-        <ScheduleFormBody
-          form={form}
-          onFormChange={updateForm}
-          titleLabel="일정 제목"
-          titlePlaceholder="ex)중간고사 기간"
-        />
-      </div>
-
-      <div className={SCHEDULE_MODAL_FOOTER_CLASS}>
-        <Button variant="secondary" size="lg" onClick={onClose}>
-          취소
-        </Button>
-        <Button variant="primary" size="lg" disabled={!isValid || isPending} onClick={submit}>
-          저장
-        </Button>
-      </div>
-    </>
+    <CreateModalLayout
+      title="일반 일정 생성"
+      hasChanges={hasChanges}
+      onClose={onClose}
+      saveDisabled={!isValid || isPending}
+      onSave={submit}
+      errorMessage={hasNoCardinal ? NO_CARDINAL_MESSAGE : undefined}
+      hasChangesRef={hasChangesRef}
+      requestCloseRef={requestCloseRef}
+    >
+      <ScheduleFormBody
+        form={form}
+        onFormChange={updateForm}
+        titleLabel="일정 제목"
+        titlePlaceholder="ex)중간고사 기간"
+        afterTitle={<CardinalSelectField value={cardinal} onChange={setCardinal} />}
+      />
+    </CreateModalLayout>
   );
 }
 

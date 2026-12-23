@@ -105,6 +105,71 @@ describe('useSessionMutations', () => {
     expect(screen.getByRole('alertdialog', { name: '출석 데이터가 있어요' })).toBeInTheDocument();
   });
 
+  describe('종료된 세션이 포함된 수정', () => {
+    const body = {
+      title: '정기 모임',
+      content: '',
+      location: '',
+      start: '2026-06-04T19:00:00',
+      end: '2026-06-04T21:00:00',
+    };
+
+    it.each([
+      ['THIS_ONLY', '수정'],
+      ['THIS_AND_FUTURE', '모두 수정'],
+    ] as const)(
+      '%s 범위면 요청 전에 확인하고, 동의하면 force=true로 한 번만 저장한다',
+      async (scope, label) => {
+        const user = userEvent.setup();
+        const { hook, rerenderDialogs } = renderMutations();
+
+        act(() =>
+          hook.result.current.submitUpdate(10, body, scope, false, { includesEnded: true }),
+        );
+        rerenderDialogs();
+        expect(
+          screen.getByRole('alertdialog', { name: '종료된 세션이 포함되어 있어요' }),
+        ).toBeInTheDocument();
+        expect(mockUpdateSession).not.toHaveBeenCalled();
+
+        await user.click(screen.getByRole('button', { name: label }));
+
+        expect(mockUpdateSession).toHaveBeenCalledTimes(1);
+        expect(mockUpdateSession).toHaveBeenCalledWith(
+          { sessionId: 10, body, scope, force: true },
+          expect.anything(),
+        );
+      },
+    );
+
+    it('취소하면 저장을 요청하지 않는다', async () => {
+      const user = userEvent.setup();
+      const { hook, rerenderDialogs } = renderMutations();
+
+      act(() =>
+        hook.result.current.submitUpdate(10, body, 'THIS_ONLY', false, { includesEnded: true }),
+      );
+      rerenderDialogs();
+      await user.click(screen.getByRole('button', { name: '취소' }));
+      rerenderDialogs();
+
+      expect(mockUpdateSession).not.toHaveBeenCalled();
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    });
+
+    it('종료된 세션이 없으면 확인 없이 저장한다', () => {
+      const { hook, rerenderDialogs } = renderMutations();
+
+      act(() =>
+        hook.result.current.submitUpdate(10, body, 'THIS_ONLY', false, { includesEnded: false }),
+      );
+      rerenderDialogs();
+
+      expect(mockUpdateSession).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    });
+  });
+
   it('반복 설정 수정이 마감 회차 포함(20305)으로 거부되면 확인 후 같은 본문으로 force=true 재요청한다', async () => {
     mockUpdateSession.mockImplementationOnce((_vars, options) =>
       options?.onError?.(createAxiosError(20305)),

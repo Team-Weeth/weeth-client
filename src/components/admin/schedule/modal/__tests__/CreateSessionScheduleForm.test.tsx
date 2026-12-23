@@ -68,6 +68,8 @@ jest.mock('@/components/admin/schedule/modal/SessionScheduleForm', () => ({
 describe('CreateSessionScheduleForm', () => {
   const defaultProps = {
     onClose: jest.fn(),
+    hasChangesRef: { current: false },
+    requestCloseRef: { current: null },
   };
 
   beforeEach(() => {

@@ -7,10 +7,12 @@ import { createQueryClient, createWrapper } from '@/test-utils/query';
 import { toDateInputValue } from '@/utils/shared/date';
 import type { ScheduleType } from '@/types/admin/schedule';
 
+let mockCardinals = [{ id: 1, cardinalNumber: 7 }];
+
 jest.mock('@/stores', () => ({ useClubId: () => 'club-1' }));
 jest.mock('@/stores/useToastStore', () => ({ toastError: jest.fn(), toastSuccess: jest.fn() }));
 jest.mock('@/hooks/queries/useCardinalsQuery', () => ({
-  useCardinals: () => ({ data: [{ id: 1, cardinalNumber: 7 }] }),
+  useCardinals: () => ({ data: mockCardinals }),
 }));
 jest.mock('@/lib/apis/adminSchedule', () => ({
   adminScheduleApi: { createEvent: jest.fn(), createSession: jest.fn() },
@@ -19,10 +21,10 @@ jest.mock('@/lib/apis/adminSchedule', () => ({
 const createEvent = adminScheduleApi.createEvent as jest.Mock;
 const createSession = adminScheduleApi.createSession as jest.Mock;
 
-function renderPage(type: ScheduleType) {
+function renderPage(type: ScheduleType, cardinalNumber: number | null = 7) {
   const onClose = jest.fn();
   const view = render(
-    <MobileScheduleCreatePage type={type} cardinalNumber={7} onClose={onClose} />,
+    <MobileScheduleCreatePage type={type} cardinalNumber={cardinalNumber} onClose={onClose} />,
     {
       wrapper: createWrapper(createQueryClient()),
     },
@@ -36,6 +38,7 @@ const backButton = () => screen.getByRole('button', { name: '뒤로 가기' });
 
 describe('MobileScheduleCreatePage (integration)', () => {
   beforeEach(() => {
+    mockCardinals = [{ id: 1, cardinalNumber: 7 }];
     createEvent.mockReset().mockResolvedValue({ data: { data: null } });
     createSession.mockReset().mockResolvedValue({ data: { data: null } });
   });
@@ -58,6 +61,17 @@ describe('MobileScheduleCreatePage (integration)', () => {
       end: `${today}T23:55:00`,
     });
   });
+
+  it.each<ScheduleType>(['EVENT', 'SESSION'])(
+    '%s: 기수가 없으면 저장할 수 없는 이유를 표시한다',
+    (type) => {
+      mockCardinals = [];
+      renderPage(type, null);
+
+      expect(screen.getByRole('alert')).toHaveTextContent('등록된 기수가 없어 저장할 수 없습니다.');
+      expect(saveButton()).toBeDisabled();
+    },
+  );
 
   it('반복 세션을 저장하면 고른 기수와 반복 설정으로 요청하고 닫는다', async () => {
     const { user, onClose } = renderPage('SESSION');

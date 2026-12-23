@@ -1,5 +1,5 @@
-import { resolveSessionEditContext } from '@/utils/admin/scheduleFormUtils';
-import type { AdminSession, AdminSessionGroup } from '@/types/admin/session';
+import { countRecurringSessions, resolveSessionEditContext } from '@/utils/admin/scheduleFormUtils';
+import type { AdminSession, AdminSessionGroup, SessionRecurrenceType } from '@/types/admin/session';
 
 function createSession(overrides: Partial<AdminSession> = {}): AdminSession {
   return {
@@ -71,5 +71,22 @@ describe('resolveSessionEditContext', () => {
 
   it('회차가 없는 그룹이면 대상 세션이 없다', () => {
     expect(resolveSessionEditContext(createGroup({ sessions: [] })).sessionId).toBeNull();
+  });
+});
+
+describe('countRecurringSessions', () => {
+  it.each<[SessionRecurrenceType, string, string, number]>([
+    ['DAILY', '2026-12-22', '2027-12-22', 366],
+    ['DAILY', '2027-12-22', '2028-12-22', 367],
+    ['DAILY', '2026-12-22', '2026-12-22', 1],
+    ['WEEKLY', '2026-12-01', '2026-12-22', 4],
+    ['WEEKLY', '2026-12-01', '2026-12-21', 3],
+    ['MONTHLY', '2026-12-31', '2027-02-28', 3],
+    ['MONTHLY', '2026-12-31', '2027-02-27', 2],
+    ['MONTHLY', '2026-12-15', '2027-12-15', 13],
+    ['MONTHLY', '2026-12-15', '2027-01-14', 1],
+    ['WEEKLY', '2026-12-22', '2026-12-21', 0],
+  ])('%s %s~%s: %i개', (type, start, end, count) => {
+    expect(countRecurringSessions(start, end, type)).toBe(count);
   });
 });

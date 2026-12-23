@@ -81,6 +81,17 @@ export function formatScheduleDateTime(dateString: string): string {
   return `${month}월 ${day}일 ${period} ${displayHours}:${displayMinutes}`;
 }
 
+/**
+ * 일정 기간. 하루 일정은 날짜를 한 번만 표시.
+ * 예: "12월 22일 오후 2:00 ~ 오후 4:00", "12월 24일 오전 10:00 ~ 12월 29일 오후 6:00"
+ */
+export function formatScheduleDateTimeRange(start: string, end: string): string {
+  const startText = formatScheduleDateTime(start);
+  const endText = formatScheduleDateTime(end);
+  if (start.slice(0, 10) !== end.slice(0, 10)) return `${startText} ~ ${endText}`;
+  return `${startText} ~ ${endText.split(' ').slice(2).join(' ')}`;
+}
+
 export function formatYearMonth(year: number, month: number): string {
   return `${year}.${String(month).padStart(2, '0')}`;
 }
