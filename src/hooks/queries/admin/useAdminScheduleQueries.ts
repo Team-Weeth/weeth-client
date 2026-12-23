@@ -9,6 +9,7 @@ import {
 import { isAxiosError } from 'axios';
 
 import {
+  EVENT_CREATE_TIMEOUT_MESSAGE,
   SCHEDULE_ERROR_MESSAGE,
   SCHEDULE_QUERY_FAILURE_OPTIONS,
   SESSION_CREATE_TIMEOUT_MESSAGE,
@@ -25,6 +26,7 @@ import type {
   UpdateSessionBody,
 } from '@/types/admin/session';
 import { MutationCallbacks } from '@/types';
+import { useSingleFlightMutation } from '@/hooks/useSingleFlightMutation';
 import { adminScheduleEditDetailQueryOptions } from '@/hooks/queries/admin/useAdminScheduleDetailQuery';
 import { addYearsToDateInput, toDateInputValue } from '@/utils/shared/date';
 import { toCalendarGridRange } from '@/utils/shared/calendar';
@@ -64,6 +66,13 @@ function isTimeoutError(error: unknown): boolean {
 const TIMEOUT_REFETCH_DELAY_MS = 10_000;
 
 export { isSessionForceRequiredError, isSessionInProgressDeleteError };
+
+/** 시간 초과로 결과를 알 수 없을 때 확인을 안내하고, 저장된 일정이 보이도록 목록을 다시 조회 */
+function handleCreateTimeout(message: string, refetch: () => void) {
+  toast({ title: message, variant: 'warning', duration: 6000 });
+  refetch();
+  setTimeout(refetch, TIMEOUT_REFETCH_DELAY_MS);
+}
 
 /** 반복 수정은 다른 회차도 바꾸므로, 화면에 없는 상세 캐시를 제거해 다음에 열 때 예전 값이 먼저 보이는 것을 방지 */
 function removeInactiveScheduleDetails(queryClient: QueryClient, clubId: string | null) {
@@ -188,14 +197,22 @@ export function useCreateSchedule() {
   const clubId = useClubId();
   const queryClient = useQueryClient();
 
-  return useMutation({
+  const refetchSchedules = () => {
+    queryClient.invalidateQueries({ queryKey: adminQueryKeys.schedules(clubId) });
+  };
+
+  return useSingleFlightMutation({
     networkMode: SAVE_NETWORK_MODE,
     mutationFn: (body: CreateEventBody) => adminScheduleApi.createEvent(clubId!, body),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.schedules(clubId) });
+      refetchSchedules();
       toastSuccess('일정이 생성되었습니다');
     },
     onError: (error) => {
+      if (isTimeoutError(error)) {
+        handleCreateTimeout(EVENT_CREATE_TIMEOUT_MESSAGE, refetchSchedules);
+        return;
+      }
       const code = isAxiosError(error) ? error.response?.data?.code : undefined;
       toastError(code ? (SCHEDULE_ERROR_MESSAGE[code] ?? undefined) : undefined);
     },
@@ -211,7 +228,7 @@ export function useCreateSession(callback?: MutationCallbacks) {
     queryClient.invalidateQueries({ queryKey: adminQueryKeys.schedules(clubId) });
   };
 
-  return useMutation({
+  return useSingleFlightMutation({
     networkMode: SAVE_NETWORK_MODE,
     mutationFn: (body: CreateSessionBody) => adminScheduleApi.createSession(clubId!, body),
     onSuccess: () => {
@@ -221,9 +238,7 @@ export function useCreateSession(callback?: MutationCallbacks) {
     },
     onError: (error) => {
       if (isTimeoutError(error)) {
-        toast({ title: SESSION_CREATE_TIMEOUT_MESSAGE, variant: 'warning', duration: 6000 });
-        refetchSchedules();
-        setTimeout(refetchSchedules, TIMEOUT_REFETCH_DELAY_MS);
+        handleCreateTimeout(SESSION_CREATE_TIMEOUT_MESSAGE, refetchSchedules);
         callback?.onError?.(error);
         return;
       }
@@ -245,7 +260,7 @@ export function useUpdateSession(callback?: MutationCallbacks) {
   const clubId = useClubId();
   const queryClient = useQueryClient();
 
-  return useMutation({
+  return useSingleFlightMutation({
     networkMode: SAVE_NETWORK_MODE,
     mutationFn: ({ sessionId, body, scope, force }: UpdateSessionVariables) =>
       adminScheduleApi.updateSession(clubId!, sessionId, body, { scope, force }),
@@ -337,7 +352,7 @@ export function useUpdateSchedule() {
   const clubId = useClubId();
   const queryClient = useQueryClient();
 
-  return useMutation({
+  return useSingleFlightMutation({
     networkMode: SAVE_NETWORK_MODE,
     mutationFn: ({ eventId, body }: { eventId: number; body: UpdateEventBody }) =>
       adminScheduleApi.updateEvent(clubId!, eventId, body),

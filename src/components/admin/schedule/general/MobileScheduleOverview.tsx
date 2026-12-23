@@ -28,6 +28,7 @@ import { formatShortYearMonth } from '@/utils/admin/scheduleUtils';
 import { resolveSessionEditContext } from '@/utils/admin/scheduleFormUtils';
 import { tourTarget } from '@/tours/target';
 import { ADMIN_SCHEDULE_OVERVIEW_MOBILE_TARGETS } from '@/tours/definitions/admin-schedule-overview-mobile';
+import { matchesSearch } from '@/utils/shared/matchesSearch';
 import type { Cardinal } from '@/types/admin/cardinal';
 import type { Schedule, ScheduleType } from '@/types/admin/schedule';
 import type { AdminSession, AdminSessionGroup } from '@/types/admin/session';
@@ -68,6 +69,8 @@ function EmptyMessage({ children }: { children: React.ReactNode }) {
 interface MobileSessionCardListProps {
   emptyMessage: string;
   sessions: AdminSessionGroup[];
+  collapsedGroups: ReadonlySet<number | null>;
+  onToggleGroup: (groupId: number | null) => void;
   onEditGroup: (group: AdminSessionGroup) => void;
   onEditSession: (session: AdminSession) => void;
 }
@@ -76,21 +79,11 @@ interface MobileSessionCardListProps {
 function MobileSessionCardList({
   emptyMessage,
   sessions,
+  collapsedGroups,
+  onToggleGroup,
   onEditGroup,
   onEditSession,
 }: MobileSessionCardListProps) {
-  // 기본값이 펼침이라 접은 그룹만 기억. 월 이동으로 목록이 바뀌어도 새로 나타난 그룹은 펼친 상태로 표시
-  const [collapsedGroups, setCollapsedGroups] = useState<Set<number | null>>(() => new Set());
-
-  const toggle = (groupId: number | null) => {
-    setCollapsedGroups((prev) => {
-      const next = new Set(prev);
-      if (next.has(groupId)) next.delete(groupId);
-      else next.add(groupId);
-      return next;
-    });
-  };
-
   if (sessions.length === 0) return <EmptyMessage>{emptyMessage}</EmptyMessage>;
 
   return (
@@ -105,7 +98,7 @@ function MobileSessionCardList({
           }
           group={group}
           expanded={!collapsedGroups.has(group.groupId)}
-          onToggle={() => toggle(group.groupId)}
+          onToggle={() => onToggleGroup(group.groupId)}
           onEditGroup={onEditGroup}
           onEditSession={onEditSession}
         />
@@ -137,6 +130,9 @@ interface MobileScheduleOverviewProps {
   isSessionLoading: boolean;
   isSessionError: boolean;
   onRetrySessions: () => void;
+  /** 접은 반복 그룹. 나머지는 펼친 상태로 표시 */
+  collapsedGroups: ReadonlySet<number | null>;
+  onToggleGroup: (groupId: number | null) => void;
   onEditSchedule: (schedule: Schedule) => void;
   onDeleteSchedule: (schedule: Schedule) => void;
   onEditGroup: (group: AdminSessionGroup) => void;
@@ -181,6 +177,8 @@ function MobileScheduleOverview({
   isSessionLoading,
   isSessionError,
   onRetrySessions,
+  collapsedGroups,
+  onToggleGroup,
   onEditSchedule,
   onDeleteSchedule,
   onEditGroup,
@@ -210,10 +208,8 @@ function MobileScheduleOverview({
     onFilterChange(filter);
   };
 
-  const query = searchValue.trim().toLowerCase();
-  const filteredSessions = query
-    ? sessionGroups.filter((g) => g.title.toLowerCase().includes(query))
-    : sessionGroups;
+  const query = searchValue.trim();
+  const filteredSessions = sessionGroups.filter((g) => matchesSearch(g.title, query));
 
   const closeSearch = () => {
     onSearchValueChange('');
@@ -229,7 +225,7 @@ function MobileScheduleOverview({
 
   // 생성·수정 페이지는 목록과 같은 자리에 띄우고, 목록은 언마운트하지 않고 hidden으로 숨김
   // 돌아왔을 때 검색·탭뿐 아니라 회차 펼침 상태와 목록 스크롤 위치까지 유지하기 위함
-  // `className`(`tablet:hidden`)은 목록에만 적용. 입력 중 폭이 넓어져도 입력하던 페이지를 그대로 유지
+  // `className`(`tablet:hidden`)은 목록에만 적용. 저장 중 폭이 넓어져도 요청이 끝날 때까지 페이지를 유지
   const sessionEditContext = editSession
     ? resolveSessionEditContext(editSession.target, editSession.parentGroup)
     : null;
@@ -432,6 +428,8 @@ function MobileScheduleOverview({
               <MobileSessionCardList
                 emptyMessage={query ? NO_SEARCH_RESULT_MESSAGE : '아직 등록된 세션이 없어요'}
                 sessions={filteredSessions}
+                collapsedGroups={collapsedGroups}
+                onToggleGroup={onToggleGroup}
                 onEditGroup={onEditGroup}
                 onEditSession={onEditSession}
               />

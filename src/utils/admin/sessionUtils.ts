@@ -98,28 +98,30 @@ function toSessionEndTimestamp(start: string, end: string): number {
 function deriveStatusFromTimestamps(
   startMs: number,
   endMs: number,
+  now: number,
 ): 'SCHEDULED' | 'OPEN' | 'COMPLETED' {
   if (Number.isNaN(startMs) || Number.isNaN(endMs)) return 'SCHEDULED';
 
-  const now = Date.now();
   if (now < startMs) return 'SCHEDULED';
   if (now >= endMs) return 'COMPLETED';
   return 'OPEN';
 }
 
-/** 회차(단일 세션 포함) 상태. COMPLETED/CANCELED는 서버 상태 유지, 그 외에는 시작·종료 시각으로 판정 */
+/** 회차(단일 세션 포함) 상태. COMPLETED/CANCELED는 서버 상태 유지, 그 외에는 시작·종료 시각으로 판정. 화면 표시는 `useCurrentMinute` 값을 now로 전달해야 시각이 지날 때 갱신 */
 export function deriveSessionStatus(
   status: SessionStatus,
   start: string,
   end: string,
+  now = Date.now(),
 ): SessionStatus {
   if (status === 'COMPLETED' || status === 'CANCELED') return status;
-  return deriveStatusFromTimestamps(toKSTTimestamp(start), toSessionEndTimestamp(start, end));
+  return deriveStatusFromTimestamps(toKSTTimestamp(start), toSessionEndTimestamp(start, end), now);
 }
 
 /** 세션 묶음 상태. 첫 회차 시작부터 마지막 회차 종료까지 진행 중으로 판정. 단일 세션은 회차 하나인 묶음 */
 export function deriveSessionGroupStatus(
   group: Pick<AdminSessionGroup, 'status' | 'startDate' | 'endDate' | 'sessions'>,
+  now = Date.now(),
 ): SessionStatus {
   if (group.status === 'COMPLETED' || group.status === 'CANCELED') return group.status;
 
@@ -129,17 +131,25 @@ export function deriveSessionGroupStatus(
     return deriveStatusFromTimestamps(
       toKSTTimestamp(`${group.startDate}T00:00:00`),
       toKSTTimestamp(`${group.endDate ?? group.startDate}T23:59:59`),
+      now,
     );
   }
   return deriveStatusFromTimestamps(
     toKSTTimestamp(first.start),
     toSessionEndTimestamp(last.start, last.end),
+    now,
   );
 }
 
 /** 모바일 출석 관리 링크 표시 여부. 출석은 시작 10분 전부터 가능하므로 예정이어도 당일이면 표시 */
-export function canManageAttendance(status: SessionStatus, start: string): boolean {
-  return status !== 'SCHEDULED' || toKSTDateStr(start) === toKSTDateStr(new Date().toISOString());
+export function canManageAttendance(
+  status: SessionStatus,
+  start: string,
+  now = Date.now(),
+): boolean {
+  return (
+    status !== 'SCHEDULED' || toKSTDateStr(start) === toKSTDateStr(new Date(now).toISOString())
+  );
 }
 
 /**

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { matchesSearch } from '@/utils/shared/matchesSearch';
 import type { AttendanceMember } from '@/types/admin/attendance';
 
 type CardState = 'collapsed' | 'expanded' | 'editing';
@@ -30,9 +31,9 @@ function useAttendanceCard({
 
   const filteredMembers = members.filter(
     (m) =>
-      m.name?.includes(searchQuery) ||
-      m.studentId?.includes(searchQuery) ||
-      m.department?.includes(searchQuery),
+      matchesSearch(m.name, searchQuery) ||
+      matchesSearch(m.studentId, searchQuery) ||
+      matchesSearch(m.department, searchQuery),
   );
 
   const isEditing = cardState === 'editing';

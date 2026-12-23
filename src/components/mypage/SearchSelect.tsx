@@ -6,6 +6,7 @@ import { cn } from '@/lib/cn';
 import { Icon } from '@/components/ui/Icon';
 import { Input } from '@/components/ui/Input';
 import { useClickOutside } from '@/hooks/useClickOutside';
+import { matchesSearch } from '@/utils/shared/matchesSearch';
 
 interface SearchSelectProps {
   value: string;
@@ -32,9 +33,7 @@ function SearchSelect({
   const close = () => setOpen(false);
   const ref = useClickOutside<HTMLDivElement>(close);
 
-  const filtered = [
-    ...new Set(options.filter((o) => o.toLowerCase().includes(query.toLowerCase()))),
-  ];
+  const filtered = [...new Set(options.filter((o) => matchesSearch(o, query)))];
 
   const handleSelect = (option: string) => {
     onChange(option);

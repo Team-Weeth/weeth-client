@@ -23,6 +23,11 @@ import { useClubId } from '@/stores';
 import { useCardinalSelector } from '@/hooks/useCardinalSelector';
 import { useLastTarget } from '@/hooks/useLastTarget';
 import { useMonthNavigator } from '@/hooks/useMonthNavigator';
+import {
+  createScheduleFormDraftStore,
+  ScheduleFormDraftContext,
+} from '@/hooks/admin/useScheduleFormDraft';
+import { useIsScheduleFormInPage } from '@/hooks/admin/useScheduleFormPresentation';
 import { useIsTablet } from '@/hooks/useIsTablet';
 import { useSessionMutations } from '@/hooks/admin/useSessionMutations';
 import {
@@ -77,12 +82,8 @@ function ScheduleManagementContent() {
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [createType, setCreateType] = useState<ScheduleType>('EVENT');
-  // 생성을 시작한 폭의 방식(모바일 페이지 / 모달)으로 고정. 입력 중 폭에 따라 바꾸면 폼이 다시 마운트되어 입력값 유실
-  const [isCreatingInPage, setIsCreatingInPage] = useState(false);
   const [detailTarget, setDetailTarget] = useState<Schedule | null>(null);
   const [editTarget, setEditTarget] = useState<Schedule | null>(null);
-  // 수정을 시작한 폭의 방식(모바일 페이지 / 모달)으로 고정. 이유는 위 isCreatingInPage와 같음
-  const [isEditingInPage, setIsEditingInPage] = useState(false);
   // 다이얼로그가 닫히는 애니메이션 동안에도 문구가 유지되도록 대상과 열림 상태를 분리한다.
   const [deleteConfirmTarget, setDeleteConfirmTarget] = useState<Schedule | null>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -96,6 +97,9 @@ function ScheduleManagementContent() {
     isRetrying: boolean;
   } | null>(null);
   const isTablet = useIsTablet();
+  // 폭이 바뀌면 페이지와 모달을 서로 바꾸고, 입력값은 보관소로 이어감
+  const isFormInPage = useIsScheduleFormInPage();
+  const [formDraft] = useState(createScheduleFormDraftStore);
   // 닫히는 애니메이션 동안에도 모달 내용이 유지되도록 마지막 대상으로 렌더링
   const detailModalTarget = useLastTarget(detailTarget);
   const editModalTarget = useLastTarget(editTarget);
@@ -233,7 +237,7 @@ function ScheduleManagementContent() {
     runWithParentGroup(schedule, 'edit', (group) => {
       setParentGroup(group);
       setDetailTarget(null);
-      setIsEditingInPage(!isTablet);
+      formDraft.clear();
       setEditTarget(schedule);
     });
   };
@@ -286,19 +290,19 @@ function ScheduleManagementContent() {
 
   const openCreate = (tab: ScheduleType) => {
     setCreateType(tab);
-    setIsCreatingInPage(!isTablet);
+    formDraft.clear();
     setIsCreateOpen(true);
   };
 
-  const isCreatePageOpen = isCreateOpen && isCreatingInPage;
-  const pageEditTarget = isEditingInPage ? editTarget : null;
+  const isCreatePageOpen = isCreateOpen && isFormInPage;
+  const pageEditTarget = isFormInPage ? editTarget : null;
   const isFormPageOpen = isCreatePageOpen || pageEditTarget !== null;
   const closeEdit = () => setEditTarget(null);
   // '전체'면 null로 두고 생성 폼에서 직접 선택
   const createCardinalNumber = activeCardinal?.cardinalNumber ?? null;
 
   return (
-    <>
+    <ScheduleFormDraftContext value={formDraft}>
       {isCreatePageOpen && (
         <MobileScheduleCreatePage
           type={createType}
@@ -413,12 +417,14 @@ function ScheduleManagementContent() {
       </AdminPageContainer>
 
       {/* Modals (shared between mobile and desktop) */}
-      <CreateScheduleModal
-        open={isCreateOpen && !isCreatingInPage}
-        onOpenChange={setIsCreateOpen}
-        cardinalNumber={createCardinalNumber}
-        activeTab={createType}
-      />
+      {!isFormInPage && (
+        <CreateScheduleModal
+          open={isCreateOpen}
+          onOpenChange={setIsCreateOpen}
+          cardinalNumber={createCardinalNumber}
+          activeTab={createType}
+        />
+      )}
 
       {/* 태블릿 이상은 모달, 모바일은 위의 AdminScheduleMobileDetailView 화면으로 상세를 표시한다. */}
       {detailModalTarget && isTablet && (
@@ -435,7 +441,7 @@ function ScheduleManagementContent() {
         />
       )}
 
-      {!isEditingInPage && editModalTarget?.type === 'EVENT' && (
+      {!isFormInPage && editModalTarget?.type === 'EVENT' && (
         <EditScheduleModal
           key={editModalTarget.id}
           open={editTarget !== null}
@@ -447,7 +453,7 @@ function ScheduleManagementContent() {
         />
       )}
 
-      {!isEditingInPage && editModalTarget?.type === 'SESSION' && (
+      {!isFormInPage && editModalTarget?.type === 'SESSION' && (
         <EditSessionModal
           key={editModalTarget.id}
           open={editTarget !== null}
@@ -478,7 +484,7 @@ function ScheduleManagementContent() {
       />
 
       {forceConfirmDialog}
-    </>
+    </ScheduleFormDraftContext>
   );
 }
 

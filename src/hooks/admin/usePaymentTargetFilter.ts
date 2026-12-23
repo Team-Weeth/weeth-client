@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { matchesSearch } from '@/utils/shared/matchesSearch';
 import type { PaymentTarget } from '@/types/admin/dues';
 
 const PAGE_SIZE = 10;
@@ -30,9 +31,7 @@ function usePaymentTargetFilter(
         ? allTargets.filter((t) => selectedSet.has(t.paymentTargetInfo.clubMemberId))
         : allTargets.filter((t) => !selectedSet.has(t.paymentTargetInfo.clubMemberId));
 
-  const filteredTargets = search.trim()
-    ? byTab.filter((t) => t.paymentTargetInfo.name.includes(search.trim()))
-    : byTab;
+  const filteredTargets = byTab.filter((t) => matchesSearch(t.paymentTargetInfo.name, search));
 
   const totalPages = Math.max(1, Math.ceil(filteredTargets.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);

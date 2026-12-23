@@ -57,7 +57,7 @@ function AdminScheduleMobileSearch({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="일정 검색"
-            className="typo-body2 text-text-disabled placeholder:text-text-disabled min-w-0 flex-1 bg-transparent py-[2px] pl-200 focus:outline-none"
+            className="typo-body2 text-text-normal placeholder:text-text-disabled min-w-0 flex-1 bg-transparent py-[2px] pl-200 focus:outline-none"
           />
           {searchQuery && (
             <button

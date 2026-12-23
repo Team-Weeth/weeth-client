@@ -37,7 +37,7 @@ function AdminScheduleBottomBar({ overviewHref, onCreateClick }: AdminScheduleBo
         onClick={onCreateClick}
         {...tourTarget(ADMIN_SCHEDULE_MOBILE_TARGETS.createButton)}
       >
-        일정 추가
+        일정 생성
       </Button>
     </div>
   );

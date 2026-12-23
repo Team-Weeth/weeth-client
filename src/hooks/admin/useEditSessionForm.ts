@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useScheduleFormDraftState } from '@/hooks/admin/useScheduleFormDraft';
 import { useSessionMutations } from '@/hooks/admin/useSessionMutations';
 import { useAdminSessionDetail } from '@/hooks/queries/admin/useAdminScheduleQueries';
 import { RECURRENCE_PERIOD_MESSAGE } from '@/constants/admin/schedule.constants';
@@ -104,10 +105,17 @@ function useEditSessionForm({
 }: UseEditSessionFormOptions) {
   const { data: detail } = useAdminSessionDetail(sessionId);
 
-  const [initialForm] = useState<ScheduleFormState>(() => toInitialScheduleForm(detail));
-  const [form, setForm] = useState<ScheduleFormState>(initialForm);
-  const [initialOptions] = useState<SessionOptionsState>(() => toInitialSessionOptions(detail));
-  const [sessionOptions, setSessionOptions] = useState<SessionOptionsState>(initialOptions);
+  const [initialForm] = useScheduleFormDraftState<ScheduleFormState>('initialForm', () =>
+    toInitialScheduleForm(detail),
+  );
+  const [form, setForm] = useScheduleFormDraftState<ScheduleFormState>('form', () => initialForm);
+  const [initialOptions] = useScheduleFormDraftState<SessionOptionsState>('initialOptions', () =>
+    toInitialSessionOptions(detail),
+  );
+  const [sessionOptions, setSessionOptions] = useScheduleFormDraftState<SessionOptionsState>(
+    'sessionOptions',
+    () => initialOptions,
+  );
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [saveConfirmOpen, setSaveConfirmOpen] = useState(false);
   const [discardSource, setDiscardSource] = useState<DiscardSource | null>(null);

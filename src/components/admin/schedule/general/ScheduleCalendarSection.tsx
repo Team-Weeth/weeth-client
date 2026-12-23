@@ -201,6 +201,8 @@ function ScheduleCalendarSection({
           // 달력도 실패했으면 달력의 [다시 시도]가 함께 재조회하므로 버튼을 중복 표시하지 않음
           onRetry={isError ? undefined : onRetryUpcoming}
           onScheduleClick={onScheduleClick}
+          // 열 너비가 내용에 맞춰지므로(auto), 긴 제목이 열을 넓히지 않게 너비 계산에서 제외
+          className="contain-inline-size"
         />
       </div>
     </div>

@@ -7,6 +7,7 @@ import { SessionStatusTag } from '@/components/admin/schedule/session/SessionSta
 import EditIcon from '@/assets/icons/edit.svg';
 import SubdirectoryArrowRightIcon from '@/assets/icons/admin/ic_subdirectory_arrow_right.svg';
 import SmArrowRightIcon from '@/assets/icons/admin/ic_admin_sm_arrow_right.svg';
+import { useCurrentMinute } from '@/hooks/useCurrentMinute';
 import { buildAdminAttendancePath } from '@/utils/admin/attendancePath';
 import { deriveSessionStatus } from '@/utils/admin/sessionUtils';
 import { formatSessionDate, formatTimeRange } from '@/utils/admin/sessionScheduleListUtils';
@@ -22,7 +23,8 @@ interface SessionChildRowProps {
 function SessionChildRow({ session, isLast, onEdit }: SessionChildRowProps) {
   const router = useRouter();
   const clubId = useClubId();
-  const derivedStatus = deriveSessionStatus(session.status, session.start, session.end);
+  const now = useCurrentMinute();
+  const derivedStatus = deriveSessionStatus(session.status, session.start, session.end, now);
   const isOpen = derivedStatus === 'OPEN';
 
   return (
