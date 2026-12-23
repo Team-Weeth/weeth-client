@@ -26,6 +26,7 @@ import { useClubId } from '@/stores';
 import { WAX_EVENT_BANNER_HEIGHT } from '@/constants/waxEvent';
 import { useWaxEventBannerClosed } from '@/hooks/useWaxEventDismissal';
 import { useClubFeatures } from '@/providers/club-feature-provider';
+import { CalendarScheduleDetailError } from '@/components/calendar/CalendarScheduleDetailError';
 import { CalendarScheduleModal } from '@/components/calendar/CalendarScheduleModal';
 import { CalendarMobileScheduleDetailContentSkeleton } from '@/components/calendar/skeleton/CalendarMobileScheduleDetailContentSkeleton';
 
@@ -77,6 +78,7 @@ function CalendarMain({ className }: CalendarMainProps) {
     scrollKey,
     fullDetail,
     isDetailLoading,
+    detailError,
   } = useCalendarScheduleData(activeCardinal?.cardinalNumber);
 
   const { listRef, hasScrolled, onScroll } = useScrollableList(scrollKey);
@@ -172,6 +174,12 @@ function CalendarMain({ className }: CalendarMainProps) {
             />
           ) : isDetailLoading ? (
             <CalendarMobileScheduleDetailContentSkeleton />
+          ) : detailError ? (
+            <CalendarScheduleDetailError
+              {...detailError}
+              className="flex-1"
+              onClose={handleCloseScheduleDetail}
+            />
           ) : (
             <div className="flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <CalendarMobileScheduleDetailContent
@@ -192,6 +200,7 @@ function CalendarMain({ className }: CalendarMainProps) {
         schedule={fullDetail ?? selectedSchedule}
         clubId={clubId}
         isLoading={isDetailLoading}
+        error={detailError}
         onShare={handleShare}
       />
     </div>

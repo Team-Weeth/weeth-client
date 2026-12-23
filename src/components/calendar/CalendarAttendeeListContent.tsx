@@ -124,7 +124,8 @@ function CalendarAttendeeListContent({
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [isTablet, mobileHasMore, attendees.length]);
+    // 화면이 길면 더 불러온 뒤에도 감지 요소가 계속 보여 콜백이 다시 오지 않으므로, 개수가 늘 때마다 새로 관찰
+  }, [isTablet, mobileHasMore, mobileVisibleCount, attendees.length]);
 
   if (!isTablet) {
     const displayedAttendees = attendees.slice(0, mobileVisibleCount);
@@ -136,7 +137,7 @@ function CalendarAttendeeListContent({
             onScroll={(e) => setTableScrolled(e.currentTarget.scrollTop > 0)}
             className="max-h-[calc(100dvh-106px)] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
-            <Table wrapperClassName="overflow-x-visible">
+            <Table wrapperClassName="overflow-x-visible" className="table-fixed">
               <TableHeader className={cn('sticky top-0 z-10', tableScrolled && 'shadow-sm')}>
                 <TableRow className="bg-container-neutral-alternative hover:bg-container-neutral-alternative">
                   <TableHead className="text-text-alternative h-[48px] w-[110px]">이름</TableHead>
