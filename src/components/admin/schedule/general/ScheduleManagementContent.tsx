@@ -11,6 +11,8 @@ import {
 import { ScheduleCalendarSection } from '@/components/admin/schedule/general/ScheduleCalendarSection';
 import { AdminScheduleMobileScreen } from '@/components/admin/schedule/general/AdminScheduleMobileScreen';
 import { MobileScheduleCreatePage } from '@/components/admin/schedule/general/MobileScheduleCreatePage';
+import { MobileScheduleEditPage } from '@/components/admin/schedule/general/MobileScheduleEditPage';
+import { MobileSessionEditPage } from '@/components/admin/schedule/general/MobileSessionEditPage';
 import { CreateScheduleModal } from '@/components/admin/schedule/modal/CreateScheduleModal';
 import { EditScheduleModal } from '@/components/admin/schedule/modal/EditScheduleModal';
 import { EditSessionModal } from '@/components/admin/schedule/modal/EditSessionModal';
@@ -38,6 +40,7 @@ import {
   toMonthlyCalendarSchedules,
 } from '@/utils/admin/scheduleUtils';
 import { MAX_UPCOMING_SCHEDULES } from '@/constants/admin/schedule.constants';
+import { resolveSessionEditContext } from '@/utils/admin/scheduleFormUtils';
 import { toSessionStatus } from '@/utils/admin/sessionUtils';
 import { toDateInputValue } from '@/utils/shared/date';
 import {
@@ -48,8 +51,19 @@ import {
   toKSTDateStr,
 } from '@/utils/shared/calendar';
 import type { Schedule, ScheduleType } from '@/types/admin/schedule';
-import type { AdminSessionGroup, SessionUpdateScope } from '@/types/admin/session';
+import type { AdminSession, AdminSessionGroup, SessionUpdateScope } from '@/types/admin/session';
 import type { ScheduleDetail } from '@/types/calendar';
+
+function toAdminSession(schedule: Schedule): AdminSession {
+  return {
+    id: schedule.id,
+    cardinal: schedule.cardinal,
+    title: schedule.title,
+    start: schedule.start,
+    end: schedule.end,
+    status: toSessionStatus(schedule.sessionStatus, schedule.start, schedule.end),
+  };
+}
 
 function ScheduleManagementContent() {
   const clubId = useClubId();
@@ -66,6 +80,8 @@ function ScheduleManagementContent() {
   const [isCreatingInPage, setIsCreatingInPage] = useState(false);
   const [detailTarget, setDetailTarget] = useState<Schedule | null>(null);
   const [editTarget, setEditTarget] = useState<Schedule | null>(null);
+  // 수정을 시작한 폭의 방식(모바일 페이지 / 모달)으로 고정. 이유는 위 isCreatingInPage와 같음
+  const [isEditingInPage, setIsEditingInPage] = useState(false);
   // 다이얼로그가 닫히는 애니메이션 동안에도 문구가 유지되도록 대상과 열림 상태를 분리한다.
   const [deleteConfirmTarget, setDeleteConfirmTarget] = useState<Schedule | null>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -200,6 +216,7 @@ function ScheduleManagementContent() {
     runWithParentGroup(schedule, (group) => {
       setParentGroup(group);
       setDetailTarget(null);
+      setIsEditingInPage(!isTablet);
       setEditTarget(schedule);
     });
   };
@@ -245,6 +262,9 @@ function ScheduleManagementContent() {
   };
 
   const isCreatePageOpen = isCreateOpen && isCreatingInPage;
+  const pageEditTarget = isEditingInPage ? editTarget : null;
+  const isFormPageOpen = isCreatePageOpen || pageEditTarget !== null;
+  const closeEdit = () => setEditTarget(null);
   // '전체'면 null로 두고 생성 폼에서 직접 선택
   const createCardinalNumber = activeCardinal?.cardinalNumber ?? null;
 
@@ -258,9 +278,27 @@ function ScheduleManagementContent() {
         />
       )}
 
-      {/* 생성 페이지가 떠 있는 동안에는 선택 날짜·스크롤을 유지하도록 언마운트하지 않고 숨김 */}
+      {pageEditTarget?.type === 'EVENT' && (
+        <MobileScheduleEditPage
+          key={pageEditTarget.id}
+          schedule={pageEditTarget}
+          onClose={closeEdit}
+          onDelete={handleEditDelete}
+        />
+      )}
+
+      {pageEditTarget?.type === 'SESSION' && (
+        <MobileSessionEditPage
+          key={pageEditTarget.id}
+          {...resolveSessionEditContext(toAdminSession(pageEditTarget), parentGroup)}
+          sessionId={pageEditTarget.id}
+          onClose={closeEdit}
+        />
+      )}
+
+      {/* 생성·수정 페이지가 떠 있는 동안에는 선택 날짜·스크롤을 유지하도록 언마운트하지 않고 숨김 */}
       <AdminScheduleMobileScreen
-        hidden={isCreatePageOpen}
+        hidden={isFormPageOpen}
         year={year}
         month={month}
         selectedDate={selectedDate}
@@ -292,7 +330,7 @@ function ScheduleManagementContent() {
       />
 
       {/* Desktop view */}
-      <AdminPageContainer className={cn('hidden', !isCreatePageOpen && 'tablet:flex')}>
+      <AdminPageContainer className={cn('hidden', !isFormPageOpen && 'tablet:flex')}>
         <div className="tablet:p-700 flex min-w-0 flex-col p-400">
           {/* Header row */}
           <ScheduleManagementHeader
@@ -360,37 +398,26 @@ function ScheduleManagementContent() {
         />
       )}
 
-      {editModalTarget?.type === 'EVENT' && (
+      {!isEditingInPage && editModalTarget?.type === 'EVENT' && (
         <EditScheduleModal
           key={editModalTarget.id}
           open={editTarget !== null}
           onOpenChange={(open) => {
-            if (!open) setEditTarget(null);
+            if (!open) closeEdit();
           }}
           schedule={editModalTarget}
           onDelete={handleEditDelete}
         />
       )}
 
-      {editModalTarget?.type === 'SESSION' && (
+      {!isEditingInPage && editModalTarget?.type === 'SESSION' && (
         <EditSessionModal
           key={editModalTarget.id}
           open={editTarget !== null}
           onOpenChange={(open) => {
-            if (!open) setEditTarget(null);
+            if (!open) closeEdit();
           }}
-          target={{
-            id: editModalTarget.id,
-            cardinal: editModalTarget.cardinal,
-            title: editModalTarget.title,
-            start: editModalTarget.start,
-            end: editModalTarget.end,
-            status: toSessionStatus(
-              editModalTarget.sessionStatus,
-              editModalTarget.start,
-              editModalTarget.end,
-            ),
-          }}
+          target={toAdminSession(editModalTarget)}
           parentGroup={parentGroup}
         />
       )}

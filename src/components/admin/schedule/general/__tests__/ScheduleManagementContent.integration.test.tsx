@@ -4,6 +4,8 @@ import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { ScheduleManagementContent } from '@/components/admin/schedule/general/ScheduleManagementContent';
 import { ScheduleCalendarSection } from '@/components/admin/schedule/general/ScheduleCalendarSection';
+import { MobileSessionEditPage } from '@/components/admin/schedule/general/MobileSessionEditPage';
+import { EditScheduleModal } from '@/components/admin/schedule/modal/EditScheduleModal';
 import { EditSessionModal } from '@/components/admin/schedule/modal/EditSessionModal';
 import { useIsTablet } from '@/hooks/useIsTablet';
 import { useTourStore } from '@/stores/useTourStore';
@@ -77,10 +79,30 @@ jest.mock('@/components/admin/schedule/modal/CreateScheduleModal', () => ({
     open ? <div role="dialog" aria-label="일정 생성" /> : null,
 }));
 jest.mock('@/components/admin/schedule/modal/EditScheduleModal', () => ({
-  EditScheduleModal: () => null,
+  EditScheduleModal: jest.fn(() => null),
 }));
 jest.mock('@/components/admin/schedule/modal/EditSessionModal', () => ({
   EditSessionModal: jest.fn(() => null),
+}));
+// 수정 페이지의 폼은 각자의 테스트에서 검증. 입력값 유지 확인용 입력란만 있는 대역
+jest.mock('@/components/admin/schedule/general/MobileScheduleEditPage', () => ({
+  MobileScheduleEditPage: ({ onClose }: { onClose: () => void }) => (
+    <section aria-label="일반 일정 수정">
+      <input aria-label="초안" />
+      <button type="button" onClick={onClose}>
+        닫기
+      </button>
+    </section>
+  ),
+}));
+jest.mock('@/components/admin/schedule/general/MobileSessionEditPage', () => ({
+  MobileSessionEditPage: jest.fn(({ onClose }: { onClose: () => void }) => (
+    <section aria-label="세션 수정">
+      <button type="button" onClick={onClose}>
+        닫기
+      </button>
+    </section>
+  )),
 }));
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -164,6 +186,11 @@ function renderContent() {
 async function openMobileDetail(user: ReturnType<typeof userEvent.setup>, title: string) {
   await user.click(screen.getByRole('button', { name: new RegExp(title) }));
   await screen.findByRole('heading', { name: '일정 상세' });
+}
+
+async function openModalDetail(user: ReturnType<typeof userEvent.setup>, title: string) {
+  await user.click(screen.getByRole('button', { name: new RegExp(title) }));
+  await screen.findByRole('alertdialog');
 }
 
 describe('ScheduleManagementContent (integration)', () => {
@@ -390,14 +417,92 @@ describe('ScheduleManagementContent (integration)', () => {
     });
   });
 
+  describe('일정 수정 방식', () => {
+    it.each([
+      ['팀 회의', '일반 일정 수정'],
+      ['정기 세션', '세션 수정'],
+    ])(
+      '모바일에서 [%s]을 수정하면 모달 대신 페이지를 열고, 닫으면 캘린더로 돌아온다',
+      async (title, pageName) => {
+        const user = renderContent();
+        await openMobileDetail(user, title);
+
+        await user.click(screen.getByRole('button', { name: '수정' }));
+
+        const page = await screen.findByRole('region', { name: pageName });
+        expect(EditScheduleModal).not.toHaveBeenCalled();
+        expect(EditSessionModal).not.toHaveBeenCalled();
+        expect(screen.getByRole('heading', { name: '일정 관리', hidden: true })).not.toBeVisible();
+
+        await user.click(within(page).getByRole('button', { name: '닫기' }));
+        expect(page).not.toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: '일정 관리' })).toBeVisible();
+        expect(EditScheduleModal).not.toHaveBeenCalled();
+        expect(EditSessionModal).not.toHaveBeenCalled();
+      },
+    );
+
+    it('모바일에서 연 수정 페이지는 폭이 넓어져도 입력값을 유지한다', async () => {
+      const { rerender } = render(<ScheduleManagementContent />, {
+        wrapper: createWrapper(createQueryClient()),
+      });
+      const user = userEvent.setup();
+      await openMobileDetail(user, '팀 회의');
+      await user.click(screen.getByRole('button', { name: '수정' }));
+      await user.type(await screen.findByRole('textbox', { name: '초안' }), '바뀐 제목');
+
+      jest.mocked(useIsTablet).mockReturnValue(true);
+      rerender(<ScheduleManagementContent />);
+
+      expect(screen.getByRole('textbox', { name: '초안' })).toHaveValue('바뀐 제목');
+      expect(EditScheduleModal).not.toHaveBeenCalled();
+    });
+
+    it('태블릿 이상에서 연 수정 모달은 폭이 좁아져도 유지한다', async () => {
+      jest.mocked(useIsTablet).mockReturnValue(true);
+      const { rerender } = render(<ScheduleManagementContent />, {
+        wrapper: createWrapper(createQueryClient()),
+      });
+      const user = userEvent.setup();
+      await openModalDetail(user, '팀 회의');
+      await user.click(screen.getByRole('button', { name: '수정' }));
+      await waitFor(() =>
+        expect(jest.mocked(EditScheduleModal).mock.lastCall?.[0].open).toBe(true),
+      );
+
+      jest.mocked(useIsTablet).mockReturnValue(false);
+      rerender(<ScheduleManagementContent />);
+
+      expect(jest.mocked(EditScheduleModal).mock.lastCall?.[0].open).toBe(true);
+      expect(screen.queryByRole('region', { name: '일반 일정 수정' })).not.toBeInTheDocument();
+    });
+  });
+
   describe('반복 정기모임의 회차', () => {
     const SCOPE_DIALOG_NAME = /반복 설정이 되어있는 세션이에요/;
     const getEditModalProps = () => jest.mocked(EditSessionModal).mock.lastCall?.[0];
 
-    it('수정하면 세션이 속한 반복 그룹을 수정 모달에 넘긴다', async () => {
+    it('모바일에서 수정하면 세션이 속한 반복 그룹 정보를 수정 페이지에 넘긴다', async () => {
       mockSessionGroups([createGroup()]);
       const user = renderContent();
       await openMobileDetail(user, '정기 세션');
+
+      await user.click(screen.getByRole('button', { name: '수정' }));
+
+      await screen.findByRole('region', { name: '세션 수정' });
+      expect(jest.mocked(MobileSessionEditPage).mock.lastCall?.[0]).toMatchObject({
+        sessionId: 2,
+        groupId: 5,
+        isRecurring: true,
+        isChildOfRecurringGroup: true,
+      });
+    });
+
+    it('태블릿 이상에서 수정하면 세션이 속한 반복 그룹을 수정 모달에 넘긴다', async () => {
+      jest.mocked(useIsTablet).mockReturnValue(true);
+      mockSessionGroups([createGroup()]);
+      const user = renderContent();
+      await openModalDetail(user, '정기 세션');
 
       await user.click(screen.getByRole('button', { name: '수정' }));
 
@@ -408,9 +513,10 @@ describe('ScheduleManagementContent (integration)', () => {
     it.each([null, 'NONE'] as const)(
       '반복 유형이 %s인 단발 세션은 그룹 없이 수정 모달을 연다',
       async (recurrenceType) => {
+        jest.mocked(useIsTablet).mockReturnValue(true);
         mockSessionGroups([createGroup({ groupId: null, recurrenceType })]);
         const user = renderContent();
-        await openMobileDetail(user, '정기 세션');
+        await openModalDetail(user, '정기 세션');
 
         await user.click(screen.getByRole('button', { name: '수정' }));
 
