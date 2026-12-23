@@ -489,6 +489,69 @@ describe('useDeleteSchedule', () => {
   });
 });
 
+describe('저장 중 다시 저장', () => {
+  const body = {} as never;
+  const wrap = () => ({ wrapper: createWrapper(createQueryClient()) });
+  const cases: [string, jest.Mock, () => { current: { save: () => void } }][] = [
+    [
+      '일반 일정 생성',
+      adminScheduleApi.createEvent as jest.Mock,
+      () =>
+        renderHook(() => {
+          const { mutate } = useCreateSchedule();
+          return { save: () => mutate(body) };
+        }, wrap()).result,
+    ],
+    [
+      '일반 일정 수정',
+      adminScheduleApi.updateEvent as jest.Mock,
+      () =>
+        renderHook(() => {
+          const { mutate } = useUpdateSchedule();
+          return { save: () => mutate({ eventId: 1, body }) };
+        }, wrap()).result,
+    ],
+    [
+      '세션 생성',
+      adminScheduleApi.createSession as jest.Mock,
+      () =>
+        renderHook(() => {
+          const { mutate } = useCreateSession();
+          return { save: () => mutate(body) };
+        }, wrap()).result,
+    ],
+    [
+      '세션 수정',
+      adminScheduleApi.updateSession as jest.Mock,
+      () =>
+        renderHook(() => {
+          const { mutate } = useUpdateSession();
+          return { save: () => mutate({ sessionId: 1, body }) };
+        }, wrap()).result,
+    ],
+  ];
+
+  it.each(cases)(
+    '%s: 다시 렌더링되기 전에 두 번 저장해도 한 번만 요청하고, 실패하면 다시 저장할 수 있다',
+    async (_, api, renderSave) => {
+      api.mockRejectedValueOnce(createAxiosError(21104));
+      const result = renderSave();
+
+      act(() => {
+        result.current.save();
+        result.current.save();
+      });
+      await waitFor(() => expect(mockToastError).toHaveBeenCalledTimes(1));
+      expect(api).toHaveBeenCalledTimes(1);
+
+      api.mockResolvedValueOnce({ data: { data: null } });
+      act(() => result.current.save());
+      await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledTimes(1));
+      expect(api).toHaveBeenCalledTimes(2);
+    },
+  );
+});
+
 describe('오프라인에서 저장·삭제', () => {
   afterEach(() => onlineManager.setOnline(true));
 

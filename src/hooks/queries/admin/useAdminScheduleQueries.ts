@@ -25,6 +25,7 @@ import type {
   UpdateSessionBody,
 } from '@/types/admin/session';
 import { MutationCallbacks } from '@/types';
+import { useSingleFlightMutation } from '@/hooks/useSingleFlightMutation';
 import { adminScheduleEditDetailQueryOptions } from '@/hooks/queries/admin/useAdminScheduleDetailQuery';
 import { addYearsToDateInput, toDateInputValue } from '@/utils/shared/date';
 import { toCalendarGridRange } from '@/utils/shared/calendar';
@@ -188,7 +189,7 @@ export function useCreateSchedule() {
   const clubId = useClubId();
   const queryClient = useQueryClient();
 
-  return useMutation({
+  return useSingleFlightMutation({
     networkMode: SAVE_NETWORK_MODE,
     mutationFn: (body: CreateEventBody) => adminScheduleApi.createEvent(clubId!, body),
     onSuccess: () => {
@@ -211,7 +212,7 @@ export function useCreateSession(callback?: MutationCallbacks) {
     queryClient.invalidateQueries({ queryKey: adminQueryKeys.schedules(clubId) });
   };
 
-  return useMutation({
+  return useSingleFlightMutation({
     networkMode: SAVE_NETWORK_MODE,
     mutationFn: (body: CreateSessionBody) => adminScheduleApi.createSession(clubId!, body),
     onSuccess: () => {
@@ -245,7 +246,7 @@ export function useUpdateSession(callback?: MutationCallbacks) {
   const clubId = useClubId();
   const queryClient = useQueryClient();
 
-  return useMutation({
+  return useSingleFlightMutation({
     networkMode: SAVE_NETWORK_MODE,
     mutationFn: ({ sessionId, body, scope, force }: UpdateSessionVariables) =>
       adminScheduleApi.updateSession(clubId!, sessionId, body, { scope, force }),
@@ -337,7 +338,7 @@ export function useUpdateSchedule() {
   const clubId = useClubId();
   const queryClient = useQueryClient();
 
-  return useMutation({
+  return useSingleFlightMutation({
     networkMode: SAVE_NETWORK_MODE,
     mutationFn: ({ eventId, body }: { eventId: number; body: UpdateEventBody }) =>
       adminScheduleApi.updateEvent(clubId!, eventId, body),
