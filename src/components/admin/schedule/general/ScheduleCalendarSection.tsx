@@ -10,6 +10,7 @@ import { CalendarMini } from '@/components/admin/schedule/calendar/CalendarMini'
 import { CalendarUpcomingPanel } from '@/components/admin/schedule/calendar/CalendarUpcomingPanel';
 import { ScheduleCalendarGridSkeleton } from '@/components/admin/schedule/calendar/ScheduleCalendarGridSkeleton';
 import { MonthNavigator } from '@/components/admin/schedule/general/MonthNavigator';
+import { ScheduleLoadError } from '@/components/admin/schedule/general/ScheduleLoadError';
 import { useHasChanged } from '@/hooks/useHasChanged';
 import AdminPlusIcon from '@/assets/icons/admin/ic_admin_plus.svg';
 import ArrowRightIcon from '@/assets/icons/arrow_right.svg';
@@ -27,8 +28,10 @@ interface ScheduleCalendarSectionProps {
   upcomingSchedules: ScheduleDetail[];
   isUpcomingPending: boolean;
   isUpcomingError: boolean;
+  onRetryUpcoming: () => void;
   isPending: boolean;
   isError: boolean;
+  onRetry: () => void;
   clubId: string | null;
   onPrevMonth: () => void;
   onNextMonth: () => void;
@@ -48,8 +51,10 @@ function ScheduleCalendarSection({
   upcomingSchedules,
   isUpcomingPending,
   isUpcomingError,
+  onRetryUpcoming,
   isPending,
   isError,
+  onRetry,
   clubId,
   onPrevMonth,
   onNextMonth,
@@ -139,9 +144,10 @@ function ScheduleCalendarSection({
           className="desktop:col-start-1 desktop:row-start-2 min-w-0"
         />
       ) : isError ? (
-        <div className="border-line bg-container-neutral desktop:col-start-1 desktop:row-start-2 flex h-[636px] min-w-0 items-center justify-center rounded-[15px] border shadow-sm">
-          <span className="typo-body2 text-text-alternative">일정을 불러오지 못했습니다.</span>
-        </div>
+        <ScheduleLoadError
+          onRetry={onRetry}
+          className="border-line bg-container-neutral desktop:col-start-1 desktop:row-start-2 h-[636px] min-w-0 rounded-[15px] border shadow-sm"
+        />
       ) : (
         <CalendarGrid
           year={year}
@@ -185,6 +191,8 @@ function ScheduleCalendarSection({
           schedules={upcomingSchedules}
           isPending={isUpcomingPending}
           isError={isUpcomingError}
+          // 달력도 실패했으면 달력의 [다시 시도]가 함께 재조회하므로 버튼을 중복 표시하지 않음
+          onRetry={isError ? undefined : onRetryUpcoming}
           onScheduleClick={onScheduleClick}
         />
       </div>

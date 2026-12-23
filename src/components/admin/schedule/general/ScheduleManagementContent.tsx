@@ -20,7 +20,6 @@ import { AdminScheduleDetailModal } from '@/components/admin/schedule/modal/Admi
 import { ScheduleDeleteAlertDialog } from '@/components/admin/schedule/modal/ScheduleDeleteAlertDialog';
 import { CustomAlertDialog } from '@/components/alert/CustomAlertDialog';
 import { useClubId } from '@/stores';
-import { toastError } from '@/stores/useToastStore';
 import { useCardinalSelector } from '@/hooks/useCardinalSelector';
 import { useLastTarget } from '@/hooks/useLastTarget';
 import { useMonthNavigator } from '@/hooks/useMonthNavigator';
@@ -53,6 +52,8 @@ import {
 import type { Schedule, ScheduleType } from '@/types/admin/schedule';
 import type { AdminSession, AdminSessionGroup, SessionUpdateScope } from '@/types/admin/session';
 import type { ScheduleDetail } from '@/types/calendar';
+
+type DetailAction = 'edit' | 'delete';
 
 function toAdminSession(schedule: Schedule): AdminSession {
   return {
@@ -90,6 +91,10 @@ function ScheduleManagementContent() {
   const [isScopeDeleteDialogOpen, setIsScopeDeleteDialogOpen] = useState(false);
   // 그룹 조회 중 상세를 닫거나 다른 동작을 고르면 이전 동작을 무시하기 위한 번호
   const detailActionIdRef = useRef(0);
+  const [failedDetailAction, setFailedDetailAction] = useState<{
+    type: DetailAction;
+    isRetrying: boolean;
+  } | null>(null);
   const isTablet = useIsTablet();
   // 닫히는 애니메이션 동안에도 모달 내용이 유지되도록 마지막 대상으로 렌더링
   const detailModalTarget = useLastTarget(detailTarget);
@@ -100,13 +105,21 @@ function ScheduleManagementContent() {
   const {
     data: monthly,
     isPending,
-    isError,
+    isError: isCalendarError,
+    refetch: refetchCalendar,
   } = useAdminCalendarSchedules(year, month, cardinalNumber);
   const {
     data: upcoming,
     isPending: isUpcomingPending,
     isError: isUpcomingError,
+    refetch: refetchUpcoming,
   } = useAdminUpcomingSchedules(cardinalNumber);
+  // 이미 받은 일정이 있으면 재조회가 실패해도 달력을 유지
+  const isError = isCalendarError && !monthly;
+  const retryCalendar = () => {
+    refetchCalendar();
+    if (isUpcomingError) refetchUpcoming();
+  };
   const monthlySchedules = monthly?.schedules ?? [];
   // 달력 그리드용(앞뒤 회색 칸 포함)과, 보고 있는 달에 걸친 일정만 센 개수를 구분
   const schedules = toMonthlyCalendarSchedules(monthlySchedules, year, month);
@@ -186,6 +199,7 @@ function ScheduleManagementContent() {
     );
     if (!original) return;
     prefetchParentGroup(original);
+    setFailedDetailAction(null);
     setDetailTarget(original);
   };
 
@@ -197,23 +211,26 @@ function ScheduleManagementContent() {
   /** 반복 그룹을 확인한 뒤 진행. 실패 시 반복 회차를 단발 세션으로 처리하지 않도록 중단 */
   const runWithParentGroup = async (
     schedule: Schedule,
+    type: DetailAction,
     action: (group?: AdminSessionGroup) => void,
   ) => {
     const actionId = ++detailActionIdRef.current;
+    setFailedDetailAction((prev) => prev && { type, isRetrying: true });
     const result = await fetchParentGroup(schedule).then(
       (group) => ({ group }),
       () => null,
     );
     if (actionId !== detailActionIdRef.current) return;
     if (!result) {
-      toastError('세션의 반복 정보를 불러오지 못했습니다. 다시 시도해 주세요.');
+      setFailedDetailAction({ type, isRetrying: false });
       return;
     }
+    setFailedDetailAction(null);
     action(result.group);
   };
 
   const handleDetailEdit = (schedule: Schedule) => {
-    runWithParentGroup(schedule, (group) => {
+    runWithParentGroup(schedule, 'edit', (group) => {
       setParentGroup(group);
       setDetailTarget(null);
       setIsEditingInPage(!isTablet);
@@ -222,12 +239,24 @@ function ScheduleManagementContent() {
   };
 
   const handleDetailDelete = (schedule: Schedule) => {
-    runWithParentGroup(schedule, (group) => {
+    runWithParentGroup(schedule, 'delete', (group) => {
       setDeleteConfirmTarget(schedule);
       if (group) setIsScopeDeleteDialogOpen(true);
       else setIsDeleteDialogOpen(true);
     });
   };
+
+  const detailActionError =
+    failedDetailAction && detailModalTarget
+      ? {
+          message: '세션의 반복 정보를 불러오지 못했습니다. 다시 시도해 주세요.',
+          isRetrying: failedDetailAction.isRetrying,
+          onRetry: () =>
+            failedDetailAction.type === 'edit'
+              ? handleDetailEdit(detailModalTarget)
+              : handleDetailDelete(detailModalTarget),
+        }
+      : null;
 
   const handleDeleteConfirm = (scope: SessionUpdateScope = 'THIS_ONLY') => {
     if (!deleteConfirmTarget) return;
@@ -309,6 +338,7 @@ function ScheduleManagementContent() {
         activeCardinal={activeCardinal}
         isPending={isPending}
         isError={isError}
+        onRetry={retryCalendar}
         detailTarget={isMobileDetailOpen ? detailTarget : null}
         overviewHref={`/${clubId}/admin/schedule/overview?year=${year}&month=${month}`}
         onPrevMonth={handlePrevMonth}
@@ -326,6 +356,7 @@ function ScheduleManagementContent() {
         onCloseDetail={closeDetail}
         onEditDetail={handleDetailEdit}
         onDeleteDetail={handleDetailDelete}
+        detailActionError={detailActionError}
         onCreate={openCreate}
       />
 
@@ -349,6 +380,7 @@ function ScheduleManagementContent() {
               eventCount={eventCount}
               sessionCount={sessionCount}
               isPending={isPending}
+              isError={isError}
               activeFilter={activeFilter}
               onFilterChange={setActiveFilter}
             />
@@ -362,8 +394,10 @@ function ScheduleManagementContent() {
               upcomingSchedules={upcomingSchedules}
               isUpcomingPending={isUpcomingPending}
               isUpcomingError={isUpcomingError}
+              onRetryUpcoming={refetchUpcoming}
               isPending={isPending}
               isError={isError}
+              onRetry={retryCalendar}
               clubId={clubId}
               onPrevMonth={handlePrevMonth}
               onNextMonth={handleNextMonth}
@@ -396,6 +430,7 @@ function ScheduleManagementContent() {
           schedule={detailModalTarget}
           onEdit={handleDetailEdit}
           onDelete={handleDetailDelete}
+          actionError={detailActionError}
         />
       )}
 

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
+import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { Tag } from '@/components/ui/tag';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/Tooltip';
@@ -15,6 +16,8 @@ interface CalendarUpcomingPanelProps {
   schedules: ScheduleDetail[];
   isPending?: boolean;
   isError?: boolean;
+  /** 없으면 실패 문구만 표시 */
+  onRetry?: () => void;
   onScheduleClick?: (schedule: ScheduleDetail) => void;
   className?: string;
 }
@@ -23,6 +26,7 @@ function CalendarUpcomingPanel({
   schedules,
   isPending = false,
   isError = false,
+  onRetry,
   onScheduleClick,
   className,
 }: CalendarUpcomingPanelProps) {
@@ -43,9 +47,14 @@ function CalendarUpcomingPanel({
         {isPending ? (
           <UpcomingScheduleListSkeleton role="status" aria-label="다가오는 일정을 불러오는 중" />
         ) : schedules.length === 0 ? (
-          <p className="typo-caption2 text-text-alternative w-full py-500 text-center">
-            {emptyMessage}
-          </p>
+          <div className="flex w-full flex-col items-center gap-200 py-500">
+            <p className="typo-caption2 text-text-alternative text-center">{emptyMessage}</p>
+            {isError && onRetry && (
+              <Button variant="secondary" size="sm" onClick={onRetry}>
+                다시 시도
+              </Button>
+            )}
+          </div>
         ) : (
           schedules.map((schedule) => (
             <UpcomingItem

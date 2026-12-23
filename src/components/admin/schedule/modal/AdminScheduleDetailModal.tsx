@@ -8,7 +8,10 @@ import { ScheduleDetailContent } from '@/components/ui/schedule/ScheduleDetailCo
 import { CalendarAttendeeListContent } from '@/components/calendar/CalendarAttendeeListContent';
 import { CalendarModalFooter } from '@/components/calendar/CalendarModalFooter';
 import { AdminScheduleDetailActions } from '@/components/admin/schedule/modal/AdminScheduleDetailActions';
-import { ScheduleDetailErrorNotice } from '@/components/admin/schedule/modal/ScheduleDetailErrorNotice';
+import {
+  ScheduleDetailErrorNotice,
+  type ScheduleDetailErrorNoticeProps,
+} from '@/components/admin/schedule/modal/ScheduleDetailErrorNotice';
 import { ScheduleMemberModals } from '@/components/admin/schedule/modal/ScheduleMemberModals';
 import { useScheduleMemberDetail } from '@/hooks/admin/useScheduleMemberDetail';
 import { useAdminScheduleDetailQuery } from '@/hooks/queries/admin/useAdminScheduleDetailQuery';
@@ -20,6 +23,8 @@ interface AdminScheduleDetailModalProps {
   schedule: Schedule;
   onEdit: (schedule: Schedule) => void;
   onDelete: (schedule: Schedule) => void;
+  /** 수정·삭제를 진행하지 못한 이유와 재시도. 없으면 표시하지 않음 */
+  actionError?: ScheduleDetailErrorNoticeProps | null;
 }
 
 function AdminScheduleDetailModal({
@@ -28,6 +33,7 @@ function AdminScheduleDetailModal({
   schedule,
   onEdit,
   onDelete,
+  actionError,
 }: AdminScheduleDetailModalProps) {
   const [attendeeListOpen, setAttendeeListOpen] = useState(false);
 
@@ -44,6 +50,19 @@ function AdminScheduleDetailModal({
       enabled: open,
     },
   );
+
+  // 안내는 한 번에 하나만 표시. 둘 다 실패하면 방금 누른 동작을 우선하고, 다시 시도할 때 상세도 함께 재조회
+  const detailError = isError ? { onRetry: refetch, isRetrying: isFetching } : null;
+  const errorNotice =
+    actionError && detailError
+      ? {
+          ...actionError,
+          onRetry: () => {
+            actionError.onRetry();
+            detailError.onRetry();
+          },
+        }
+      : (actionError ?? detailError);
 
   const { member, openMember, closeMember } = useScheduleMemberDetail();
 
@@ -88,12 +107,8 @@ function AdminScheduleDetailModal({
                 onClose={handleClose}
                 footer={
                   <>
-                    {isError && (
-                      <ScheduleDetailErrorNotice
-                        className="mx-700 mb-400"
-                        isRetrying={isFetching}
-                        onRetry={refetch}
-                      />
+                    {errorNotice && (
+                      <ScheduleDetailErrorNotice className="mx-700 mb-400" {...errorNotice} />
                     )}
                     <CalendarModalFooter>
                       <AdminScheduleDetailActions

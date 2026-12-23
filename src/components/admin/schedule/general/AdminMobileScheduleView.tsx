@@ -5,6 +5,7 @@ import { cn } from '@/lib/cn';
 import { SwipeableMonthCalendar } from '@/components/calendar/SwipeableMonthCalendar';
 import { MobileDayScheduleList } from '@/components/calendar/MobileDayScheduleList';
 import { MobileScheduleCalendarSkeleton } from '@/components/admin/schedule/general/MobileScheduleSkeletons';
+import { ScheduleLoadError } from '@/components/admin/schedule/general/ScheduleLoadError';
 import { AdminScheduleMobileHeader } from '@/components/admin/schedule/general/AdminScheduleMobileHeader';
 import { ADMIN_SCHEDULE_BOTTOM_BAR_OFFSET_CLASS } from '@/components/admin/schedule/general/AdminScheduleBottomBar';
 import { CONTENT_FADE_IN_CLASS } from '@/constants/admin/motion.constants';
@@ -38,6 +39,7 @@ interface AdminMobileScheduleViewProps {
   onScheduleClick: (schedule: ScheduleDetail) => void;
   isPending: boolean;
   isError: boolean;
+  onRetry: () => void;
   className?: string;
 }
 
@@ -62,6 +64,7 @@ function AdminMobileScheduleView({
   onScheduleClick,
   isPending,
   isError,
+  onRetry,
   className,
 }: AdminMobileScheduleViewProps) {
   const today = toDateInputValue();
@@ -104,9 +107,7 @@ function AdminMobileScheduleView({
       {isPending ? (
         <MobileScheduleCalendarSkeleton role="status" aria-label="일정을 불러오는 중" />
       ) : isError ? (
-        <div className="flex h-[300px] items-center justify-center">
-          <span className="typo-body2 text-text-alternative">일정을 불러오지 못했습니다.</span>
-        </div>
+        <ScheduleLoadError onRetry={onRetry} className="h-[300px]" />
       ) : (
         <>
           <SwipeableMonthCalendar
