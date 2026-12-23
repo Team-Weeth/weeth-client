@@ -1,9 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-
-const ALLOWED_HOSTS = [
-  'weeth-s3-dev.s3.ap-northeast-2.amazonaws.com',
-  'weeth-s3-prod.s3.ap-northeast-2.amazonaws.com',
-];
+import { FILE_URL_HOSTS } from '@/constants/board/fileHosts';
+import { buildAttachmentDisposition } from '@/lib/contentDisposition';
 
 export async function GET(request: NextRequest) {
   const url = request.nextUrl.searchParams.get('url');
@@ -24,7 +21,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'https required' }, { status: 400 });
   }
 
-  if (!ALLOWED_HOSTS.includes(parsed.hostname)) {
+  if (!(FILE_URL_HOSTS as readonly string[]).includes(parsed.hostname)) {
     return NextResponse.json({ error: 'forbidden host' }, { status: 403 });
   }
 
@@ -36,12 +33,13 @@ export async function GET(request: NextRequest) {
   const headers = new Headers();
   const contentType = upstream.headers.get('content-type');
   if (contentType) headers.set('Content-Type', contentType);
+  // 진행률 표시용. 압축 응답은 fetch가 풀어서 길이가 달라지므로 그대로 전달하지 않는다
+  const contentLength = upstream.headers.get('content-length');
+  if (contentLength && !upstream.headers.get('content-encoding')) {
+    headers.set('Content-Length', contentLength);
+  }
 
-  const safeName = (fileName ?? 'download').replace(/[^\w\s.\-()가-힣ㄱ-ㅎㅏ-ㅣ]/g, '_');
-  headers.set(
-    'Content-Disposition',
-    `attachment; filename*=UTF-8''${encodeURIComponent(safeName)}`,
-  );
+  headers.set('Content-Disposition', buildAttachmentDisposition(fileName));
 
   return new NextResponse(upstream.body, { status: 200, headers });
 }

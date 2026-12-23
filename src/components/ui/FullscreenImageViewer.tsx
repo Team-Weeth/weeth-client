@@ -21,6 +21,7 @@ import {
   useThumbnailScroll,
 } from '@/hooks/useImageViewerGestures';
 import { cn } from '@/lib/cn';
+import { buildDownloadUrl, isNativeApp } from '@/lib/download';
 
 interface FullscreenImageViewerImage {
   url: string;
@@ -38,9 +39,13 @@ interface FullscreenImageViewerProps {
 }
 
 function downloadImage(url: string, fileName: string) {
-  const params = new URLSearchParams({ url, fileName });
+  // 앱 웹뷰는 프록시 다운로드를 처리하지 못하므로 원본 주소를 외부 브라우저로 연다
+  if (isNativeApp()) {
+    window.location.assign(url);
+    return;
+  }
   const link = document.createElement('a');
-  link.href = `/api/download?${params.toString()}`;
+  link.href = buildDownloadUrl(url, fileName);
   link.download = fileName;
   document.body.appendChild(link);
   link.click();

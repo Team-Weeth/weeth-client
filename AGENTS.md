@@ -33,6 +33,7 @@ Read the relevant document when the task needs it, not the entire list every tim
 | API calls and server/client boundaries | `.claude/rules/data-fetching.md`                                             |
 | State and feature flags                | `.claude/rules/state-management.md`, `.claude/rules/feature-flag.md`         |
 | Tests and mocks                        | `.claude/rules/testing.md`, `TESTING.md`                                     |
+| File URLs, uploads, downloads (S3/CDN) | `.claude/rules/file-url.md`                                                  |
 | Task file, completion verification     | `.claude/rules/verification.md`, `.claude/tasks/template.md`                 |
 
 Existing workflow instructions live in `.claude/skills/`; consult the relevant

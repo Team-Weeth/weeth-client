@@ -4,7 +4,9 @@ import { NodeViewWrapper } from '@tiptap/react';
 import type { NodeViewProps } from '@tiptap/react';
 import { TextSelection } from '@tiptap/pm/state';
 import { cn } from '@/lib/cn';
+import { buildDownloadUrl, openOriginalInNativeApp } from '@/lib/download';
 import { stripUuidPrefix } from '@/lib/board';
+import { fileNameFromUrl } from '@/lib/board/fileUrl';
 import FolderIcon from '@/assets/icons/folder.svg';
 import DownloadIcon from '@/assets/icons/download.svg';
 import DeleteIcon from '@/assets/icons/delete.svg';
@@ -19,7 +21,9 @@ function formatFileSize(bytes: number): string {
 }
 
 function FileAttachmentView({ node, deleteNode, editor, getPos }: NodeViewProps) {
-  const { src, fileName, fileSize, uploading } = node.attrs;
+  const { src, fileName: rawFileName, fileSize, uploading } = node.attrs;
+  // 노드의 fileName은 업로드한 원본 파일명. 없을 때만 저장 키에서 UUID 접두사를 뗀 이름을 쓴다
+  const fileName: string = rawFileName || (src ? stripUuidPrefix(fileNameFromUrl(src)) : '');
   const isEditable = editor.isEditable;
   const { nodeBefore, nodeAfter } = useAdjacentNodes(editor, getPos, node.nodeSize);
 
@@ -57,9 +61,7 @@ function FileAttachmentView({ node, deleteNode, editor, getPos }: NodeViewProps)
     >
       <div className="flex items-center gap-200">
         <Icon src={FolderIcon} size={20} className="text-icon-alternative shrink-0" />
-        <span className="text-text-normal typo-button2 min-w-0 truncate">
-          {stripUuidPrefix(fileName)}
-        </span>
+        <span className="text-text-normal typo-button2 min-w-0 truncate">{fileName}</span>
         <span className="text-text-alternative typo-caption2 shrink-0">
           {formatFileSize(fileSize)}
         </span>
@@ -91,10 +93,9 @@ function FileAttachmentView({ node, deleteNode, editor, getPos }: NodeViewProps)
           content
         ) : (
           <a
-            href={src}
-            download={stripUuidPrefix(fileName)}
-            target="_blank"
-            rel="noopener noreferrer"
+            href={buildDownloadUrl(src, fileName)}
+            download={fileName}
+            onClick={(e) => openOriginalInNativeApp(e, src)}
             className="inline-flex"
           >
             {content}

@@ -1,6 +1,7 @@
 import withBundleAnalyzer from '@next/bundle-analyzer';
 import { withSentryConfig } from '@sentry/nextjs';
 import type { NextConfig } from 'next';
+import { FILE_URL_HOSTS } from './src/constants/board/fileHosts';
 
 const withAnalyzer = withBundleAnalyzer({
   enabled: process.env.ANALYZE === 'true',
@@ -28,20 +29,8 @@ const nextConfig: NextConfig = {
   // 빌드마다 반드시 달라지는 AWS_JOB_ID를 쓴다.
   deploymentId: process.env.AWS_JOB_ID,
   images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'weeth-s3-dev.s3.ap-northeast-2.amazonaws.com',
-      },
-      {
-        protocol: 'https',
-        hostname: 'weeth-s3-prod.s3.ap-northeast-2.amazonaws.com',
-      },
-      {
-        protocol: 'https',
-        hostname: 'cdn.weeth.kr',
-      },
-    ],
+    // 업로드 파일 호스트(S3 dev/prod, CDN)는 한 곳에서 관리한다
+    remotePatterns: FILE_URL_HOSTS.map((hostname) => ({ protocol: 'https' as const, hostname })),
   },
 };
 

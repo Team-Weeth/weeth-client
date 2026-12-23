@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { ImageList } from '@/components/board/ImageList';
 import type { DisplayFile } from '@/types/board';
@@ -62,6 +63,37 @@ describe('ImageList', () => {
       render(<ImageList files={files} removable onRemove={onRemove} />);
 
       expect(screen.getAllByRole('button', { name: /삭제/ })).toHaveLength(2);
+    });
+  });
+
+  describe('onImageClick', () => {
+    it.each([
+      ['1개', [makeFile('1', 'a.png')], 0],
+      ['2개 이상', [makeFile('1', 'a.png'), makeFile('2', 'b.png')], 1],
+    ])('파일 %s: 이미지를 클릭하면 해당 인덱스로 호출된다', async (_, files, index) => {
+      const user = userEvent.setup();
+      const onImageClick = jest.fn();
+      render(<ImageList files={files} onImageClick={onImageClick} />);
+
+      await user.click(screen.getAllByRole('button')[index]);
+
+      expect(onImageClick).toHaveBeenCalledWith(index);
+    });
+
+    it('imageButtonLabel이 이미지 버튼의 접근성 이름이 된다', () => {
+      render(
+        <ImageList
+          files={[makeFile('1', '')]}
+          onImageClick={jest.fn()}
+          imageButtonLabel="공지 게시글 보기"
+        />,
+      );
+      expect(screen.getByRole('button', { name: '공지 게시글 보기' })).toBeInTheDocument();
+    });
+
+    it('onImageClick이 없고 viewable도 아니면 이미지는 버튼이 아니다', () => {
+      render(<ImageList files={[makeFile('1')]} />);
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });
   });
 });

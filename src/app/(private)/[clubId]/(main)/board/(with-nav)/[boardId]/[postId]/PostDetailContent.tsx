@@ -10,6 +10,7 @@ import { PostActionMenu } from '@/components/board/PostActionMenu';
 import { FileList } from '@/components/board/FileList';
 import { formatShortDateTime } from '@/lib/formatTime';
 import { toDisplayFile, isImageFileByType, buildBoardPath } from '@/lib/board';
+import { resolveContentFileUrls } from '@/lib/board/resolveContentFileUrls';
 import {
   isFileReferencedInContent,
   isAttachmentNodeInContent,
@@ -124,9 +125,11 @@ function PostDetailContent({ initialData }: PostDetailContentProps) {
     )
     .join('\n');
 
+  // 본문에 저장된 S3 업로드 주소를 응답의 CDN fileUrl로 치환한다 (WTH-89)
+  const resolvedContent = resolveContentFileUrls(currentPost.content, currentPost.fileUrls);
   const contentWithImages = unreferencedImageHtml
-    ? `${currentPost.content}\n${unreferencedImageHtml}`
-    : currentPost.content;
+    ? `${resolvedContent}\n${unreferencedImageHtml}`
+    : resolvedContent;
 
   const nonImageFiles = currentPost.fileUrls
     .filter(
