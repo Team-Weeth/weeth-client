@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/table';
 import { cn } from '@/lib/cn';
 import { formatPhone } from '@/utils/shared';
+import { matchesSearch } from '@/utils/shared/matchesSearch';
 import { DuesPagination } from '@/components/admin/dues/setup/components/DuesPagination';
 import { DuesMember, FilterType, PaymentStatus } from '@/types/admin/dues';
 import { DuesSearchBar } from './DuesSearchBar';
@@ -84,7 +85,7 @@ function DuesMemberPaymentTable({
 
   const filtered = members
     .filter((m) => activeFilter === 'all' || m.status === activeFilter)
-    .filter((m) => !searchQuery || m.name.includes(searchQuery))
+    .filter((m) => matchesSearch(m.name, searchQuery))
     .sort((a, b) => {
       if (!sortUnpaidFirst) return 0;
       if (a.status === 'unpaid' && b.status !== 'unpaid') return -1;

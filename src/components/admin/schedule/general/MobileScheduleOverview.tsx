@@ -28,6 +28,7 @@ import { formatShortYearMonth } from '@/utils/admin/scheduleUtils';
 import { resolveSessionEditContext } from '@/utils/admin/scheduleFormUtils';
 import { tourTarget } from '@/tours/target';
 import { ADMIN_SCHEDULE_OVERVIEW_MOBILE_TARGETS } from '@/tours/definitions/admin-schedule-overview-mobile';
+import { matchesSearch } from '@/utils/shared/matchesSearch';
 import type { Cardinal } from '@/types/admin/cardinal';
 import type { Schedule, ScheduleType } from '@/types/admin/schedule';
 import type { AdminSession, AdminSessionGroup } from '@/types/admin/session';
@@ -207,10 +208,8 @@ function MobileScheduleOverview({
     onFilterChange(filter);
   };
 
-  const query = searchValue.trim().toLowerCase();
-  const filteredSessions = query
-    ? sessionGroups.filter((g) => g.title.toLowerCase().includes(query))
-    : sessionGroups;
+  const query = searchValue.trim();
+  const filteredSessions = sessionGroups.filter((g) => matchesSearch(g.title, query));
 
   const closeSearch = () => {
     onSearchValueChange('');

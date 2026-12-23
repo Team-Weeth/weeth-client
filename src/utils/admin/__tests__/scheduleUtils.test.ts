@@ -13,6 +13,8 @@ describe('matchesScheduleQuery', () => {
     ['제목 일부', '회의', true],
     ['장소 일부', '공학관', true],
     ['대소문자·앞뒤 공백 무시', '  주간  ', true],
+    ['받침이 빠진 제목', '주가', true],
+    ['받침이 빠진 장소', '공하', true],
     ['일치 없음', '세미나', false],
     ['빈 검색어', '   ', true],
   ])('%s → %s', (_, query, expected) => {

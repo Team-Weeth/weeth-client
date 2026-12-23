@@ -5,6 +5,7 @@ import { SessionChildRow } from '@/components/admin/schedule/general/SessionChil
 import { SessionGroupRow } from '@/components/admin/schedule/general/SessionGroupRow';
 import { NO_SEARCH_RESULT_MESSAGE } from '@/constants/admin/schedule.constants';
 import { isRepeating } from '@/utils/admin/sessionScheduleListUtils';
+import { matchesSearch } from '@/utils/shared/matchesSearch';
 import type { AdminSessionGroup, AdminSession } from '@/types/admin/session';
 
 interface SessionScheduleListProps {
@@ -27,8 +28,8 @@ function SessionScheduleList({
   onEditGroup,
   onEditSession,
 }: SessionScheduleListProps) {
-  const query = searchValue.trim().toLowerCase();
-  const filtered = query ? sessions.filter((g) => g.title.toLowerCase().includes(query)) : sessions;
+  const query = searchValue.trim();
+  const filtered = sessions.filter((g) => matchesSearch(g.title, query));
 
   return (
     <div

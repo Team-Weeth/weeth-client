@@ -5,6 +5,7 @@ import {
   toKSTTimestamp,
   toSameDaySession,
 } from '@/utils/shared/calendar';
+import { matchesSearch } from '@/utils/shared/matchesSearch';
 import type { Schedule } from '@/types/admin/schedule';
 import type { ScheduleDetail } from '@/types/calendar';
 
@@ -138,15 +139,10 @@ export function filterUpcomingSchedules(schedules: Schedule[], now: Date): Sched
     .filter((schedule) => toKSTTimestamp(schedule.end) > now.getTime());
 }
 
-/** 일정 검색: 제목 또는 장소에 검색어가 포함되면 일치. 검색어는 앞뒤 공백·대소문자를 무시하고, 빈 검색어는 모두 일치. */
+/** 일정 검색: 제목 또는 장소가 검색어와 맞으면 일치 */
 export function matchesScheduleQuery(
   schedule: { title: string; location?: string | null },
   query: string,
 ): boolean {
-  const normalized = query.trim().toLowerCase();
-  if (!normalized) return true;
-  return (
-    schedule.title.toLowerCase().includes(normalized) ||
-    (schedule.location?.toLowerCase().includes(normalized) ?? false)
-  );
+  return matchesSearch(schedule.title, query) || matchesSearch(schedule.location, query);
 }
