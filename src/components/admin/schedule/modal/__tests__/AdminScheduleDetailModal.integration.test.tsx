@@ -157,6 +157,58 @@ describe('AdminScheduleDetailModal — 멤버 상세', () => {
   });
 });
 
+describe('AdminScheduleDetailModal — 상세 조회 중', () => {
+  it('목록 데이터와 수정·삭제 버튼은 유지하고, 나머지는 스켈레톤을 표시했다가 채운다', async () => {
+    let respond = () => {};
+    const gate = new Promise<void>((resolve) => {
+      respond = resolve;
+    });
+    server.use(
+      http.get('/api/proxy/admin/clubs/:clubId/schedules/:id', async () => {
+        await gate;
+        return HttpResponse.json({
+          code: 200,
+          message: '성공',
+          data: {
+            id: SCHEDULE.id,
+            type: 'EVENT',
+            title: '정기 회의',
+            start: SCHEDULE.start,
+            end: SCHEDULE.end,
+            creatorName: '홍길동',
+            totalAttendees: 0,
+            attendees: [],
+          },
+        });
+      }),
+    );
+    render(
+      <TooltipProvider>
+        <AdminScheduleDetailModal
+          open
+          onOpenChange={jest.fn()}
+          schedule={SCHEDULE}
+          onEdit={jest.fn()}
+          onDelete={jest.fn()}
+        />
+      </TooltipProvider>,
+      { wrapper: createWrapper(createQueryClient()) },
+    );
+
+    expect(screen.getByRole('status', { name: '상세 정보를 불러오는 중' })).toBeInTheDocument();
+    expect(screen.getAllByText('회의실 A').length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: /수정/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /삭제/ })).toBeInTheDocument();
+
+    respond();
+
+    expect(await screen.findByText('홍길동')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('status', { name: '상세 정보를 불러오는 중' }),
+    ).not.toBeInTheDocument();
+  });
+});
+
 describe('AdminScheduleDetailModal — 상세 조회 실패', () => {
   it('조회 실패 시 목록 데이터와 함께 실패 안내를 보여주고, 다시 시도로 상세를 불러온다', async () => {
     let failing = true;

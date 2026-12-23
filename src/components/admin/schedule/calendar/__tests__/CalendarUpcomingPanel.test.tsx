@@ -61,13 +61,19 @@ describe('CalendarUpcomingPanel', () => {
   });
 
   it.each([
-    [{ isPending: true }, '일정을 불러오는 중입니다.'],
     [{ isError: true }, '일정을 불러오지 못했습니다.'],
     [{}, '일정이 없습니다.'],
   ])('표시할 일정이 없을 때 조회 상태(%o)에 맞는 문구를 표시한다', (status, message) => {
     render(<CalendarUpcomingPanel schedules={[]} {...status} />);
 
     expect(screen.getByText(message)).toBeInTheDocument();
+  });
+
+  it('조회 중에는 빈 상태 문구 대신 스켈레톤을 표시한다', () => {
+    render(<CalendarUpcomingPanel schedules={[]} isPending />);
+
+    expect(screen.getByRole('status', { name: '다가오는 일정을 불러오는 중' })).toBeInTheDocument();
+    expect(screen.queryByText('일정이 없습니다.')).not.toBeInTheDocument();
   });
 
   it('장소 태그를 눌러도 일정이 열린다', async () => {

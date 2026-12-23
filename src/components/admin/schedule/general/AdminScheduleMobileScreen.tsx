@@ -169,6 +169,8 @@ function AdminScheduleMobileScreen({
       {isSearchOpen && (
         <AdminScheduleMobileSearch
           schedules={schedules}
+          isPending={isPending}
+          isError={isError}
           onClose={() => setIsSearchOpen(false)}
           onScheduleClick={(schedule) => {
             setIsSearchOpen(false);
