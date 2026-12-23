@@ -28,7 +28,7 @@ function CalendarScheduleDetailError({
       )}
     >
       <div className="flex flex-col gap-200 break-keep">
-        <p className="typo-sub2 text-text-strong">
+        <p className="typo-sub1 text-text-strong">
           {isUnavailable ? '일정을 열 수 없어요' : '일정을 불러오지 못했어요'}
         </p>
         <p className="typo-body2 text-text-alternative">
