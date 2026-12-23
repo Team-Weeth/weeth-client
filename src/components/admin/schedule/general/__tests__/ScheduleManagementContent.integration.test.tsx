@@ -234,10 +234,10 @@ describe('ScheduleManagementContent (integration)', () => {
     expect(screen.getByRole('link', { name: '일정 모아보기' })).toBeInTheDocument();
   });
 
-  it('모바일에서 일정 추가 유형을 고르면 모달 대신 생성 페이지를 열고, 뒤로 가면 캘린더로 돌아온다', async () => {
+  it('모바일에서 일정 생성 유형을 고르면 모달 대신 생성 페이지를 열고, 뒤로 가면 캘린더로 돌아온다', async () => {
     const user = renderContent();
 
-    await user.click(screen.getByRole('button', { name: '일정 추가' }));
+    await user.click(screen.getByRole('button', { name: '일정 생성' }));
     // jsdom에 포인터 캡처가 없어 바텀시트(vaul) 안 버튼은 키보드로 선택
     (await screen.findByRole('button', { name: '일반 일정' })).focus();
     await user.keyboard('{Enter}');
@@ -256,7 +256,7 @@ describe('ScheduleManagementContent (integration)', () => {
       wrapper: createWrapper(createQueryClient()),
     });
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: '일정 추가' }));
+    await user.click(screen.getByRole('button', { name: '일정 생성' }));
     (await screen.findByRole('button', { name: '일반 일정' })).focus();
     await user.keyboard('{Enter}');
     const title = screen.getByPlaceholderText('예 : 중간고사 기간');
