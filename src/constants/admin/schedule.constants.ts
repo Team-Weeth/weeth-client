@@ -5,7 +5,7 @@ export const SCHEDULE_TYPE_LABEL: Record<ScheduleType, string> = {
   EVENT: '일반 일정',
 };
 
-/** 일정 모아보기에서 검색 결과가 없을 때의 안내 */
+/** 일정 관리 달력·다가오는 일정과 일정 모아보기에서 검색 결과가 없을 때의 안내 */
 export const NO_SEARCH_RESULT_MESSAGE = '검색 결과가 없어요';
 
 /** 기수가 하나도 없어 일정·세션을 저장할 수 없을 때의 안내 */
@@ -19,6 +19,16 @@ export const RECURRENCE_PERIOD_MESSAGE =
 /** 세션 생성 응답이 제한 시간을 넘었을 때의 안내. 서버는 계속 저장 중일 수 있어 바로 다시 저장하면 중복 생성 */
 export const SESSION_CREATE_TIMEOUT_MESSAGE =
   '저장이 오래 걸리고 있어요. 다시 저장하기 전에 세션이 생성되었는지 확인해 주세요.';
+
+/**
+ * 일정 조회 실패를 빨리 안내하기 위한 쿼리 옵션. 기본값이면 오프라인에서는 요청이 보류되어 빈 화면이 되고,
+ * 서버 오류에서는 3번 재시도하는 동안 스켈레톤이 오래 남음. 'always'는 재연결 시 재조회를 끄므로 따로 유지
+ */
+export const SCHEDULE_QUERY_FAILURE_OPTIONS = {
+  networkMode: 'always',
+  retry: 1,
+  refetchOnReconnect: true,
+} as const;
 
 /** 일정 관리 화면 '다가오는 일정'에 표시할 최대 개수 */
 export const MAX_UPCOMING_SCHEDULES = 2;

@@ -204,8 +204,30 @@ function MobileEditPageLoading({ title, onBack }: { title: string; onBack: () =>
   );
 }
 
+/** 상세 조회 실패 화면. 저장할 내용이 없으므로 저장 버튼은 비활성화 */
+function MobileEditPageError({
+  title,
+  onBack,
+  children,
+}: {
+  title: string;
+  onBack: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <MobileEditPageFrame
+      title={title}
+      back={<BackButton onClick={onBack} />}
+      footer={<MobileEditSaveButton disabled />}
+    >
+      {children}
+    </MobileEditPageFrame>
+  );
+}
+
 export {
   BackButton,
+  MobileEditPageError,
   MobileEditPageFrame,
   MobileEditPageLayout,
   MobileEditPageLoading,

@@ -10,6 +10,7 @@ import { isAxiosError } from 'axios';
 
 import {
   SCHEDULE_ERROR_MESSAGE,
+  SCHEDULE_QUERY_FAILURE_OPTIONS,
   SESSION_CREATE_TIMEOUT_MESSAGE,
   SESSION_FORCE_REQUIRED_CODES,
   SESSION_IN_PROGRESS_DELETE_CODE,
@@ -87,6 +88,7 @@ export function useAdminMonthlySchedules(year: number, month: number, cardinal?:
   const { start, end } = toMonthRange(year, month);
 
   return useQuery({
+    ...SCHEDULE_QUERY_FAILURE_OPTIONS,
     queryKey: adminQueryKeys.monthlySchedule(clubId, year, month, cardinal),
     queryFn: async () => {
       const res = await adminScheduleApi.getMonthlySchedules(clubId!, start, end, cardinal);
@@ -104,6 +106,7 @@ export function useAdminCalendarSchedules(year: number, month: number, cardinal?
   const { start, end } = toCalendarGridRange(year, month);
 
   return useQuery({
+    ...SCHEDULE_QUERY_FAILURE_OPTIONS,
     queryKey: adminQueryKeys.calendarSchedule(clubId, year, month, cardinal),
     queryFn: async () => {
       const res = await adminScheduleApi.getMonthlySchedules(clubId!, start, end, cardinal);
@@ -121,6 +124,7 @@ export function useAdminUpcomingSchedules(cardinal?: number) {
   const today = toDateInputValue();
 
   return useQuery({
+    ...SCHEDULE_QUERY_FAILURE_OPTIONS,
     queryKey: adminQueryKeys.upcomingSchedules(clubId, today, cardinal),
     queryFn: async () => {
       const res = await adminScheduleApi.getMonthlySchedules(
@@ -147,6 +151,7 @@ export function adminMonthlySessionListQueryOptions(
   const period = toMonthRange(year, month);
 
   return queryOptions({
+    networkMode: SCHEDULE_QUERY_FAILURE_OPTIONS.networkMode,
     queryKey: adminQueryKeys.monthlySession(clubId, year, month, cardinal),
     queryFn: async () => {
       const res = await adminScheduleApi.getSessionList(clubId!, { cardinal, period });
@@ -162,6 +167,7 @@ export function useAdminMonthlySessionList(year: number, month: number, cardinal
 
   return useQuery({
     ...adminMonthlySessionListQueryOptions(clubId, year, month, cardinal),
+    ...SCHEDULE_QUERY_FAILURE_OPTIONS,
     enabled: !!clubId,
   });
 }

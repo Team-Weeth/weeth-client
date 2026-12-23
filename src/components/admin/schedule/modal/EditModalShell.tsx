@@ -3,12 +3,15 @@
 import type { ReactNode, RefObject } from 'react';
 
 import { cn } from '@/lib/cn';
+import AdminCloseIcon from '@/assets/icons/admin/ic_admin_close.svg';
+import { ModalIconButton } from '@/components/admin/modal/ModalIconButton';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { ScheduleEditBoundary } from '@/components/admin/schedule/modal/ScheduleEditBoundary';
 import {
   SCHEDULE_MODAL_CONTENT_CLASS,
   SCHEDULE_MODAL_MOTION_CLASS,
 } from '@/components/admin/schedule/modal/constants';
+import { SCHEDULE_TYPE_LABEL } from '@/constants/admin/schedule.constants';
 import type { ScheduleType } from '@/types/admin/schedule';
 
 interface EditModalShellProps {
@@ -69,6 +72,17 @@ function EditModalShell({
           scheduleId={scheduleId}
           scheduleType={scheduleType}
           fallback={fallback}
+          renderError={(notice) => (
+            <>
+              <div className="bg-background flex h-[96px] shrink-0 items-center justify-between pr-[10px] pl-700">
+                <h2 className="typo-h3 text-text-normal m-0">
+                  {SCHEDULE_TYPE_LABEL[scheduleType]} 수정
+                </h2>
+                <ModalIconButton icon={AdminCloseIcon} label="닫기" onClick={handleClose} />
+              </div>
+              {notice}
+            </>
+          )}
         >
           {children}
         </ScheduleEditBoundary>

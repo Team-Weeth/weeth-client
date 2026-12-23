@@ -11,6 +11,7 @@ interface ScheduleFilterChipsProps {
   eventCount: number;
   sessionCount: number;
   isPending?: boolean;
+  isError?: boolean;
   activeFilter: ScheduleFilter;
   onFilterChange: (filter: ScheduleFilter) => void;
   className?: string;
@@ -31,6 +32,7 @@ function ScheduleFilterChips({
   eventCount,
   sessionCount,
   isPending = false,
+  isError = false,
   activeFilter,
   onFilterChange,
   className,
@@ -53,7 +55,8 @@ function ScheduleFilterChips({
                 : 'border-line text-text-normal hover:bg-container-neutral-interaction border',
             )}
           >
-            {label} <ScheduleCount count={counts[countKey]} isPending={isPending} />
+            {label}{' '}
+            <ScheduleCount count={counts[countKey]} isPending={isPending} isError={isError} />
           </button>
         );
       })}

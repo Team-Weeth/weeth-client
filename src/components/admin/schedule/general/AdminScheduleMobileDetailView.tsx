@@ -7,7 +7,10 @@ import { CalendarAttendeeListContent } from '@/components/calendar/CalendarAtten
 import { CalendarMobileScheduleDetailContentSkeleton } from '@/components/calendar/skeleton/CalendarMobileScheduleDetailContentSkeleton';
 import { AdminScheduleMobileBackHeader } from '@/components/admin/schedule/general/AdminScheduleMobileBackHeader';
 import { AdminScheduleDetailActions } from '@/components/admin/schedule/modal/AdminScheduleDetailActions';
-import { ScheduleDetailErrorNotice } from '@/components/admin/schedule/modal/ScheduleDetailErrorNotice';
+import {
+  ScheduleDetailErrorNotice,
+  type ScheduleDetailErrorNoticeProps,
+} from '@/components/admin/schedule/modal/ScheduleDetailErrorNotice';
 import { ScheduleMemberModals } from '@/components/admin/schedule/modal/ScheduleMemberModals';
 import { useScheduleMemberDetail } from '@/hooks/admin/useScheduleMemberDetail';
 import { useAdminScheduleDetailQuery } from '@/hooks/queries/admin/useAdminScheduleDetailQuery';
@@ -20,6 +23,8 @@ interface AdminScheduleMobileDetailViewProps {
   onBack: () => void;
   onEdit: (schedule: Schedule) => void;
   onDelete: (schedule: Schedule) => void;
+  /** 수정·삭제를 진행하지 못한 이유와 재시도. 없으면 표시하지 않음 */
+  actionError?: ScheduleDetailErrorNoticeProps | null;
 }
 
 /** 모바일 일정 관리의 [일정 상세]·[참석자 목록] 화면. 사용자 캘린더 모바일 화면과 같은 UI에 수정·삭제 버튼을 더한다. */
@@ -28,11 +33,25 @@ function AdminScheduleMobileDetailView({
   onBack,
   onEdit,
   onDelete,
+  actionError,
 }: AdminScheduleMobileDetailViewProps) {
   const [attendeeListOpen, setAttendeeListOpen] = useState(false);
   const { clubId, detail, isLoading, isError, isFetching, refetch } =
     useAdminScheduleDetailQuery(schedule);
   const { member, openMember, closeMember } = useScheduleMemberDetail();
+
+  // 안내는 한 번에 하나만 표시. 둘 다 실패하면 방금 누른 동작을 우선하고, 다시 시도할 때 상세도 함께 재조회
+  const detailError = isError ? { onRetry: refetch, isRetrying: isFetching } : null;
+  const errorNotice =
+    actionError && detailError
+      ? {
+          ...actionError,
+          onRetry: () => {
+            actionError.onRetry();
+            detailError.onRetry();
+          },
+        }
+      : (actionError ?? detailError);
 
   const memberModals = <ScheduleMemberModals member={member} onClose={closeMember} />;
 
@@ -75,15 +94,12 @@ function AdminScheduleMobileDetailView({
             valueTypography={ADMIN_DEFAULT_TYPO.body2}
           />
         )}
-        {isError && (
-          <ScheduleDetailErrorNotice
-            className="mx-450 mb-600"
-            isRetrying={isFetching}
-            onRetry={refetch}
-          />
-        )}
       </div>
 
+      {/* 설명이 길어도 누른 버튼 근처에서 바로 보이도록 스크롤 영역 밖에 배치 */}
+      {errorNotice && (
+        <ScheduleDetailErrorNotice className="mx-450 mt-300 shrink-0" {...errorNotice} />
+      )}
       <AdminScheduleDetailActions
         onEdit={() => onEdit(schedule)}
         onDelete={() => onDelete(schedule)}

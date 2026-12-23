@@ -387,7 +387,11 @@ function MobileScheduleOverview({
                   )}
                 >
                   {label} {/* 두 탭의 개수 모두 일반 일정 조회 응답에 포함 */}
-                  <ScheduleCount count={chipCounts[key]} isPending={isEventLoading} />
+                  <ScheduleCount
+                    count={chipCounts[key]}
+                    isPending={isEventLoading}
+                    isError={isEventError}
+                  />
                 </button>
               );
             })}

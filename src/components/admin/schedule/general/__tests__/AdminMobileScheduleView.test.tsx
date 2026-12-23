@@ -28,6 +28,7 @@ function renderView(props: Partial<AdminMobileScheduleViewProps> = {}) {
     onCardinalSelectAll: jest.fn(),
     onSearchClick: jest.fn(),
     onScheduleClick: jest.fn(),
+    onRetry: jest.fn(),
   };
   render(
     <AdminMobileScheduleView
@@ -85,6 +86,14 @@ describe('AdminMobileScheduleView', () => {
 
     expect(screen.getByText('등록된 일정이 없어요')).toBeInTheDocument();
     expect(screen.getByText('일정 0개')).toBeInTheDocument();
+  });
+
+  it('조회에 실패하면 다시 시도할 수 있다', async () => {
+    const { user, onRetry } = renderView({ isError: true });
+
+    await user.click(screen.getByRole('button', { name: '다시 시도' }));
+
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
   it('조회에 실패하면 에러 문구를 표시하고 목록을 숨긴다', () => {
