@@ -37,9 +37,15 @@ function createDetail(overrides: Partial<AdminScheduleDetail> = {}): AdminSchedu
   };
 }
 
-function renderForm(isRecurring = true) {
+function renderForm(isRecurring = true, isChildOfRecurringGroup = isRecurring) {
   return renderHook(() =>
-    useEditSessionForm({ sessionId: 10, isRecurring, groupId: 1, onClose: jest.fn() }),
+    useEditSessionForm({
+      sessionId: 10,
+      isRecurring,
+      isChildOfRecurringGroup,
+      groupId: 1,
+      onClose: jest.fn(),
+    }),
   );
 }
 
@@ -92,6 +98,42 @@ describe('useEditSessionForm', () => {
     expect(body).not.toHaveProperty('recurrenceEndDate');
   });
 
+  describe('종료된 세션 포함 여부', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it.each([
+      ['종료 직후', '2026-06-04T21:00:00+09:00', true],
+      ['진행 중', '2026-06-04T20:59:00+09:00', false],
+      ['시작 전', '2026-06-01T00:00:00+09:00', false],
+    ])('%s(%s)이면 두 저장 범위 모두 종료 여부를 %s로 넘긴다', (_, now, includesEnded) => {
+      jest.setSystemTime(new Date(now));
+      const { result } = renderForm();
+
+      act(() => result.current.confirmSave('this'));
+      act(() => result.current.confirmSave('all'));
+
+      expect(mockSubmitUpdate.mock.calls.map((call) => [call[2], call[4].includesEnded])).toEqual([
+        ['THIS_ONLY', includesEnded],
+        ['THIS_AND_FUTURE', includesEnded],
+      ]);
+    });
+
+    it('종료된 세션의 일시를 미래로 바꿔도 기존 일시로 판단한다', () => {
+      jest.setSystemTime(new Date('2026-06-05T00:00:00+09:00'));
+      const { result } = renderForm(false);
+
+      act(() => result.current.updateForm({ startDate: '2026-07-02', endDate: '2026-07-02' }));
+      act(() => result.current.submit());
+
+      expect(mockSubmitUpdate.mock.calls[0][4].includesEnded).toBe(true);
+    });
+  });
+
   it('기수만 바꾸면 cardinal만 추가로 보내고, 반복 세션은 저장 범위를 묻는다', () => {
     const { result } = renderForm();
 
@@ -104,6 +146,23 @@ describe('useEditSessionForm', () => {
     act(() => result.current.confirmSave('this'));
     expect(submittedBody()).toMatchObject({ cardinal: 8 });
     expect(submittedBody()).not.toHaveProperty('recurrenceType');
+  });
+
+  it('반복 묶음 자체를 수정하면 범위를 묻지 않고 첫 회차부터 전체에 저장한다', () => {
+    const { result } = renderForm(true, false);
+
+    act(() => result.current.updateForm({ title: '새 제목' }));
+    act(() => result.current.submit());
+
+    expect(result.current.saveConfirmOpen).toBe(false);
+    expect(mockSubmitUpdate).toHaveBeenCalledTimes(1);
+    expect(mockSubmitUpdate).toHaveBeenCalledWith(
+      10,
+      expect.objectContaining({ title: '새 제목' }),
+      'THIS_AND_FUTURE',
+      false,
+      expect.anything(),
+    );
   });
 
   it('반복 세션의 반복 종료일만 바꾸면 범위를 묻지 않고 THIS_AND_FUTURE로 종료일만 보낸다', () => {
