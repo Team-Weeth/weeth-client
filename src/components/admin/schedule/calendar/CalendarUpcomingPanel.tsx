@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { Tag } from '@/components/ui/tag';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/Tooltip';
+import { NO_SEARCH_RESULT_MESSAGE } from '@/constants/admin/schedule.constants';
 import { UpcomingScheduleListSkeleton } from '@/components/admin/schedule/calendar/UpcomingScheduleListSkeleton';
 import { SCHEDULE_DOT_COLOR } from '@/constants/calendar';
 import ArrowRightIcon from '@/assets/icons/arrow_right.svg';
@@ -16,6 +17,7 @@ interface CalendarUpcomingPanelProps {
   schedules: ScheduleDetail[];
   isPending?: boolean;
   isError?: boolean;
+  isSearching?: boolean;
   /** 없으면 실패 문구만 표시 */
   onRetry?: () => void;
   onScheduleClick?: (schedule: ScheduleDetail) => void;
@@ -26,11 +28,16 @@ function CalendarUpcomingPanel({
   schedules,
   isPending = false,
   isError = false,
+  isSearching = false,
   onRetry,
   onScheduleClick,
   className,
 }: CalendarUpcomingPanelProps) {
-  const emptyMessage = isError ? '일정을 불러오지 못했습니다.' : '일정이 없습니다.';
+  const emptyMessage = isError
+    ? '일정을 불러오지 못했습니다.'
+    : isSearching
+      ? NO_SEARCH_RESULT_MESSAGE
+      : '일정이 없습니다.';
 
   return (
     <div

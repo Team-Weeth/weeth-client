@@ -389,6 +389,7 @@ function ScheduleManagementContent() {
               year={year}
               month={month}
               calendarSchedules={calendarSchedules}
+              isSearching={searchValue.trim() !== ''}
               selectedDate={selectedDate}
               eventDates={eventDates}
               upcomingSchedules={upcomingSchedules}

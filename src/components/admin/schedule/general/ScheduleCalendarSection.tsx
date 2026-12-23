@@ -7,6 +7,7 @@ import { Button, buttonVariants } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { CalendarGrid } from '@/components/admin/schedule/calendar/CalendarGrid';
 import { CalendarMini } from '@/components/admin/schedule/calendar/CalendarMini';
+import { CalendarNoSearchResult } from '@/components/admin/schedule/calendar/CalendarNoSearchResult';
 import { CalendarUpcomingPanel } from '@/components/admin/schedule/calendar/CalendarUpcomingPanel';
 import { ScheduleCalendarGridSkeleton } from '@/components/admin/schedule/calendar/ScheduleCalendarGridSkeleton';
 import { MonthNavigator } from '@/components/admin/schedule/general/MonthNavigator';
@@ -22,7 +23,9 @@ import type { ScheduleDetail } from '@/types/calendar';
 interface ScheduleCalendarSectionProps {
   year: number;
   month: number;
+  /** 검색어로 걸러진 일정 */
   calendarSchedules: ScheduleDetail[];
+  isSearching: boolean;
   selectedDate: string | null;
   eventDates: Date[];
   upcomingSchedules: ScheduleDetail[];
@@ -46,6 +49,7 @@ function ScheduleCalendarSection({
   year,
   month,
   calendarSchedules,
+  isSearching,
   selectedDate,
   eventDates,
   upcomingSchedules,
@@ -149,18 +153,20 @@ function ScheduleCalendarSection({
           className="border-line bg-container-neutral desktop:col-start-1 desktop:row-start-2 h-[636px] min-w-0 rounded-[15px] border shadow-sm"
         />
       ) : (
-        <CalendarGrid
-          year={year}
-          month={month}
-          schedules={calendarSchedules}
-          selectedDate={selectedDate}
-          onSelectDate={onToggleDate}
-          onCrossMonthDateClick={onCrossMonthDateClick}
-          fadeOnMonthChange={hasMonthChanged}
-          onScheduleClick={onScheduleClick}
-          className="desktop:col-start-1 desktop:row-start-2 min-w-0"
-          {...tourTarget(ADMIN_SCHEDULE_TARGETS.calendar)}
-        />
+        <div className="desktop:col-start-1 desktop:row-start-2 relative min-w-0">
+          <CalendarGrid
+            year={year}
+            month={month}
+            schedules={calendarSchedules}
+            selectedDate={selectedDate}
+            onSelectDate={onToggleDate}
+            onCrossMonthDateClick={onCrossMonthDateClick}
+            fadeOnMonthChange={hasMonthChanged}
+            onScheduleClick={onScheduleClick}
+            {...tourTarget(ADMIN_SCHEDULE_TARGETS.calendar)}
+          />
+          <CalendarNoSearchResult visible={isSearching && calendarSchedules.length === 0} />
+        </div>
       )}
 
       {/* Desktop side panel */}
@@ -191,6 +197,7 @@ function ScheduleCalendarSection({
           schedules={upcomingSchedules}
           isPending={isUpcomingPending}
           isError={isUpcomingError}
+          isSearching={isSearching}
           // 달력도 실패했으면 달력의 [다시 시도]가 함께 재조회하므로 버튼을 중복 표시하지 않음
           onRetry={isError ? undefined : onRetryUpcoming}
           onScheduleClick={onScheduleClick}

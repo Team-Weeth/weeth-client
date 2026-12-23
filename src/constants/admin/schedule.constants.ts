@@ -5,7 +5,7 @@ export const SCHEDULE_TYPE_LABEL: Record<ScheduleType, string> = {
   EVENT: '일반 일정',
 };
 
-/** 일정 모아보기에서 검색 결과가 없을 때의 안내 */
+/** 일정 관리 달력·다가오는 일정과 일정 모아보기에서 검색 결과가 없을 때의 안내 */
 export const NO_SEARCH_RESULT_MESSAGE = '검색 결과가 없어요';
 
 /** 기수가 하나도 없어 일정·세션을 저장할 수 없을 때의 안내 */
