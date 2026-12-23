@@ -19,7 +19,11 @@ import AdminBackIcon from '@/assets/icons/admin/ic_admin_back.svg';
 import AdminPlusIcon from '@/assets/icons/admin/ic_admin_plus.svg';
 import InfoCircleIcon from '@/assets/icons/info_circle.svg';
 import { isRepeating } from '@/utils/admin/sessionScheduleListUtils';
-import { formatShortYearMonth, matchesScheduleQuery } from '@/utils/admin/scheduleUtils';
+import {
+  formatShortYearMonth,
+  matchesScheduleQuery,
+  parseYearMonthParams,
+} from '@/utils/admin/scheduleUtils';
 import { toDisplayEndDateStr } from '@/utils/shared/calendar';
 import { useCollapsedSessionGroups } from '@/hooks/admin/useCollapsedSessionGroups';
 import { useMonthNavigator } from '@/hooks/useMonthNavigator';
@@ -69,7 +73,7 @@ const FILTER_CHIPS: { key: ScheduleType; label: string }[] = [
 
 function ScheduleOverviewContent() {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const initialYearMonth = parseYearMonthParams(useSearchParams());
   const { cardinals, activeCardinal, setSelectedCardinalId } = useCardinalSelector();
 
   const {
@@ -77,10 +81,7 @@ function ScheduleOverviewContent() {
     month: currentMonth,
     prev: handlePrevMonth,
     next: handleNextMonth,
-  } = useMonthNavigator(
-    searchParams.get('year') ? Number(searchParams.get('year')) : undefined,
-    searchParams.get('month') ? Number(searchParams.get('month')) : undefined,
-  );
+  } = useMonthNavigator(initialYearMonth?.year, initialYearMonth?.month);
 
   const [searchValue, setSearchValue] = useState('');
   const { collapsedGroups, toggleGroup } = useCollapsedSessionGroups();

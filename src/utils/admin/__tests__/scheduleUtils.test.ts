@@ -2,6 +2,7 @@ import {
   filterUpcomingSchedules,
   matchesScheduleQuery,
   formatShortYearMonth,
+  parseYearMonthParams,
   toMonthlyCalendarSchedules,
 } from '@/utils/admin/scheduleUtils';
 import type { Schedule } from '@/types/admin/schedule';
@@ -27,6 +28,32 @@ describe('matchesScheduleQuery', () => {
   ])('장소가 %s여도 제목으로 검색된다', (_, location) => {
     expect(matchesScheduleQuery({ title: '엠티', location }, '엠티')).toBe(true);
     expect(matchesScheduleQuery({ title: '엠티', location }, '공학관')).toBe(false);
+  });
+});
+
+describe('parseYearMonthParams', () => {
+  it.each([
+    ['year=2026&month=1', { year: 2026, month: 1 }],
+    ['year=2026&month=12', { year: 2026, month: 12 }],
+    ['tab=SESSION&year=2026&month=06', { year: 2026, month: 6 }],
+  ])('%s의 연·월을 반환한다', (query, expected) => {
+    expect(parseYearMonthParams(new URLSearchParams(query))).toEqual(expected);
+  });
+
+  it.each([
+    '',
+    'year=2026',
+    'month=6',
+    'year=2026&month=0',
+    'year=2026&month=13',
+    'year=2026&month=-1',
+    'year=2026&month=1.5',
+    'year=2026&month=abc',
+    'year=abc&month=12',
+    'year=0&month=12',
+    'year=99999&month=12',
+  ])('"%s"이면 undefined를 반환한다', (query) => {
+    expect(parseYearMonthParams(new URLSearchParams(query))).toBeUndefined();
   });
 });
 
