@@ -8,6 +8,7 @@ import { Icon } from '@/components/ui/Icon';
 import { CalendarGrid } from '@/components/admin/schedule/calendar/CalendarGrid';
 import { CalendarMini } from '@/components/admin/schedule/calendar/CalendarMini';
 import { CalendarUpcomingPanel } from '@/components/admin/schedule/calendar/CalendarUpcomingPanel';
+import { ScheduleCalendarGridSkeleton } from '@/components/admin/schedule/calendar/ScheduleCalendarGridSkeleton';
 import { MonthNavigator } from '@/components/admin/schedule/general/MonthNavigator';
 import { useHasChanged } from '@/hooks/useHasChanged';
 import AdminPlusIcon from '@/assets/icons/admin/ic_admin_plus.svg';
@@ -132,7 +133,11 @@ function ScheduleCalendarSection({
 
       {/* Calendar grid */}
       {isPending ? (
-        <div className="bg-container-neutral-alternative desktop:col-start-1 desktop:row-start-2 h-[636px] min-w-0 animate-pulse rounded-[15px]" />
+        <ScheduleCalendarGridSkeleton
+          role="status"
+          aria-label="일정을 불러오는 중"
+          className="desktop:col-start-1 desktop:row-start-2 min-w-0"
+        />
       ) : isError ? (
         <div className="border-line bg-container-neutral desktop:col-start-1 desktop:row-start-2 flex h-[636px] min-w-0 items-center justify-center rounded-[15px] border shadow-sm">
           <span className="typo-body2 text-text-alternative">일정을 불러오지 못했습니다.</span>

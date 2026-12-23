@@ -97,6 +97,7 @@ describe('AdminMobileScheduleView', () => {
   it('로딩 중에는 날짜 헤더와 목록을 표시하지 않는다', () => {
     renderView({ isPending: true });
 
+    expect(screen.getByRole('status', { name: '일정을 불러오는 중' })).toBeInTheDocument();
     expect(screen.queryByText('6월 15일 (월)')).not.toBeInTheDocument();
     expect(screen.queryByText('등록된 일정이 없어요')).not.toBeInTheDocument();
   });

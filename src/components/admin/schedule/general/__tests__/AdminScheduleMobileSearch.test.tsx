@@ -1,6 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { AdminScheduleMobileSearch } from '@/components/admin/schedule/general/AdminScheduleMobileSearch';
+import {
+  AdminScheduleMobileSearch,
+  type AdminScheduleMobileSearchProps,
+} from '@/components/admin/schedule/general/AdminScheduleMobileSearch';
 import type { ScheduleDetail } from '@/types/calendar';
 
 function createSchedule(overrides: Partial<ScheduleDetail> = {}): ScheduleDetail {
@@ -21,7 +24,7 @@ const SCHEDULES = [
   createSchedule({ id: 3, title: '엠티', location: undefined }),
 ];
 
-function renderSearch() {
+function renderSearch(props: Partial<AdminScheduleMobileSearchProps> = {}) {
   const onClose = jest.fn();
   const onScheduleClick = jest.fn();
   render(
@@ -29,6 +32,7 @@ function renderSearch() {
       schedules={SCHEDULES}
       onClose={onClose}
       onScheduleClick={onScheduleClick}
+      {...props}
     />,
   );
   return { onClose, onScheduleClick, user: userEvent.setup() };
@@ -83,6 +87,24 @@ describe('AdminScheduleMobileSearch', () => {
     await user.type(screen.getByRole('textbox'), '없는 일정');
 
     expect(screen.getByText('검색 결과가 없습니다.')).toBeInTheDocument();
+  });
+
+  it('일정을 불러오는 중에는 빈 결과 문구 대신 스켈레톤을 표시한다', async () => {
+    const { user } = renderSearch({ schedules: [], isPending: true });
+
+    await user.type(screen.getByRole('textbox'), '회의');
+
+    expect(screen.getByRole('status', { name: '일정을 불러오는 중' })).toBeInTheDocument();
+    expect(screen.queryByText('검색 결과가 없습니다.')).not.toBeInTheDocument();
+  });
+
+  it('일정 조회에 실패했으면 빈 결과 문구 대신 실패 문구를 표시한다', async () => {
+    const { user } = renderSearch({ schedules: [], isError: true });
+
+    await user.type(screen.getByRole('textbox'), '회의');
+
+    expect(screen.getByText('일정을 불러오지 못했습니다.')).toBeInTheDocument();
+    expect(screen.queryByText('검색 결과가 없습니다.')).not.toBeInTheDocument();
   });
 
   it('검색어 지우기를 누르면 입력과 결과가 비워진다', async () => {

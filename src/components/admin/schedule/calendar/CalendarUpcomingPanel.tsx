@@ -5,6 +5,7 @@ import { cn } from '@/lib/cn';
 import { Icon } from '@/components/ui/Icon';
 import { Tag } from '@/components/ui/tag';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/Tooltip';
+import { UpcomingScheduleListSkeleton } from '@/components/admin/schedule/calendar/UpcomingScheduleListSkeleton';
 import { SCHEDULE_DOT_COLOR } from '@/constants/calendar';
 import ArrowRightIcon from '@/assets/icons/arrow_right.svg';
 import { formatSessionDateParts } from '@/utils/shared/date';
@@ -25,11 +26,7 @@ function CalendarUpcomingPanel({
   onScheduleClick,
   className,
 }: CalendarUpcomingPanelProps) {
-  const emptyMessage = isPending
-    ? '일정을 불러오는 중입니다.'
-    : isError
-      ? '일정을 불러오지 못했습니다.'
-      : '일정이 없습니다.';
+  const emptyMessage = isError ? '일정을 불러오지 못했습니다.' : '일정이 없습니다.';
 
   return (
     <div
@@ -43,7 +40,9 @@ function CalendarUpcomingPanel({
 
       {/* Schedule list */}
       <div className="scrollbar-custom flex w-full flex-1 flex-col gap-[6px] overflow-y-auto">
-        {schedules.length === 0 ? (
+        {isPending ? (
+          <UpcomingScheduleListSkeleton role="status" aria-label="다가오는 일정을 불러오는 중" />
+        ) : schedules.length === 0 ? (
           <p className="typo-caption2 text-text-alternative w-full py-500 text-center">
             {emptyMessage}
           </p>

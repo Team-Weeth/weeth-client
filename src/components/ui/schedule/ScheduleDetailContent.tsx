@@ -10,6 +10,7 @@ import {
   AvatarGroupCount,
 } from '@/components/ui/avatar';
 const LABEL_CLASS = 'typo-button2 text-text-alternative w-[56px] shrink-0';
+import { ScheduleDetailRowsSkeleton } from '@/components/ui/schedule/ScheduleDetailRowsSkeleton';
 import { MemberProfileTrigger } from '@/components/ui/schedule/MemberProfileTrigger';
 import { useScheduleDetailDerived } from '@/hooks/useScheduleDetailDerived';
 import { formatScheduleTimeRange } from '@/utils/shared/date';
@@ -20,6 +21,8 @@ import type { AttendeeInfo, ScheduleDetail } from '@/types/calendar';
 
 interface ScheduleDetailContentProps {
   schedule: ScheduleDetail;
+  /** 목록 데이터만 있고 주최·참석자·설명은 조회 중인 상태 */
+  isDetailLoading?: boolean;
   onViewAttendees: () => void;
   /** 지정하면 주최자를 눌러 멤버 상세를 열 수 있음 */
   onMemberClick?: (member: AttendeeInfo) => void;
@@ -30,6 +33,7 @@ interface ScheduleDetailContentProps {
 
 function ScheduleDetailContent({
   schedule,
+  isDetailLoading = false,
   onViewAttendees,
   onMemberClick,
   onClose,
@@ -73,7 +77,7 @@ function ScheduleDetailContent({
 
       {/* Body */}
       <div className="flex flex-col gap-500 px-700 pb-500">
-        {hasDetails && (
+        {(hasDetails || isDetailLoading) && (
           <div className="border-line flex flex-col gap-[14px] border-t pt-600">
             {schedule.location && (
               <div className="flex items-center gap-300">
@@ -133,6 +137,9 @@ function ScheduleDetailContent({
                   {schedule.description}
                 </span>
               </div>
+            )}
+            {isDetailLoading && (
+              <ScheduleDetailRowsSkeleton role="status" aria-label="상세 정보를 불러오는 중" />
             )}
           </div>
         )}
