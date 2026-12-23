@@ -1,5 +1,14 @@
 <div align="center">
 
+Node 22 and pnpm 10.28.0 are the supported toolchain (matching CI).
+With nvm: `nvm install && nvm use`, then `corepack enable` and
+`corepack prepare pnpm@10.28.0 --activate`.
+Install with `pnpm install --frozen-lockfile`.
+
+See [AI tooling setup](docs/온보딩/AI-도구-설정.md) for shared MCP configuration,
+personal credentials and connection verification.
+
+### Capacitor
 <img src="src/assets/icons/logo/logo_full_Origin.svg" alt="Weeth" width="200" />
 
 <h3>동아리 운영과 커뮤니티를 한 곳에서</h3>
