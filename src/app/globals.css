@@ -985,6 +985,11 @@ select:focus {
   @apply text-text-alternative underline underline-offset-2;
 }
 
+/* 본문 안에 렌더링되는 첨부 카드(FileList)는 링크 밑줄 제외 */
+.ProseMirror [data-file-attachment] a {
+  @apply no-underline;
+}
+
 /* 인라인 코드 */
 .ProseMirror p:has(> code:not(pre code)) {
   @apply py-100;

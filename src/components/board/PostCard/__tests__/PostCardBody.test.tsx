@@ -180,5 +180,21 @@ describe('PostCardBody', () => {
 
       expect(getDownloadParams().href.searchParams.get('fileName')).toBe(explicitName);
     });
+
+    it('이미지를 눌러 다시 렌더링돼도 첨부 카드와 이미지 접근성 속성이 유지된다', async () => {
+      const user = userEvent.setup();
+      const { contentUrl } = fileUrlsIn(FILE_URL_ENVIRONMENTS[0], STORAGE_KEY);
+
+      render(
+        <PostCardBody
+          content={`<img src="/photo.png" alt="사진" />${attachmentHtml(contentUrl, ORIGINAL_NAME)}`}
+        />,
+      );
+      await user.click(screen.getByRole('button', { name: '사진' }));
+
+      expect(screen.getByTestId('image-viewer')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: '사진' })).toBeInTheDocument();
+      expect(screen.getByRole('link')).toHaveTextContent(ORIGINAL_NAME);
+    });
   });
 });

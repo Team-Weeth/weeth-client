@@ -1,14 +1,16 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import dynamic from 'next/dynamic';
 import DOMPurify from 'isomorphic-dompurify';
 import { cn } from '@/lib/cn';
 import { stripUuidPrefix } from '@/lib/board';
 import { fileNameFromUrl } from '@/lib/board/fileUrl';
-import { buildDownloadUrl, openOriginalInNativeApp } from '@/lib/download';
 import { useLineClamp } from '@/hooks/useLineClamp';
+import { FileList } from '@/components/board/FileList';
 import type { FullscreenImageViewerImage } from '@/components/ui/FullscreenImageViewer';
+import type { DisplayFile } from '@/types/board';
 
 const FullscreenImageViewer = dynamic(
   () =>
@@ -19,6 +21,11 @@ const FullscreenImageViewer = dynamic(
 );
 
 import { ExpandButton } from './ExpandButton';
+
+interface BodyAttachment {
+  el: HTMLElement;
+  file: DisplayFile;
+}
 
 interface PostCardBodyProps {
   className?: string;
@@ -54,6 +61,10 @@ function PostCardBody({
   // Inject fetchpriority="high" into the first <img> for LCP optimization.
   // Applied after sanitization so DOMPurify does not strip the attribute.
   const html = priority ? sanitized.replace(/<img\b/, '<img fetchpriority="high"') : sanitized;
+  // dangerouslySetInnerHTML 객체가 렌더마다 새로 만들어지면 React가 innerHTML을 다시 써서
+  // effect가 붙인 DOM(이미지 role/tabindex, 첨부 FileList portal 대상)이 지워진다.
+  // React Compiler가 꺼진 환경(Jest 등)에서도 같은 객체를 유지하도록 html 기준으로 고정한다.
+  const innerHtml = useMemo(() => ({ __html: html }), [html]);
 
   const { ref, isClamped, isExpanded, setIsExpanded } = useLineClamp<HTMLDivElement>(
     expandable,
@@ -74,33 +85,23 @@ function PostCardBody({
   }, [sanitized, ref]);
 
   // Tiptap FileAttachment 노드는 빈 <div data-file-attachment>로 직렬화된다.
-  // 에디터 밖(읽기 모드)에서는 NodeView가 동작하지 않으므로, DOM에서 직접 다운로드 링크로 채운다.
+  // 에디터 밖(읽기 모드)에서는 NodeView가 동작하지 않으므로, 각 자리에 FileList를 portal로 렌더링해
+  // 하단·댓글 첨부와 같은 컴포넌트(디자인·원본명 다운로드·앱 처리)를 쓴다.
+  const [attachments, setAttachments] = useState<BodyAttachment[]>([]);
   useEffect(() => {
     if (!ref.current) return;
-    ref.current.querySelectorAll<HTMLDivElement>('div[data-file-attachment]').forEach((el) => {
-      if (el.children.length > 0) return;
+    const found = Array.from(
+      ref.current.querySelectorAll<HTMLDivElement>('div[data-file-attachment]'),
+    ).flatMap((el, index): BodyAttachment[] => {
       const src = el.getAttribute('data-src');
-      if (!src) return;
+      if (!src) return [];
       // data-file-name은 업로드한 원본 파일명이라 그대로 쓴다.
       // 없을 때만 주소(저장 키 `{uuid}_원본명`)에서 이름을 뽑아 UUID 접두사를 뗀다
       const fileName = el.getAttribute('data-file-name') || stripUuidPrefix(fileNameFromUrl(src));
-
-      const link = document.createElement('a');
-      link.href = buildDownloadUrl(src, fileName);
-      link.download = fileName;
-      link.addEventListener('click', (e) => openOriginalInNativeApp(e, src));
-      link.className =
-        'inline-flex items-center gap-400 rounded-sm border border-line bg-container-neutral px-200 py-200 transition-colors hover:bg-container-neutral-interaction cursor-pointer';
-
-      link.innerHTML =
-        `<span class="flex items-center gap-200">` +
-        `<svg width="20" height="16" viewBox="0 0 20 16" fill="none" xmlns="http://www.w3.org/2000/svg" class="text-icon-alternative shrink-0"><path d="M8.59 0.59C8.21 0.21 7.7 0 7.17 0H2C0.9 0 0.00999999 0.9 0.00999999 2L0 14C0 15.1 0.9 16 2 16H18C19.1 16 20 15.1 20 14V4C20 2.9 19.1 2 18 2H10L8.59 0.59Z" fill="currentColor"/></svg>` +
-        `<span class="text-text-normal typo-button2 min-w-0 truncate">${fileName.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span>` +
-        `</span>` +
-        `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="text-icon-normal shrink-0"><path d="M16.59 9H15V4C15 3.45 14.55 3 14 3H10C9.45 3 9 3.45 9 4V9H7.41C6.52 9 6.07 10.08 6.7 10.71L11.29 15.3C11.68 15.69 12.31 15.69 12.7 15.3L17.29 10.71C17.92 10.08 17.48 9 16.59 9ZM5 19C5 19.55 5.45 20 6 20H18C18.55 20 19 19.55 19 19C19 18.45 18.55 18 18 18H6C5.45 18 5 18.45 5 19Z" fill="currentColor"/></svg>`;
-
-      el.appendChild(link);
+      return [{ el, file: { id: `body-attachment-${index}`, fileName, fileUrl: src } }];
     });
+    // 외부 DOM(dangerouslySetInnerHTML 결과)에서 portal 대상을 찾아 동기화한다
+    setAttachments(found);
   }, [sanitized, ref]);
 
   const [allImages, setAllImages] = useState<FullscreenImageViewerImage[]>([]);
@@ -157,11 +158,12 @@ function PostCardBody({
             '[&_img]:cursor-pointer',
             className,
           )}
-          dangerouslySetInnerHTML={{ __html: html }}
+          dangerouslySetInnerHTML={innerHtml}
           onClick={handleClick}
           onKeyDown={handleKeyDown}
         />
       </div>
+      {attachments.map(({ el, file }) => createPortal(<FileList files={[file]} />, el, file.id))}
       {expandable && isClamped && !isExpanded && (
         <ExpandButton onExpand={() => setIsExpanded(true)} />
       )}
