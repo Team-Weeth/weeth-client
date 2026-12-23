@@ -68,6 +68,8 @@ function EmptyMessage({ children }: { children: React.ReactNode }) {
 interface MobileSessionCardListProps {
   emptyMessage: string;
   sessions: AdminSessionGroup[];
+  collapsedGroups: ReadonlySet<number | null>;
+  onToggleGroup: (groupId: number | null) => void;
   onEditGroup: (group: AdminSessionGroup) => void;
   onEditSession: (session: AdminSession) => void;
 }
@@ -76,21 +78,11 @@ interface MobileSessionCardListProps {
 function MobileSessionCardList({
   emptyMessage,
   sessions,
+  collapsedGroups,
+  onToggleGroup,
   onEditGroup,
   onEditSession,
 }: MobileSessionCardListProps) {
-  // 기본값이 펼침이라 접은 그룹만 기억. 월 이동으로 목록이 바뀌어도 새로 나타난 그룹은 펼친 상태로 표시
-  const [collapsedGroups, setCollapsedGroups] = useState<Set<number | null>>(() => new Set());
-
-  const toggle = (groupId: number | null) => {
-    setCollapsedGroups((prev) => {
-      const next = new Set(prev);
-      if (next.has(groupId)) next.delete(groupId);
-      else next.add(groupId);
-      return next;
-    });
-  };
-
   if (sessions.length === 0) return <EmptyMessage>{emptyMessage}</EmptyMessage>;
 
   return (
@@ -105,7 +97,7 @@ function MobileSessionCardList({
           }
           group={group}
           expanded={!collapsedGroups.has(group.groupId)}
-          onToggle={() => toggle(group.groupId)}
+          onToggle={() => onToggleGroup(group.groupId)}
           onEditGroup={onEditGroup}
           onEditSession={onEditSession}
         />
@@ -137,6 +129,9 @@ interface MobileScheduleOverviewProps {
   isSessionLoading: boolean;
   isSessionError: boolean;
   onRetrySessions: () => void;
+  /** 접은 반복 그룹. 나머지는 펼친 상태로 표시 */
+  collapsedGroups: ReadonlySet<number | null>;
+  onToggleGroup: (groupId: number | null) => void;
   onEditSchedule: (schedule: Schedule) => void;
   onDeleteSchedule: (schedule: Schedule) => void;
   onEditGroup: (group: AdminSessionGroup) => void;
@@ -181,6 +176,8 @@ function MobileScheduleOverview({
   isSessionLoading,
   isSessionError,
   onRetrySessions,
+  collapsedGroups,
+  onToggleGroup,
   onEditSchedule,
   onDeleteSchedule,
   onEditGroup,
@@ -432,6 +429,8 @@ function MobileScheduleOverview({
               <MobileSessionCardList
                 emptyMessage={query ? NO_SEARCH_RESULT_MESSAGE : '아직 등록된 세션이 없어요'}
                 sessions={filteredSessions}
+                collapsedGroups={collapsedGroups}
+                onToggleGroup={onToggleGroup}
                 onEditGroup={onEditGroup}
                 onEditSession={onEditSession}
               />

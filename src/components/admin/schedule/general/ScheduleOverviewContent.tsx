@@ -21,6 +21,7 @@ import InfoCircleIcon from '@/assets/icons/info_circle.svg';
 import { isRepeating } from '@/utils/admin/sessionScheduleListUtils';
 import { formatShortYearMonth, matchesScheduleQuery } from '@/utils/admin/scheduleUtils';
 import { toDisplayEndDateStr } from '@/utils/shared/calendar';
+import { useCollapsedSessionGroups } from '@/hooks/admin/useCollapsedSessionGroups';
 import { useMonthNavigator } from '@/hooks/useMonthNavigator';
 import { useCardinalSelector } from '@/hooks/useCardinalSelector';
 import { useIsTablet } from '@/hooks/useIsTablet';
@@ -82,6 +83,7 @@ function ScheduleOverviewContent() {
   );
 
   const [searchValue, setSearchValue] = useState('');
+  const { collapsedGroups, toggleGroup } = useCollapsedSessionGroups();
   const isTablet = useIsTablet();
   const [activeFilter, setActiveFilter] = useState<ScheduleType>('EVENT');
   // 첫 렌더에는 페이드를 걸지 않고, 사용자가 탭을 바꾼 뒤부터 건다.
@@ -228,6 +230,8 @@ function ScheduleOverviewContent() {
         isSessionLoading={isSessionLoading}
         isSessionError={isSessionError}
         onRetrySessions={() => refetchSessions()}
+        collapsedGroups={collapsedGroups}
+        onToggleGroup={toggleGroup}
         onEditSchedule={handleEditSchedule}
         onDeleteSchedule={handleDelete}
         onEditGroup={handleEditGroup}
@@ -394,6 +398,8 @@ function ScheduleOverviewContent() {
                       <SessionScheduleList
                         className={sessionGroups.length > 0 ? 'min-h-0 flex-1' : undefined}
                         sessions={sessionGroups}
+                        collapsedGroups={collapsedGroups}
+                        onToggleGroup={toggleGroup}
                         searchValue={searchValue}
                         onEditGroup={handleEditGroup}
                         onEditSession={handleEditSession}
