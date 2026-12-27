@@ -167,7 +167,8 @@ function useMyInfoEdit({ clubId, me, profile, entryPoint, onSaved }: UseMyInfoEd
     const initialValues = toFormValues(me, profile);
     initialValuesRef.current = initialValues;
     reset(initialValues);
-    void trigger([...REQUIRED_PERSONAL_FIELDS]);
+    // 이름 제한을 30자에서 20자로 줄여 기존 긴 이름이 저장을 막을 수 있으므로 처음부터 오류 표시
+    void trigger([...REQUIRED_PERSONAL_FIELDS, ...(profile ? (['name'] as const) : [])]);
 
     trackProfileEditOpen({
       clubId,

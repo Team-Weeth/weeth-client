@@ -160,6 +160,25 @@ describe('EditProfileContent', () => {
     expect(getSubmitButton()).toBeDisabled();
   });
 
+  it('기존 이름이 20자를 넘으면 처음부터 오류를 보여 주고 저장할 수 없다', async () => {
+    const { user } = setup({ profile: createProfile({ name: '가'.repeat(25) }) });
+
+    expect(await screen.findByText('20자 이내로 입력해주세요')).toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: '소개글' }), '안녕하세요');
+    expect(getSubmitButton()).toBeDisabled();
+  });
+
+  it('이름이 공백뿐이면 저장할 수 없다', async () => {
+    const { user } = setup();
+    const nameInput = screen.getByRole('textbox', { name: '이름' });
+
+    await user.clear(nameInput);
+    await user.type(nameInput, '   ');
+
+    expect(await screen.findByText('이름을 입력해주세요')).toBeInTheDocument();
+    expect(getSubmitButton()).toBeDisabled();
+  });
+
   it('개인정보 필수 항목이 비어 있으면 프로필만 고쳐도 저장할 수 없다', async () => {
     const { user } = setup({ me: createMe({ tel: null }) });
 

@@ -16,6 +16,7 @@ export const createEditProfileSchema = ({
     name: requireProfileName
       ? z
           .string()
+          .trim()
           .min(1, '이름을 입력해주세요')
           .max(
             MYPAGE_PROFILE_NAME_MAX_LENGTH,
