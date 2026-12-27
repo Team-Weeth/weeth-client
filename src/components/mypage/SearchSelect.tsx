@@ -26,6 +26,8 @@ function SearchSelect({
   inputClassName,
   showArrow = false,
 }: SearchSelectProps) {
+  // typo-* 유틸은 tailwind-merge가 충돌로 보지 않아, 넘겨받은 타이포가 있으면 기본값을 붙이지 않는다.
+  const hasTypo = inputClassName?.split(' ').some((c) => c.startsWith('typo-'));
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
 
@@ -50,7 +52,12 @@ function SearchSelect({
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => setOpen(true)}
           placeholder={open ? '검색...' : placeholder}
-          className={cn('typo-button2 rounded-lg', showArrow && 'pr-10', inputClassName)}
+          className={cn(
+            !hasTypo && 'typo-button2',
+            'rounded-lg',
+            showArrow && 'pr-10',
+            inputClassName,
+          )}
         />
         {showArrow && (
           <div className="pointer-events-none absolute top-1/2 right-300 flex -translate-y-1/2 items-center">

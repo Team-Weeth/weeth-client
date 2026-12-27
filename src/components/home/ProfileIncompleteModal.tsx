@@ -23,7 +23,7 @@ export function ProfileIncompleteModal({ open, onClose, onSkip }: ProfileIncompl
   const { clubId } = useParams<{ clubId: string }>();
 
   const handleComplete = () => {
-    router.push(`/${clubId}/mypage/edit`);
+    router.push(`/${clubId}/mypage/edit?from=home_profile_incomplete`);
   };
 
   return (

@@ -1,9 +1,30 @@
 import { z } from 'zod';
+import {
+  MYPAGE_PROFILE_BIO_MAX_LENGTH,
+  MYPAGE_PROFILE_NAME_MAX_LENGTH,
+} from '@/constants/mypage/profile';
 
-export const createEditProfileSchema = () =>
+interface EditProfileSchemaOptions {
+  /** 프로필이 없는 동아리에서는 프로필 이름을 받지 않으므로 필수 검사를 끈다. */
+  requireProfileName?: boolean;
+}
+
+export const createEditProfileSchema = ({
+  requireProfileName = true,
+}: EditProfileSchemaOptions = {}) =>
   z.object({
-    name: z.string().min(1, '이름을 입력해주세요'),
-    bio: z.string().max(30, '30자 이내로 입력해주세요'),
+    name: requireProfileName
+      ? z
+          .string()
+          .min(1, '이름을 입력해주세요')
+          .max(
+            MYPAGE_PROFILE_NAME_MAX_LENGTH,
+            `${MYPAGE_PROFILE_NAME_MAX_LENGTH}자 이내로 입력해주세요`,
+          )
+      : z.string(),
+    bio: z
+      .string()
+      .max(MYPAGE_PROFILE_BIO_MAX_LENGTH, `${MYPAGE_PROFILE_BIO_MAX_LENGTH}자 이내로 입력해주세요`),
     phone: z
       .string()
       .min(1, '연락처를 입력해주세요')

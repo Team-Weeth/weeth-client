@@ -6,7 +6,10 @@ import { Button } from '@/components/ui/Button';
 import { DialogClose } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/Input';
 import { FormFieldWrapper } from '@/components/auth/hub/FormFieldWrapper';
-import { MYPAGE_PROFILE_TEXT_MAX_LENGTH } from '@/constants/mypage/profile';
+import {
+  MYPAGE_PROFILE_BIO_MAX_LENGTH,
+  MYPAGE_PROFILE_NAME_MAX_LENGTH,
+} from '@/constants/mypage/profile';
 import { cn } from '@/lib/cn';
 import type { EditProfileFormData } from '@/lib/schemas/editProfile';
 import { CharacterCountRow } from '../CharacterCountRow';
@@ -73,7 +76,7 @@ function StepOneContent({
                   clearable
                   value={field.value ?? ''}
                   error={!!errors.name}
-                  maxLength={MYPAGE_PROFILE_TEXT_MAX_LENGTH}
+                  maxLength={MYPAGE_PROFILE_NAME_MAX_LENGTH}
                   placeholder="이름을 입력하세요"
                   className="bg-background border-line typo-body1 text-text-strong placeholder:text-text-alternative rounded-lg p-300"
                   aria-label="이름"
@@ -81,7 +84,7 @@ function StepOneContent({
                 <CharacterCountRow
                   error={errors.name?.message}
                   value={field.value ?? ''}
-                  maxLength={MYPAGE_PROFILE_TEXT_MAX_LENGTH}
+                  maxLength={MYPAGE_PROFILE_NAME_MAX_LENGTH}
                 />
               </div>
             </FormFieldWrapper>
@@ -100,7 +103,7 @@ function StepOneContent({
                   clearable
                   value={field.value ?? ''}
                   error={!!errors.bio}
-                  maxLength={MYPAGE_PROFILE_TEXT_MAX_LENGTH}
+                  maxLength={MYPAGE_PROFILE_BIO_MAX_LENGTH}
                   placeholder="소개글을 입력하세요 (선택)"
                   className="bg-background border-line typo-body1 text-text-strong placeholder:text-text-alternative rounded-lg p-300"
                   aria-label="소개글"
@@ -108,7 +111,7 @@ function StepOneContent({
                 <CharacterCountRow
                   error={errors.bio?.message}
                   value={field.value ?? ''}
-                  maxLength={MYPAGE_PROFILE_TEXT_MAX_LENGTH}
+                  maxLength={MYPAGE_PROFILE_BIO_MAX_LENGTH}
                 />
               </div>
             </FormFieldWrapper>

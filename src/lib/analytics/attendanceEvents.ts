@@ -28,8 +28,3 @@ export function trackAttendanceFail({ clubId, sessionId, method, errorCode }: At
     error_code: errorCode ?? null,
   });
 }
-
-/** 프로필 수정 성공. 수정 필드(이름·연락처·학번 등)는 개인정보라 보내지 않는다. */
-export function trackProfileEdit({ clubId }: { clubId: string }) {
-  trackGA('profile_edit', { club_id: clubId });
-}

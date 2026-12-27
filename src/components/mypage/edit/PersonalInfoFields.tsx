@@ -16,7 +16,7 @@ interface PersonalInfoFieldsProps {
 function PersonalInfoFields({ control }: PersonalInfoFieldsProps) {
   const { errors } = useFormState({ control });
   return (
-    <div className="flex flex-col gap-400">
+    <div className="flex flex-col gap-650">
       <FormFieldWrapper label="연락처" error={errors.phone?.message}>
         <div className="flex flex-col gap-200">
           <Controller
@@ -29,7 +29,7 @@ function PersonalInfoFields({ control }: PersonalInfoFieldsProps) {
                 error={!!errors.phone}
                 type="tel"
                 onChange={(e) => field.onChange(formatPhone(e.target.value))}
-                className="typo-body1 rounded-lg px-400 py-300"
+                className="bg-container-neutral-alternative typo-body1 h-12 rounded-md p-300"
                 placeholder="010-0000-0000"
               />
             )}
@@ -63,7 +63,7 @@ function PersonalInfoFields({ control }: PersonalInfoFieldsProps) {
                 type="email"
                 autoComplete="email"
                 placeholder="이메일을 입력하세요"
-                className="typo-body1 rounded-lg px-400 py-300"
+                className="bg-container-neutral-alternative typo-body1 h-12 rounded-md p-300"
               />
             )}
           />

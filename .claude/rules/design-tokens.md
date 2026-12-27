@@ -16,6 +16,7 @@ All tokens are defined in `src/app/globals.css`. Hardcoding values is forbidden;
 | 450 | 18px | `p-450`, `gap-450` |
 | 500 | 20px | `p-500`, `gap-500` |
 | 600 | 24px | `p-600`, `gap-600` |
+| 650 | 28px | `gap-650` |
 | 700 | 32px | `p-700`, `gap-700` |
 | 800 | 40px | `p-800`, `gap-800` |
 
