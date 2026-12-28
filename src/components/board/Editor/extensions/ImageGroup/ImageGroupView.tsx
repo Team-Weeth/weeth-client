@@ -141,6 +141,7 @@ function ImageGroupView({ node, editor, selected, getPos, updateAttributes }: No
 
       <div
         ref={containerRef}
+        data-block-body
         className={cn(
           'relative flex w-full gap-200',
           // items-stretch는 CSS 기본값이지만, justified 미확정 시 placeholder 방식 사용

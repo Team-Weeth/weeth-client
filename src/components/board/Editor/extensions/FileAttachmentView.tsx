@@ -58,6 +58,7 @@ function FileAttachmentView({ node, deleteNode, editor, getPos }: NodeViewProps)
         uploading && 'opacity-60',
       )}
       data-drag-handle
+      data-block-body
     >
       <div className="flex items-center gap-200">
         <Icon src={FolderIcon} size={20} className="text-icon-alternative shrink-0" />

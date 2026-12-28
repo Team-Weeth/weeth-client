@@ -5,6 +5,11 @@ import { createPortal } from 'react-dom';
 import { Editor as TiptapEditor } from '@tiptap/core';
 import { ImageIcon, Paperclip, Minus, Plus } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import {
+  canShowBlockAddMenu,
+  getBlockAddLine,
+  insertHorizontalRule,
+} from '@/lib/board/editor/blockAddMenu';
 import { cn } from '@/lib/cn';
 
 interface BlockAddMenuProps {
@@ -52,7 +57,7 @@ function BlockAddMenu({ editor, containerRef, onImageUpload, onFileUpload }: Blo
       label: '구분선',
       icon: Minus,
       command: () => {
-        editor.chain().focus().setHorizontalRule().run();
+        insertHorizontalRule(editor);
         setMenuOpen(false);
       },
     },
@@ -67,32 +72,19 @@ function BlockAddMenu({ editor, containerRef, onImageUpload, onFileUpload }: Blo
         return;
       }
 
-      const { selection } = editor.state;
-      const { $from } = selection;
-
-      const shouldShow =
-        editor.isEditable &&
-        selection.empty &&
-        ($from.parent.type.name === 'paragraph' || $from.parent.type.name === 'heading') &&
-        !editor.isActive('table') &&
-        !editor.isActive('codeBlock') &&
-        !editor.isActive('inlineImage') &&
-        !editor.isActive('fileAttachment');
-
-      if (!shouldShow) {
+      if (!canShowBlockAddMenu(editor)) {
         setButtonPos(null);
         setMenuOpen(false);
         return;
       }
 
-      const coords = editor.view.coordsAtPos(selection.from);
+      const line = getBlockAddLine(editor);
       const containerRect = containerRef.current.getBoundingClientRect();
 
       // 컨테이너 왼쪽 바깥: 버튼(28px) + 간격(12px) = 40px 앞에 배치
       // 라인 중앙 정렬: 라인 높이 중간에 버튼 세로 중앙 정렬
-      const lineHeight = coords.bottom - coords.top;
       setButtonPos({
-        top: coords.top + Math.round((lineHeight - 28) / 2),
+        top: line.top + Math.round((line.height - 28) / 2),
         left: containerRect.left - 40,
       });
     };

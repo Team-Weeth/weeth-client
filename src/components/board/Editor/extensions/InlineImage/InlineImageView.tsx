@@ -110,6 +110,7 @@ function InlineImageView({
       <div
         className={cn('flex', alignClass)}
         data-drag-handle
+        data-block-body
         onDragOver={(e) => {
           if (!isEditable || !containerRef.current) return;
           const rect = containerRef.current.getBoundingClientRect();
