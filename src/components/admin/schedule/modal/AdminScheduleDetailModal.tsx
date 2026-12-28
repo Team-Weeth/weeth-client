@@ -38,9 +38,12 @@ function AdminScheduleDetailModal({
     if (open) setAttendeeListOpen(false);
   }
 
-  const { detail, isError, isFetching, refetch } = useAdminScheduleDetailQuery(schedule, {
-    enabled: open,
-  });
+  const { detail, isLoading, isError, isFetching, refetch } = useAdminScheduleDetailQuery(
+    schedule,
+    {
+      enabled: open,
+    },
+  );
 
   const { member, openMember, closeMember } = useScheduleMemberDetail();
 
@@ -79,6 +82,7 @@ function AdminScheduleDetailModal({
             ) : (
               <ScheduleDetailContent
                 schedule={detail}
+                isDetailLoading={isLoading}
                 onViewAttendees={() => setAttendeeListOpen(true)}
                 onMemberClick={openMember}
                 onClose={handleClose}

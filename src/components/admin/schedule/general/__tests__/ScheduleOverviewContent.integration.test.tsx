@@ -143,6 +143,14 @@ describe('ScheduleOverviewContent (integration)', () => {
     jest.clearAllMocks();
   });
 
+  it('일정 조회 중에는 탭에 개수를 표시하지 않는다', () => {
+    setupMocks({ isEventLoading: true });
+    render(<ScheduleOverviewContent />);
+
+    expect(screen.getByRole('button', { name: '일반 일정' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '세션' })).toBeInTheDocument();
+  });
+
   it('적용된 기수로 조회하고, 다른 기수나 전체로 바꿀 수 있다', async () => {
     const user = userEvent.setup();
     setupMocks();

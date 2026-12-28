@@ -11,7 +11,11 @@ import { MobileScheduleEditPage } from '@/components/admin/schedule/general/Mobi
 import { MobileScheduleItem } from '@/components/admin/schedule/general/MobileScheduleItem';
 import { MobileSessionEditPage } from '@/components/admin/schedule/general/MobileSessionEditPage';
 import { MobileSessionGroupCard } from '@/components/admin/schedule/general/MobileSessionGroupCard';
-import { ScheduleListSkeleton } from '@/components/admin/schedule/general/SchedulePageSkeleton';
+import {
+  MobileScheduleItemsSkeleton,
+  MobileSessionCardsSkeleton,
+} from '@/components/admin/schedule/general/MobileScheduleSkeletons';
+import { ScheduleCount } from '@/components/admin/schedule/general/ScheduleCount';
 import AdminBackIcon from '@/assets/icons/admin/ic_admin_back.svg';
 import AdminPlusIcon from '@/assets/icons/admin/ic_admin_plus.svg';
 import AdminSearchSmallIcon from '@/assets/icons/admin/ic_admin_search_small.svg';
@@ -382,7 +386,8 @@ function MobileScheduleOverview({
                     isActive ? 'text-text-on-floating' : 'text-text-alternative',
                   )}
                 >
-                  {label} {chipCounts[key]}
+                  {label} {/* 두 탭의 개수 모두 일반 일정 조회 응답에 포함 */}
+                  <ScheduleCount count={chipCounts[key]} isPending={isEventLoading} />
                 </button>
               );
             })}
@@ -416,7 +421,7 @@ function MobileScheduleOverview({
               </p>
             </div>
             {isSessionLoading ? (
-              <ScheduleListSkeleton />
+              <MobileSessionCardsSkeleton role="status" aria-label="세션을 불러오는 중" />
             ) : isSessionError ? (
               <ListError message="세션을 불러오지 못했습니다." onRetry={onRetrySessions} />
             ) : (
@@ -447,7 +452,7 @@ function MobileScheduleOverview({
                 onScroll={handleEventListScroll}
               >
                 {isEventLoading ? (
-                  <ScheduleListSkeleton />
+                  <MobileScheduleItemsSkeleton role="status" aria-label="일정을 불러오는 중" />
                 ) : isEventError ? (
                   <ListError message="일정을 불러오지 못했습니다." onRetry={onRetryEvents} />
                 ) : schedules.length === 0 ? (

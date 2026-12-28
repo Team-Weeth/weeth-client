@@ -5,6 +5,7 @@ import { cn } from '@/lib/cn';
 import { Icon } from '@/components/ui/Icon';
 import { TooltipProvider } from '@/components/ui/Tooltip';
 import { UpcomingItem } from '@/components/calendar/CalendarUpcomingPanel';
+import { MobileDayScheduleItemsSkeleton } from '@/components/admin/schedule/general/MobileScheduleSkeletons';
 import AdminSearchSmallIcon from '@/assets/icons/admin/ic_admin_search_small.svg';
 import AdminDeleteIcon from '@/assets/icons/admin/ic_admin_delete.svg';
 import { QUICK_FADE_IN_CLASS } from '@/constants/admin/motion.constants';
@@ -13,12 +14,16 @@ import type { ScheduleDetail } from '@/types/calendar';
 
 interface AdminScheduleMobileSearchProps {
   schedules: ScheduleDetail[];
+  isPending?: boolean;
+  isError?: boolean;
   onClose: () => void;
   onScheduleClick: (schedule: ScheduleDetail) => void;
 }
 
 function AdminScheduleMobileSearch({
   schedules,
+  isPending = false,
+  isError = false,
   onClose,
   onScheduleClick,
 }: AdminScheduleMobileSearchProps) {
@@ -77,9 +82,13 @@ function AdminScheduleMobileSearch({
 
       {/* Results */}
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-450">
-        {query && filtered.length === 0 && (
+        {query && isPending && (
+          <MobileDayScheduleItemsSkeleton role="status" aria-label="일정을 불러오는 중" />
+        )}
+
+        {query && !isPending && filtered.length === 0 && (
           <div className="typo-body1 text-text-alternative flex shrink-0 justify-center pt-600">
-            검색 결과가 없습니다.
+            {isError ? '일정을 불러오지 못했습니다.' : '검색 결과가 없습니다.'}
           </div>
         )}
 

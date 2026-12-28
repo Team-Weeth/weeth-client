@@ -11,6 +11,7 @@ import { AdminSearchInput } from '@/components/admin/AdminSearchInput';
 import { CardinalDropdown } from '@/components/admin/CardinalDropdown';
 import { MonthNavigator } from '@/components/admin/schedule/general/MonthNavigator';
 import { ScheduleList } from '@/components/admin/schedule/general/ScheduleList';
+import { ScheduleCount } from '@/components/admin/schedule/general/ScheduleCount';
 import { ScheduleListSkeleton } from '@/components/admin/schedule/general/SchedulePageSkeleton';
 import { MobileScheduleCreatePage } from '@/components/admin/schedule/general/MobileScheduleCreatePage';
 import { MobileScheduleOverview } from '@/components/admin/schedule/general/MobileScheduleOverview';
@@ -308,7 +309,7 @@ function ScheduleOverviewContent() {
                       isActive ? 'text-text-inverse' : 'text-text-alternative',
                     )}
                   >
-                    {label} {chipCounts[key]}
+                    {label} <ScheduleCount count={chipCounts[key]} isPending={isEventLoading} />
                   </button>
                 );
               })}

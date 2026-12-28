@@ -135,6 +135,22 @@ describe('MobileScheduleOverview', () => {
     jest.clearAllMocks();
   });
 
+  it('일반 일정 조회 중에는 스켈레톤을 표시하고 탭 개수와 빈 상태를 숨긴다', () => {
+    renderMobile({ isEventLoading: true, schedules: [], chipCounts: { EVENT: 0, SESSION: 0 } });
+
+    expect(screen.getByRole('status', { name: '일정을 불러오는 중' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: '일반 일정' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: '세션' })).toBeInTheDocument();
+    expect(screen.queryByText('아직 등록된 일정이 없어요')).not.toBeInTheDocument();
+  });
+
+  it('세션 조회 중에는 카드 목록 자리에 스켈레톤을 표시한다', () => {
+    renderMobile({ activeFilter: 'SESSION', isSessionLoading: true, sessionGroups: [] });
+
+    expect(screen.getByRole('status', { name: '세션을 불러오는 중' })).toBeInTheDocument();
+    expect(screen.queryByText('아직 등록된 세션이 없어요')).not.toBeInTheDocument();
+  });
+
   it('적용된 기수를 보여주고 다른 기수나 전체로 바꿀 수 있다', async () => {
     const user = userEvent.setup();
     const props = renderMobile();

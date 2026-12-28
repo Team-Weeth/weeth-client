@@ -351,6 +351,7 @@ function ScheduleManagementContent() {
               totalCount={totalCount}
               eventCount={eventCount}
               sessionCount={sessionCount}
+              isPending={isPending}
               activeFilter={activeFilter}
               onFilterChange={setActiveFilter}
             />
