@@ -4,6 +4,7 @@ import {
   MobileScheduleOverview,
   type MobileScheduleOverviewProps,
 } from '@/components/admin/schedule/general/MobileScheduleOverview';
+import { useCollapsedSessionGroups } from '@/hooks/admin/useCollapsedSessionGroups';
 import type { Cardinal } from '@/types/admin/cardinal';
 import type { Schedule } from '@/types/admin/schedule';
 import type { AdminSessionGroup } from '@/types/admin/session';
@@ -90,6 +91,18 @@ function createSessionGroup(overrides: Partial<AdminSessionGroup> = {}): AdminSe
   };
 }
 
+/** 접힘 상태를 가진 화면 대역 */
+function StatefulOverview(props: MobileScheduleOverviewProps) {
+  const { collapsedGroups, toggleGroup } = useCollapsedSessionGroups();
+  return (
+    <MobileScheduleOverview
+      {...props}
+      collapsedGroups={collapsedGroups}
+      onToggleGroup={toggleGroup}
+    />
+  );
+}
+
 function renderMobile(overrides: Partial<MobileScheduleOverviewProps> = {}) {
   const props: MobileScheduleOverviewProps = {
     year: 2026,
@@ -113,6 +126,8 @@ function renderMobile(overrides: Partial<MobileScheduleOverviewProps> = {}) {
     isSessionLoading: false,
     isSessionError: false,
     onRetrySessions: jest.fn(),
+    collapsedGroups: new Set(),
+    onToggleGroup: jest.fn(),
     onEditSchedule: jest.fn(),
     onDeleteSchedule: jest.fn(),
     onEditGroup: jest.fn(),
@@ -123,10 +138,10 @@ function renderMobile(overrides: Partial<MobileScheduleOverviewProps> = {}) {
     onCloseEdit: jest.fn(),
     ...overrides,
   };
-  const { rerender } = render(<MobileScheduleOverview {...props} />);
+  const { rerender } = render(<StatefulOverview {...props} />);
   return Object.assign(props, {
     rerender: (next: Partial<MobileScheduleOverviewProps>) =>
-      rerender(<MobileScheduleOverview {...props} {...next} />),
+      rerender(<StatefulOverview {...props} {...next} />),
   });
 }
 

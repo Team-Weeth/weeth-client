@@ -45,9 +45,10 @@ function ScheduleEditBoundary({
       // Strict Mode의 재마운트에서 조회 중인 요청까지 지우지 않도록, 다시 마운트됐는지 확인한 뒤 제거
       queueMicrotask(() => {
         if (mountedIdRef.current === mountedId) return;
-        queryClient.removeQueries({
-          queryKey: adminQueryKeys.scheduleEditDetail(clubId, scheduleType, scheduleId),
-        });
+        const queryKey = adminQueryKeys.scheduleEditDetail(clubId, scheduleType, scheduleId);
+        // 폭이 바뀌어 페이지와 모달이 서로 교체되면 새 폼이 같은 상세를 이어서 사용
+        if (queryClient.getQueryCache().find({ queryKey })?.isActive()) return;
+        queryClient.removeQueries({ queryKey });
       });
     };
   }, [queryClient, clubId, scheduleType, scheduleId]);

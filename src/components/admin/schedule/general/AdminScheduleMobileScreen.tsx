@@ -52,7 +52,7 @@ interface AdminScheduleMobileScreenProps {
 
 /**
  * 모바일(태블릿 미만) 일정 관리 화면. 캘린더·월 이동·일정 상세 화면을 전환하고
- * 하단 바·일정 추가 시트·검색을 띄운다. 화면 전환용 상태는 이 안에서만 관리한다.
+ * 하단 바·일정 생성 시트·검색을 띄운다. 화면 전환용 상태는 이 안에서만 관리한다.
  */
 function AdminScheduleMobileScreen({
   hidden,

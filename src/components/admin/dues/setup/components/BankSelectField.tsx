@@ -5,6 +5,7 @@ import { Popover } from 'radix-ui';
 
 import { cn } from '@/lib/cn';
 import { BANK_LIST } from '@/constants/admin/bank.constants';
+import { matchesSearch } from '@/utils/shared/matchesSearch';
 import { AdminScopeBoundary } from '@/providers';
 import { Icon } from '@/components/ui/Icon';
 import ArrowDownIcon from '@/assets/icons/arrow_down.svg';
@@ -30,9 +31,7 @@ function BankSelectField({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
 
-  const filtered = query
-    ? BANK_LIST.filter((bank) => bank.toLowerCase().includes(query.toLowerCase()))
-    : BANK_LIST;
+  const filtered = BANK_LIST.filter((bank) => matchesSearch(bank, query));
 
   const handleSelect = (bank: string) => {
     onChange(bank);

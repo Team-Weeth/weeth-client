@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
 import { isDateRangeValid } from '@/components/admin/schedule/modal/types';
+import { useScheduleFormDraftState } from '@/hooks/admin/useScheduleFormDraft';
 import { useCardinals } from '@/hooks/queries/useCardinalsQuery';
 import { useCreateSession } from '@/hooks/queries/admin/useAdminScheduleQueries';
 import {
@@ -20,9 +20,12 @@ interface UseCreateSessionFormOptions {
 
 /** 세션 생성의 폼 상태·검증·저장. PC 생성 모달과 모바일 생성 페이지 공용 */
 function useCreateSessionForm({ onClose }: UseCreateSessionFormOptions) {
-  const [initialForm] = useState<ScheduleFormState>(createEmptyScheduleForm);
-  const [form, setForm] = useState<ScheduleFormState>(initialForm);
-  const [session, setSession] = useState<SessionFormState>(() => ({
+  const [initialForm] = useScheduleFormDraftState<ScheduleFormState>(
+    'initialForm',
+    createEmptyScheduleForm,
+  );
+  const [form, setForm] = useScheduleFormDraftState<ScheduleFormState>('form', () => initialForm);
+  const [session, setSession] = useScheduleFormDraftState<SessionFormState>('session', () => ({
     selectedCardinalId: null,
     recurrenceType: 'NONE',
     recurrenceEndDate: initialForm.endDate,
