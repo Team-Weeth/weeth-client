@@ -60,10 +60,20 @@ function CommentSection({
   } = useReplyForm();
 
   const { contextValue, discardReplies, discardAll } = useCommentDrafts((targets) => {
+    // 그 사이 삭제된 댓글을 수정 상태로 두면 닫을 입력창이 없어 다른 댓글의 답글·수정까지 막히므로 제외
+    const existingIds = new Set(
+      comments
+        .map((comment) => mapComment(comment, currentUserId))
+        .flatMap((comment) => [comment, ...comment.replies])
+        .filter((comment) => !comment.isDeleted)
+        .map((comment) => comment.id),
+    );
     for (const target of targets) {
       const [kind, targetId] = target.split(':');
-      if (kind === 'reply' && canComment) handleReplyToggle(Number(targetId));
-      if (kind === 'edit') startEdit(Number(targetId));
+      const id = Number(targetId);
+      if (!existingIds.has(id)) continue;
+      if (kind === 'reply' && canComment) handleReplyToggle(id);
+      if (kind === 'edit') startEdit(id);
     }
   });
 

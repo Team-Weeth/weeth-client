@@ -88,6 +88,8 @@ function CommentInput({
     setIsSubmitting(true);
     try {
       const ok = await onSubmit(trimmed, files);
+      // 입력창이 닫혔어도 이미 저장된 내용이 다시 복원되지 않도록 보존본은 항상 삭제
+      if (ok !== false && draftTarget) draftContext?.save(draftTarget, '');
       // 응답을 기다리는 동안 닫힌 입력창이면, 그 사이 새로 연 폼을 닫거나 초안을 지우지 않도록 생략
       if (ok !== false && isMountedRef.current) {
         handleChange('');

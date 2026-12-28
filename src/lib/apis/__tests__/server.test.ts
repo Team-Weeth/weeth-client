@@ -110,5 +110,22 @@ describe('apiServer 401 처리', () => {
       await expect(apiServer.post('/posts', {})).rejects.toMatchObject({ status: 502 });
       expect(store.size).toBe(2);
     });
+
+    it('액션 뒤 렌더 단계처럼 쿠키를 쓸 수 없으면 토큰을 교체하지 않고 갱신 라우트로 이동한다', async () => {
+      mockRequest({ access_token: 'dead', refresh_token: 'refresh' }, ACTION_HEADERS);
+      mockBackend(200);
+      const cookieStore = await cookies();
+      cookieStore.set = () => {
+        throw new Error('ReadonlyRequestCookiesError');
+      };
+
+      await expect(apiServer.get('/clubs')).rejects.toThrow(
+        `redirect:/api/proxy/auth/refresh?redirect=${RETURN_PATH}`,
+      );
+      expect(fetch).not.toHaveBeenCalledWith(
+        expect.stringContaining('/users/social/refresh'),
+        expect.anything(),
+      );
+    });
   });
 });

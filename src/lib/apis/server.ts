@@ -52,6 +52,19 @@ async function getRequestPath(): Promise<string> {
   return `${pathname}${search}`;
 }
 
+/** 서버 액션이 끝난 뒤의 렌더 단계는 쿠키를 쓸 수 없으므로, 토큰을 교체하기 전에 같은 값을 써서 확인 */
+function canWriteCookies(
+  cookieStore: Awaited<ReturnType<typeof cookies>>,
+  refreshToken: string,
+): boolean {
+  try {
+    cookieStore.set(REFRESH_TOKEN_KEY, refreshToken, REFRESH_COOKIE_OPTIONS);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * 서버 액션 안에서 토큰 갱신. 서버 컴포넌트와 달리 쿠키를 쓸 수 있어 화면 이동 없이 처리
  * - 갱신 라우트로 redirect하면 성공해도 화면이 다시 마운트돼 작성 중이던 입력값 유실
@@ -92,7 +105,7 @@ async function refreshTokens(cookieStore: Awaited<ReturnType<typeof cookies>>): 
         : `/login?redirect=${encodeURIComponent(redirectPath)}`,
     );
   }
-  if (requestHeaders.has('next-action')) {
+  if (requestHeaders.has('next-action') && canWriteCookies(cookieStore, refreshToken)) {
     return refreshInServerAction(cookieStore, refreshToken);
   }
   redirect(`/api/proxy/auth/refresh?redirect=${encodeURIComponent(redirectPath)}`);
