@@ -79,15 +79,18 @@ export function ClassroomBadge({
   label,
   shortLabel = label,
   href,
+  onLinkClick,
 }: {
   label: string;
   shortLabel?: string;
   href: string;
+  onLinkClick: () => void;
 }) {
   return (
     <div className="bg-container-neutral pointer-events-auto flex min-w-0 items-center gap-[12px] rounded-[10px] py-[8px] pr-[14px] pl-[12px]">
       <a
         href={href}
+        onClick={onLinkClick}
         target="_blank"
         rel="noreferrer"
         aria-label="Weeth 알아보기"
