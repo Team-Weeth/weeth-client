@@ -14,12 +14,18 @@ export function getBulkBanAction(members: Member[]): 'ban' | 'restore' | null {
   return null;
 }
 
-/** 선택한 멤버들에 적용할 추방/복구 액션. 아무도 선택하지 않았으면 null */
-export type SelectionBanAction = ReturnType<typeof getBulkBanAction>;
+/** 현재 선택의 추방 상태. 아무도 선택하지 않았으면 null, 일괄 처리가 일부만 성공해 섞이면 'mixed' */
+export type SelectionBanAction = 'ban' | 'restore' | 'mixed' | null;
 
-/** 추방된 멤버와 그렇지 않은 멤버는 함께 선택 불가. 먼저 선택한 쪽과 다른 멤버인지 확인 */
+export function getSelectionBanAction(selectedMembers: Member[]): SelectionBanAction {
+  if (selectedMembers.length === 0) return null;
+  return getBulkBanAction(selectedMembers) ?? 'mixed';
+}
+
+/** 추방된 멤버와 그렇지 않은 멤버는 함께 선택 불가. 아직 선택하지 않은 멤버의 선택을 막을지 확인 */
 export function isSelectionBlocked(member: Member, selectionBanAction: SelectionBanAction) {
   if (selectionBanAction === null) return false;
+  if (selectionBanAction === 'mixed') return true;
   return (member.status === 'BANNED') !== (selectionBanAction === 'restore');
 }
 

@@ -146,6 +146,23 @@ describe.each(['table', 'card'] as const)('멤버 선택 — %s', (view) => {
     expect(checkbox(ACTIVE_1)).toHaveAttribute('aria-disabled', 'true');
     expect(selectAll()).toHaveAttribute('aria-disabled', 'true');
   });
+
+  it('일괄 추방이 일부만 성공하면 선택된 멤버는 해제할 수 있고 새로 선택할 수는 없다', async () => {
+    const user = userEvent.setup();
+    const other = createMember(4, '활동삼', 'ACTIVE');
+    const { rerender } = render(<Harness view={view} members={[ACTIVE_1, ACTIVE_2, other]} />);
+    await user.click(checkbox(ACTIVE_1));
+    await user.click(checkbox(ACTIVE_2));
+
+    const banned: Member = { ...ACTIVE_1, status: 'BANNED' };
+    rerender(<Harness view={view} members={[banned, ACTIVE_2, other]} />);
+    expect(checkbox(other)).toHaveAttribute('aria-disabled', 'true');
+
+    await user.click(checkbox(banned));
+    expect(checkbox(banned)).toHaveAttribute('aria-pressed', 'false');
+    expect(checkbox(ACTIVE_2)).toHaveAttribute('aria-pressed', 'true');
+    expect(checkbox(other)).not.toHaveAttribute('aria-disabled');
+  });
 });
 
 it('표에서 추방된 멤버의 포지션은 바꿀 수 없다', async () => {

@@ -237,7 +237,9 @@ function MemberTable({
                 }
                 onAddPosition={goToPositionSettings}
                 selected={selectedIds.has(member.id)}
-                selectionDisabled={isSelectionBlocked(member, selectionBanAction)}
+                selectionDisabled={
+                  !selectedIds.has(member.id) && isSelectionBlocked(member, selectionBanAction)
+                }
                 onToggle={toggleOne}
                 onMemberAction={onMemberAction}
                 showStickyShadow={showStickyShadow}
