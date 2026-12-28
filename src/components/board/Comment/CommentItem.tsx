@@ -89,27 +89,23 @@ function CommentItem({
     startEdit(id);
   };
 
-  const cancelEditing = () => {
+  const closeEditing = () => {
     resetRemovedIds();
     cancelEdit();
   };
 
   const handleReplySubmit = async (value: string, files: CreatePostFile[]) => {
     const ok = await onReply?.(value, files);
-    if (ok !== false) {
-      onReplyDirtyChange?.(false);
-      onReplySuccess?.();
-    }
     return ok ?? true;
   };
 
+  const handleReplySubmitSuccess = () => {
+    onReplyDirtyChange?.(false);
+    onReplySuccess?.();
+  };
+
   const handleEditSubmit = async (value: string, newFiles: CreatePostFile[]) => {
-    const filesToSend = buildFilesToSend(newFiles);
-    const ok = await onEdit?.(value, filesToSend);
-    if (ok !== false) {
-      resetRemovedIds();
-      cancelEdit();
-    }
+    const ok = await onEdit?.(value, buildFilesToSend(newFiles));
     return ok ?? true;
   };
 
@@ -137,7 +133,8 @@ function CommentItem({
               defaultValue={content}
               placeholder="댓글을 수정하세요"
               onSubmit={handleEditSubmit}
-              onCancel={cancelEditing}
+              onSubmitSuccess={closeEditing}
+              onCancel={closeEditing}
               existingImageFiles={editingImageFiles}
               existingNonImageFiles={editingNonImageFiles}
               onRemoveExistingFile={handleRemoveExistingFile}
@@ -213,6 +210,7 @@ function CommentItem({
           <CommentInput
             placeholder="답글을 입력하세요"
             onSubmit={handleReplySubmit}
+            onSubmitSuccess={handleReplySubmitSuccess}
             onValueChange={(v) => onReplyDirtyChange?.(v.trim().length > 0)}
           />
         </div>

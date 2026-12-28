@@ -45,7 +45,13 @@ function MobileWriteButton() {
 
   return (
     <>
-      <Button variant="tertiary" size="icon-md" aria-label="글쓰기" onClick={handleWriteClick}>
+      <Button
+        variant="tertiary"
+        size="icon-md"
+        aria-label="글쓰기"
+        className="motion-reduce:transition-none"
+        onClick={handleWriteClick}
+      >
         <Icon src={EditIcon} size={24} className="text-icon-normal" />
       </Button>
       <CardinalMissingModal open={cardinalModalOpen} onClose={() => setCardinalModalOpen(false)} />

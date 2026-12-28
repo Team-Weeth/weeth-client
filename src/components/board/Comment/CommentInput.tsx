@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import SendIcon from '@/assets/icons/send.svg';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
@@ -17,6 +17,8 @@ interface CommentInputProps {
   placeholder?: string;
   defaultValue?: string;
   onSubmit?: (value: string, files: CreatePostFile[]) => Promise<boolean> | boolean;
+  /** 제출 성공 후 입력창이 아직 화면에 있을 때만 호출. 폼 닫기 등 뒷정리 용도 */
+  onSubmitSuccess?: () => void;
   onCancel?: () => void;
   onValueChange?: (value: string) => void;
   disabled?: boolean;
@@ -30,6 +32,7 @@ function CommentInput({
   placeholder = '댓글을 입력하세요',
   defaultValue = '',
   onSubmit,
+  onSubmitSuccess,
   onCancel,
   onValueChange,
   disabled = false,
@@ -40,6 +43,14 @@ function CommentInput({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [value, setValue] = useState(defaultValue);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const isMountedRef = useRef(false);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
   const cannotSubmit = disabled || isSubmitting || !value.trim();
 
   const {
@@ -63,9 +74,11 @@ function CommentInput({
     setIsSubmitting(true);
     try {
       const ok = await onSubmit(trimmed, files);
-      if (ok !== false) {
+      // 응답을 기다리는 동안 닫힌 입력창이면, 그 사이 새로 연 폼을 닫거나 초안을 지우지 않도록 생략
+      if (ok !== false && isMountedRef.current) {
         handleChange('');
         clearFiles();
+        onSubmitSuccess?.();
       }
     } catch {
       // 실패 시 초안 유지
@@ -102,14 +115,15 @@ function CommentInput({
         <input
           ref={fileInputRef}
           type="file"
-          disabled={disabled}
+          disabled={disabled || isSubmitting}
           className="hidden"
           onChange={handleInputChange}
           aria-hidden="true"
         />
         <AttachButton
-          disabled={disabled}
-          className={cn(isSubmitting && 'pointer-events-none')}
+          disabled={disabled || isSubmitting}
+          // 등록 중 잠깐 비활성화될 때 배경색이 깜빡이지 않도록 기본 색 유지
+          className={cn(isSubmitting && !disabled && 'disabled:bg-button-neutral')}
           onOpenFilePicker={openFilePicker}
           onChange={handleInputChange}
         />

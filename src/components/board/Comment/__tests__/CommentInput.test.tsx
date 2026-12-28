@@ -91,6 +91,26 @@ describe('CommentInput', () => {
       expect(onSubmit).toHaveBeenCalledTimes(1);
     });
 
+    it('등록 중에는 첨부와 내용 지우기를 잠그고, 끝나면 첨부를 다시 연다', async () => {
+      const user = userEvent.setup();
+      let finish: (ok: boolean) => void = () => {};
+      const onSubmit = jest.fn(() => new Promise<boolean>((resolve) => (finish = resolve)));
+      const { container } = render(<CommentInput onSubmit={onSubmit} />);
+      const fileInputs = Array.from(container.querySelectorAll('input[type="file"]'));
+      await user.type(screen.getByPlaceholderText('댓글을 입력하세요'), '테스트');
+      await user.click(screen.getByRole('button', { name: '댓글 전송' }));
+
+      expect(screen.getByRole('button', { name: '파일 첨부' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: '입력 내용 지우기' })).toBeDisabled();
+      expect(fileInputs).toHaveLength(3);
+      fileInputs.forEach((input) => expect(input).toBeDisabled());
+
+      await act(async () => finish(false));
+      expect(screen.getByRole('button', { name: '파일 첨부' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: '입력 내용 지우기' })).toBeEnabled();
+      fileInputs.forEach((input) => expect(input).toBeEnabled());
+    });
+
     it('onSubmit이 false를 반환하면 초안이 유지된다', async () => {
       const user = userEvent.setup();
       const onSubmit = jest.fn().mockResolvedValue(false);

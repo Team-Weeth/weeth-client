@@ -30,6 +30,13 @@ describe('highlightCodeBlocks', () => {
     expect(root.querySelector('img')).toBeNull();
   });
 
+  it.each([
+    ['언어 미지정', '<pre><code>hello</code></pre>'],
+    ['미등록 언어', '<pre><code class="language-unknown">hello</code></pre>'],
+  ])('%s 코드의 자동 감지 결과가 비어도 원문을 유지한다', (_, html) => {
+    expect(render(html).querySelector('code')).toHaveTextContent('hello');
+  });
+
   it('인라인 코드는 건드리지 않는다', () => {
     const root = render('<p><code>const a = 1</code></p>');
 

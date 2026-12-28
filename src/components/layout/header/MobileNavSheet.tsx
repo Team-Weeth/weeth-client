@@ -77,7 +77,12 @@ function MobileNavSheet() {
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button variant="tertiary" size="icon-md" aria-label="메뉴 열기" className="outline-none">
+        <Button
+          variant="tertiary"
+          size="icon-md"
+          aria-label="메뉴 열기"
+          className="outline-none motion-reduce:transition-none"
+        >
           <Icon src={MenuIcon} size={24} className="text-icon-normal" />
         </Button>
       </SheetTrigger>

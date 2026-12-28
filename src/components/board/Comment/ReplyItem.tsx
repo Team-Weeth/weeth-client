@@ -71,18 +71,13 @@ function ReplyItem({
     startEdit(id);
   };
 
-  const cancelEditing = () => {
+  const closeEditing = () => {
     resetRemovedIds();
     cancelEdit();
   };
 
   const handleEditSubmit = async (value: string, newFiles: CreatePostFile[]) => {
-    const filesToSend = buildFilesToSend(newFiles);
-    const ok = await onEdit?.(value, filesToSend);
-    if (ok !== false) {
-      resetRemovedIds();
-      cancelEdit();
-    }
+    const ok = await onEdit?.(value, buildFilesToSend(newFiles));
     return ok ?? true;
   };
 
@@ -111,7 +106,8 @@ function ReplyItem({
               defaultValue={content}
               placeholder="답글을 수정하세요"
               onSubmit={handleEditSubmit}
-              onCancel={cancelEditing}
+              onSubmitSuccess={closeEditing}
+              onCancel={closeEditing}
               existingImageFiles={editingImageFiles}
               existingNonImageFiles={editingNonImageFiles}
               onRemoveExistingFile={handleRemoveExistingFile}

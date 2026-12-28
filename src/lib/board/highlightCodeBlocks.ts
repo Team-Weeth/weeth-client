@@ -57,6 +57,8 @@ function highlightCodeBlocks(root: ParentNode) {
       language && lowlight.registered(language)
         ? lowlight.highlight(language, text)
         : lowlight.highlightAuto(text);
+    // 자동 감지에 실패하면 빈 결과가 반환되므로 원문 유지
+    if (tree.children.length === 0) return;
     // 텍스트 노드로만 넣어 코드 안 문자열이 태그로 해석되지 않음
     code.replaceChildren(toDomFragment(tree));
   });

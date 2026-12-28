@@ -108,6 +108,7 @@ describe('PostCardBody', () => {
     load(square, 100, 100);
 
     const growOf = (img: HTMLImageElement) => Number(img.closest('figure')?.style.flexGrow);
+    expect(growOf(square)).toBeGreaterThan(0);
     expect(growOf(wide)).toBe(growOf(square) * 2);
   });
 

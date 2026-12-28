@@ -118,7 +118,10 @@ export default function Header({ isMain = true }: HeaderProps) {
                       <Link
                         href={`/${clubId}/admin`}
                         aria-label="운영진 페이지로 이동"
-                        className={buttonVariants({ variant: 'tertiary', size: 'icon-md' })}
+                        className={cn(
+                          buttonVariants({ variant: 'tertiary', size: 'icon-md' }),
+                          'motion-reduce:transition-none',
+                        )}
                       >
                         <Icon src={ExitToAppIcon} size={24} className="text-icon-normal" />
                       </Link>
