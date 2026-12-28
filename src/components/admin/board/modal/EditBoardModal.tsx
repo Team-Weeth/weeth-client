@@ -26,6 +26,7 @@ function EditBoardModal({
 }: EditBoardModalProps) {
   return (
     <BoardFormModal
+      boardId={board?.boardId ?? 0}
       open={open}
       onOpenChange={onOpenChange}
       title="게시판 수정"

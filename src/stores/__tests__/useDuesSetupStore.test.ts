@@ -7,6 +7,7 @@ import {
 } from '@/stores/useDuesSetupStore';
 
 const defaultState = {
+  ownerKey: null as string | null,
   cardinalNumber: 0,
   amount: '',
   name: '',

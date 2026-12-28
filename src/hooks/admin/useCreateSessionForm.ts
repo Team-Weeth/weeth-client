@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { getScheduleDraftForm } from '@/hooks/admin/useReopenScheduleForm';
+import { useFormDraft } from '@/hooks/draft/useFormDraft';
 import { isDateRangeValid } from '@/components/admin/schedule/modal/types';
 import { useCardinals } from '@/hooks/queries/useCardinalsQuery';
 import { useCreateSession } from '@/hooks/queries/admin/useAdminScheduleQueries';
@@ -35,6 +37,19 @@ function useCreateSessionForm({ onClose }: UseCreateSessionFormOptions) {
       : null;
 
   const hasRecurrence = session.recurrenceType !== 'NONE';
+  // 반복 종료일은 반복을 켰을 때만 의미가 있고 자동 보정되므로 반복 설정 변경으로 판단
+  const hasChanges =
+    isFormChanged(form, initialForm) || session.selectedCardinalId !== null || hasRecurrence;
+
+  useFormDraft({
+    form: getScheduleDraftForm('SESSION'),
+    value: hasChanges ? { form, session } : null,
+    onRestore: (draft) => {
+      setForm(draft.form);
+      setSession(draft.session);
+    },
+  });
+
   const isRecurrenceEndValid = !hasRecurrence || session.recurrenceEndDate >= form.endDate;
 
   // recurrenceEndDate를 [endDate, startDate+1년] 범위 안으로 clamp
@@ -101,9 +116,7 @@ function useCreateSessionForm({ onClose }: UseCreateSessionFormOptions) {
     cardinals,
     selectedCardinal,
     isRecurrenceEndValid,
-    // 반복 종료일은 반복을 켰을 때만 의미가 있고 자동 보정되므로 반복 설정 변경으로 판단
-    hasChanges:
-      isFormChanged(form, initialForm) || session.selectedCardinalId !== null || hasRecurrence,
+    hasChanges,
     isValid,
     isPending,
     submit,

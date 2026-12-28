@@ -4,6 +4,9 @@ import { useState } from 'react';
 import { useParams } from 'next/navigation';
 import AddIcon from '@/assets/icons/add.svg';
 import DeleteIcon from '@/assets/icons/delete.svg';
+import { useReopenDraftForm } from '@/hooks/draft/useReopenDraftForm';
+import { ADD_PROFILE_DRAFT_FORM } from '@/hooks/mypage/useAddProfileFlow';
+import { HOME_PROFILE_ADD_DRAFT_OWNER } from '@/constants/home/tutorial';
 import { useHomeQuery } from '@/hooks/home';
 import { useUpdateClubProfileAssignmentsMutation } from '@/hooks/mutations/mypage/useMultiProfileMutations';
 import { useMyPageQueries } from '@/hooks/queries/mypage/useMyPageQueries';
@@ -33,6 +36,13 @@ function HomeProfileSetupModal({ open, onOpenChange }: HomeProfileSetupModalProp
   const updateAssignmentsMutation = useUpdateClubProfileAssignmentsMutation();
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
   const [addProfileModalOpen, setAddProfileModalOpen] = useState(false);
+
+  useReopenDraftForm({
+    owner: HOME_PROFILE_ADD_DRAFT_OWNER,
+    target: addProfileModalOpen ? true : null,
+    getFormName: () => ADD_PROFILE_DRAFT_FORM,
+    onReopen: () => setAddProfileModalOpen(true),
+  });
 
   const resolvedSelectedProfileId = selectedProfileId ?? String(currentProfile?.profileId ?? '');
   const handleClose = () => {

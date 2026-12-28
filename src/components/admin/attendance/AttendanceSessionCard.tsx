@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useAdminAttendance, useUpdateAttendanceStatus } from '@/hooks/queries/admin';
 
 import { AttendanceCard } from './AttendanceCard';
+import type { AttendanceEdit } from './useAttendanceCard';
 
 interface AttendanceSessionCardProps {
   sessionId: number;
@@ -12,7 +13,8 @@ interface AttendanceSessionCardProps {
   title: string;
   isCurrentWeek?: boolean;
   defaultExpanded?: boolean;
-  onDirtyChange?: (sessionId: number, dirty: boolean) => void;
+  initialEdits?: AttendanceEdit[];
+  onEditsChange?: (sessionId: number, edits: AttendanceEdit[]) => void;
 }
 
 function AttendanceSessionCard({
@@ -21,15 +23,16 @@ function AttendanceSessionCard({
   title,
   isCurrentWeek,
   defaultExpanded = false,
-  onDirtyChange,
+  initialEdits,
+  onEditsChange,
 }: AttendanceSessionCardProps) {
-  const [expanded, setExpanded] = useState(defaultExpanded);
+  const [expanded, setExpanded] = useState(defaultExpanded || !!initialEdits?.length);
   const { data: members = [], isLoading } = useAdminAttendance(sessionId, { enabled: expanded });
   const { mutateAsync, isPending } = useUpdateAttendanceStatus(sessionId);
 
-  const handleDirtyChange = (dirty: boolean) => onDirtyChange?.(sessionId, dirty);
+  const handleEditsChange = (edits: AttendanceEdit[]) => onEditsChange?.(sessionId, edits);
 
-  const handleSave = async (updates: { id: number; status: 'ATTEND' | 'ABSENT' }[]) => {
+  const handleSave = async (updates: AttendanceEdit[]) => {
     await mutateAsync(updates);
   };
 
@@ -42,7 +45,8 @@ function AttendanceSessionCard({
       members={members}
       isMembersLoading={isLoading}
       onSave={handleSave}
-      onDirtyChange={handleDirtyChange}
+      initialEdits={initialEdits}
+      onEditsChange={handleEditsChange}
       onExpand={() => setExpanded(true)}
       isSaving={isPending}
     />

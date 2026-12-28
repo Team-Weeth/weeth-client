@@ -47,7 +47,14 @@ function useFeedbackChat(clubId: string) {
     deliver(message);
   };
 
-  return { messages, send, retry };
+  /** 응답을 받지 못한 메시지를 다시 보낼 수 있는 실패 상태로 복원 */
+  const restoreUnsent = (unsent: FeedbackChatUserMessage[]) => {
+    unsent
+      .filter(({ id }) => !messages.some((message) => message.id === id))
+      .forEach((message) => addUserMessage(clubId, { ...message, status: 'failed' }));
+  };
+
+  return { messages, send, retry, restoreUnsent };
 }
 
 export { useFeedbackChat };

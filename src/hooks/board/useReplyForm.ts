@@ -62,7 +62,7 @@ function useReplyForm() {
     open: navGuardOpen,
     onConfirm: onNavGuardConfirm,
     onCancel: onNavGuardCancel,
-  } = useNavigationGuard({ enabled: isDirty });
+  } = useNavigationGuard({ enabled: isDirty, isDraftPreserved: true });
 
   return {
     activeReplyId,

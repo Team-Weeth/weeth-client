@@ -3,10 +3,11 @@
 import { useEffect } from 'react';
 import { isAxiosError } from 'axios';
 import { useParams, useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/Button';
+import { useFormDraft } from '@/hooks/draft/useFormDraft';
 import { useNavigationGuard } from '@/hooks/useNavigationGuard';
 import { useMyPageQueries } from '@/hooks/queries/mypage/useMyPageQueries';
 import { cn } from '@/lib/cn';
@@ -80,10 +81,22 @@ function EditProfileContent({ className, schools, majors, ...props }: EditProfil
     void trigger(['phone', 'school', 'department', 'studentId']);
   }, [currentProfile?.bio, me, reset, trigger]);
 
+  const values = useWatch({ control });
+  useFormDraft({
+    form: 'profile',
+    enabled: !!me,
+    value: isDirty ? values : null,
+    onRestore: (draft) => {
+      reset(draft as EditProfileFormData, { keepDefaultValues: true });
+      void trigger();
+    },
+  });
+
   const hasChanges = isDirty || !!selectedFile || resetToDefault;
 
   const { open, onConfirm, onCancel, allowNavigation } = useNavigationGuard({
     enabled: hasChanges,
+    isDraftPreserved: true,
   });
 
   const onSubmit = (data: EditProfileFormData) => {

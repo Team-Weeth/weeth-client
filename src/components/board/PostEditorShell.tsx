@@ -5,6 +5,7 @@ import { useEffect, type ReactNode } from 'react';
 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel } from '@/components/ui/alert-dialog';
 import { useNavigationGuard } from '@/hooks/useNavigationGuard';
+import { hasPostChanges } from '@/lib/board/postDraft';
 import { cn } from '@/lib/cn';
 import { usePostStore } from '@/stores/usePostStore';
 import type { OwnerType } from '@/lib/apis/file';
@@ -19,6 +20,10 @@ interface PostEditorShellProps {
   align?: 'start' | 'center';
   /** 본문 업로드 파일의 소유 타입. 기본 'POST' */
   ownerType?: OwnerType;
+  /** 복원된 본문. 값이 생기면 에디터를 새로 마운트해 반영 */
+  draftContent?: string;
+  /** 이탈 확인 시 보존본 삭제. 전달하면 입력값이 보존되는 화면으로 간주 */
+  onDiscardDraft?: () => void;
 }
 
 /**
@@ -29,22 +34,17 @@ function PostEditorShell({
   initialContent,
   align = 'start',
   ownerType,
+  draftContent,
+  onDiscardDraft,
 }: PostEditorShellProps) {
   const title = usePostStore((s) => s.title);
   const content = usePostStore((s) => s.content);
   const files = usePostStore((s) => s.files);
   const snapshot = usePostStore((s) => s._snapshot);
 
-  // Tiptap은 빈 에디터에서도 '<p></p>' 등의 HTML을 반환하므로 태그를 제거
-  const hasText = !!content.replace(/<[^>]*>/g, '').trim();
-
-  const hasChanges = snapshot
-    ? title !== snapshot.title ||
-      content !== snapshot.content ||
-      files.map((f) => f.id).join(',') !== snapshot.fileIds.join(',')
-    : title.length > 0 || hasText || files.length > 0;
   const { open, onConfirm, onCancel, allowNavigation } = useNavigationGuard({
-    enabled: hasChanges,
+    enabled: hasPostChanges({ title, content, files, _snapshot: snapshot }),
+    isDraftPreserved: !!onDiscardDraft,
   });
 
   useEffect(() => {
@@ -63,7 +63,11 @@ function PostEditorShell({
       <div className="flex w-full flex-1 flex-col items-start">
         <BoundTitleInput />
         <div className="flex w-full flex-1 flex-col gap-200 rounded-lg p-100">
-          <Editor initialContent={initialContent} ownerType={ownerType} />
+          <Editor
+            key={draftContent === undefined ? 'initial' : 'draft'}
+            initialContent={draftContent ?? initialContent}
+            ownerType={ownerType}
+          />
         </div>
       </div>
 
@@ -76,7 +80,14 @@ function PostEditorShell({
         title="변경 사항이 저장되지 않았어요"
         description={'지금 나가면 작성 중인 내용이 사라집니다.\n계속하시겠어요?'}
       >
-        <AlertDialogAction onClick={onConfirm}>나가기</AlertDialogAction>
+        <AlertDialogAction
+          onClick={() => {
+            onDiscardDraft?.();
+            onConfirm();
+          }}
+        >
+          나가기
+        </AlertDialogAction>
         <AlertDialogCancel onClick={onCancel}>계속 작성</AlertDialogCancel>
       </AlertDialog>
     </div>

@@ -33,7 +33,7 @@ export default async function PostEditPage({ params, searchParams }: PostEditPag
 
   return (
     <main className="flex w-full flex-1 flex-col">
-      <EditClientEditor post={response.data} />
+      <EditClientEditor key={response.data.id} post={response.data} />
     </main>
   );
 }

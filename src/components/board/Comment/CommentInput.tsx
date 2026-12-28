@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import SendIcon from '@/assets/icons/send.svg';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
@@ -9,6 +9,7 @@ import { AttachButton } from '@/components/board/AttachButton';
 import { FileList } from '@/components/board/FileList';
 import { ImageList } from '@/components/board/ImageList/ImageList';
 import { useCommentFileUpload } from '@/hooks/useCommentFileUpload';
+import { useCommentDraftContext, type CommentDraftTarget } from '@/hooks/board/useCommentDrafts';
 import { cn } from '@/lib/cn';
 import type { CreatePostFile, DisplayFile } from '@/types/file';
 
@@ -20,6 +21,8 @@ interface CommentInputProps {
   onCancel?: () => void;
   onValueChange?: (value: string) => void;
   disabled?: boolean;
+  /** 입력값을 보존할 입력창 구분값 */
+  draftTarget?: CommentDraftTarget;
   existingImageFiles?: DisplayFile[];
   existingNonImageFiles?: DisplayFile[];
   onRemoveExistingFile?: (id: string | number) => void;
@@ -33,11 +36,13 @@ function CommentInput({
   onCancel,
   onValueChange,
   disabled = false,
+  draftTarget,
   existingImageFiles,
   existingNonImageFiles,
   onRemoveExistingFile,
 }: CommentInputProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const draftContext = useCommentDraftContext();
   const [value, setValue] = useState(defaultValue);
 
   const {
@@ -52,7 +57,16 @@ function CommentInput({
   const handleChange = (newValue: string) => {
     setValue(newValue);
     onValueChange?.(newValue);
+    if (draftTarget) draftContext?.save(draftTarget, newValue);
   };
+
+  const isDraftReady = draftContext?.isReady ?? false;
+  useEffect(() => {
+    if (!isDraftReady || !draftTarget) return;
+    const draft = draftContext?.consume(draftTarget);
+    if (draft) handleChange(draft);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 복원 값이 준비된 시점에 1회만 실행
+  }, [isDraftReady, draftTarget]);
 
   const handleSubmit = async () => {
     const trimmed = value.trim();
@@ -149,7 +163,10 @@ function CommentInput({
           <button
             type="button"
             className="typo-button2 text-text-alternative hover:text-text-normal active:text-text-strong cursor-pointer rounded-sm transition-colors"
-            onClick={onCancel}
+            onClick={() => {
+              if (draftTarget) draftContext?.save(draftTarget, '');
+              onCancel();
+            }}
           >
             취소
           </button>

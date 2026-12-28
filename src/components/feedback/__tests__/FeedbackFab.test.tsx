@@ -2,9 +2,12 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { usePathname } from 'next/navigation';
 import { FeedbackFab } from '@/components/feedback/FeedbackFab';
+import { HOME_PROFILE_ADD_DRAFT_OWNER } from '@/constants/home/tutorial';
 import { DEFAULT_CLUB_FEATURES } from '@/flags/club-features/definitions';
+import { getDraftKey, saveDraft } from '@/lib/draft/sessionDraft';
 import { ClubFeatureProvider } from '@/providers/club-feature-provider';
 import { mockMatchMedia, stubLayoutObservers } from '@/test-utils/browser';
+import { resetDrafts } from '@/test-utils/draft';
 import { createQueryClient, createWrapper } from '@/test-utils/query';
 import type { HomeDashboard } from '@/types/home';
 import type { Role } from '@/types/user';
@@ -18,7 +21,7 @@ jest.mock('@/hooks/home/useHomeQuery', () => ({
   },
 }));
 jest.mock('@/components/home/HomeProfileSetupModal', () => ({
-  HomeProfileSetupModal: () => null,
+  HomeProfileSetupModal: () => <div>프로필 설정 모달</div>,
 }));
 
 function renderFab({ enabled = true, role = 'LEAD' }: { enabled?: boolean; role?: Role } = {}) {
@@ -51,6 +54,23 @@ describe('FeedbackFab', () => {
     renderFab({ enabled: false });
 
     expect(screen.queryByRole('button', { name: 'Weeth 메뉴' })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['/test-club-id/board', true],
+    // 홈은 HomeTutorialLauncher가 같은 모달을 마운트
+    ['/test-club-id/home', false],
+  ])('프로필 추가 보존본이 있으면 %s에서 모달 마운트 여부는 %s', async (pathname, mounted) => {
+    jest.mocked(usePathname).mockReturnValue(pathname);
+    resetDrafts();
+    saveDraft(getDraftKey(`target:${HOME_PROFILE_ADD_DRAFT_OWNER}`), true);
+
+    renderFab();
+
+    await screen.findByRole('button', { name: 'Weeth 메뉴' });
+    if (mounted) expect(await screen.findByText('프로필 설정 모달')).toBeInTheDocument();
+    else expect(screen.queryByText('프로필 설정 모달')).not.toBeInTheDocument();
+    resetDrafts();
   });
 
   it('A안 플래그가 켜져 있으면 FAB 메뉴에 서비스 안내·서비스 피드백 항목을 보여준다', async () => {

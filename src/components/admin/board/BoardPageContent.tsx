@@ -21,8 +21,10 @@ import InfoCircleIcon from '@/assets/icons/info_circle.svg';
 import { BoardCard } from '@/components/admin/board/BoardCard';
 import { BoardToolbar } from '@/components/admin/board/BoardToolbar';
 import { CreateBoardModal } from '@/components/admin/board/modal/CreateBoardModal';
+import { getBoardDraftForm } from '@/components/admin/board/modal/BoardFormModal';
 import { EditBoardModal } from '@/components/admin/board/modal/EditBoardModal';
 // TODO: 휴지통 API 정상화되면 TrashBoardModal import 복원
+import { useReopenDraftForm } from '@/hooks/draft/useReopenDraftForm';
 import { useBoardDragReorder } from '@/hooks/admin';
 import { useAdminBoardsQuery } from '@/hooks/queries/admin/useAdminBoardsQuery';
 import {
@@ -79,6 +81,21 @@ function BoardPageContent() {
   const [editingBoardId, setEditingBoardId] = useState<number | null>(null);
   const [editNameError, setEditNameError] = useState<string | null>(null);
   const [pendingToggleIds, setPendingToggleIds] = useState<Set<number>>(() => new Set());
+
+  useReopenDraftForm<{ boardId: number | null }>({
+    owner: 'board-form',
+    target:
+      editingBoardId !== null
+        ? { boardId: editingBoardId }
+        : createModalOpen
+          ? { boardId: null }
+          : null,
+    getFormName: ({ boardId }) => getBoardDraftForm(boardId),
+    onReopen: ({ boardId }) => {
+      if (boardId === null) setCreateModalOpen(true);
+      else setEditingBoardId(boardId);
+    },
+  });
 
   const addPendingToggle = (boardId: number) =>
     setPendingToggleIds((prev) => {

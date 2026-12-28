@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { getScheduleDraftForm } from '@/hooks/admin/useReopenScheduleForm';
+import { useFormDraft } from '@/hooks/draft/useFormDraft';
 import { isDateRangeValid } from '@/components/admin/schedule/modal/types';
 import { useCreateSchedule } from '@/hooks/queries/admin/useAdminScheduleQueries';
 import {
@@ -22,6 +24,14 @@ function useCreateScheduleForm({ cardinalNumber, onClose }: UseCreateScheduleFor
   const [initialForm] = useState<ScheduleFormState>(createEmptyScheduleForm);
   const [form, setForm] = useState<ScheduleFormState>(initialForm);
   const { mutate, isPending } = useCreateSchedule();
+
+  const hasChanges = isFormChanged(form, initialForm);
+
+  useFormDraft({
+    form: getScheduleDraftForm('EVENT'),
+    value: hasChanges ? form : null,
+    onRestore: setForm,
+  });
 
   const updateForm = (patch: Partial<ScheduleFormState>) =>
     setForm((prev) => ({ ...prev, ...patch }));
@@ -51,7 +61,7 @@ function useCreateScheduleForm({ cardinalNumber, onClose }: UseCreateScheduleFor
   return {
     form,
     updateForm,
-    hasChanges: isFormChanged(form, initialForm),
+    hasChanges,
     isValid,
     isPending,
     submit,

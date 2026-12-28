@@ -23,6 +23,10 @@ import { useCardinalSelector } from '@/hooks/useCardinalSelector';
 import { useLastTarget } from '@/hooks/useLastTarget';
 import { useMonthNavigator } from '@/hooks/useMonthNavigator';
 import { useIsTablet } from '@/hooks/useIsTablet';
+import {
+  useReopenScheduleForm,
+  type ScheduleFormTarget,
+} from '@/hooks/admin/useReopenScheduleForm';
 import { useSessionMutations } from '@/hooks/admin/useSessionMutations';
 import {
   useAdminCalendarSchedules,
@@ -78,6 +82,23 @@ function ScheduleManagementContent() {
   const detailModalTarget = useLastTarget(detailTarget);
   const editModalTarget = useLastTarget(editTarget);
   const isMobileDetailOpen = detailTarget !== null && !isTablet;
+
+  const getFormTarget = (): ScheduleFormTarget | null => {
+    if (isCreateOpen) return { kind: 'create', type: createType, inPage: isCreatingInPage };
+    if (editTarget) return { kind: 'schedule', schedule: editTarget, parentGroup, inPage: false };
+    return null;
+  };
+
+  useReopenScheduleForm(getFormTarget(), (target) => {
+    if (target.kind === 'create') {
+      setCreateType(target.type);
+      setIsCreatingInPage(target.inPage);
+      setIsCreateOpen(true);
+    } else if (target.kind === 'schedule') {
+      setParentGroup(target.parentGroup);
+      setEditTarget(target.schedule);
+    }
+  });
 
   const cardinalNumber = selectedCardinalId !== null ? activeCardinal?.cardinalNumber : undefined;
   const {

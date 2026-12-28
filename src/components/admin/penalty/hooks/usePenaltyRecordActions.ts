@@ -38,11 +38,14 @@ export function usePenaltyRecordActions() {
     );
   };
 
-  const updateRecord = (record: PenaltyRecord, next: { reason: string }) => {
+  const updateRecord = (record: PenaltyRecord, next: { reason: string }, onSuccess: () => void) => {
     updatePenalty.mutate(
       { penaltyId: record.id, penaltyDescription: next.reason },
       {
-        onSuccess: () => toastSuccess('페널티 내역이 수정되었습니다.'),
+        onSuccess: () => {
+          onSuccess();
+          toastSuccess('페널티 내역이 수정되었습니다.');
+        },
         onError: handleError,
       },
     );
@@ -65,5 +68,11 @@ export function usePenaltyRecordActions() {
     });
   };
 
-  return { submitRecord, updateRecord, deleteRecord, saveRule };
+  return {
+    submitRecord,
+    updateRecord,
+    deleteRecord,
+    saveRule,
+    isUpdatingRecord: updatePenalty.isPending,
+  };
 }

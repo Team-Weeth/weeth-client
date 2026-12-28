@@ -95,6 +95,7 @@ function ReplyItem({
           {isEditing ? (
             <CommentInput
               defaultValue={content}
+              draftTarget={`edit:${id}`}
               placeholder="답글을 수정하세요"
               onSubmit={handleEditSubmit}
               onCancel={cancelEditing}

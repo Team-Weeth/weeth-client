@@ -122,6 +122,7 @@ function CommentItem({
             <CommentInput
               className="mt-100"
               defaultValue={content}
+              draftTarget={`edit:${id}`}
               placeholder="댓글을 수정하세요"
               onSubmit={handleEditSubmit}
               onCancel={cancelEditing}
@@ -191,6 +192,7 @@ function CommentItem({
         <div ref={replyInputRef} className="mt-200 mr-450 ml-[38px]">
           <CommentInput
             placeholder="답글을 입력하세요"
+            draftTarget={`reply:${id}`}
             onSubmit={handleReplySubmit}
             onValueChange={(v) => onReplyDirtyChange?.(v.trim().length > 0)}
           />

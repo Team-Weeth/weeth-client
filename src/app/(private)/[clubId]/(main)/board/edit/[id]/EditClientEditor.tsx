@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 
 import { CategorySelector, PostEditorShell } from '@/components/board';
+import { usePostDraft } from '@/hooks/board/usePostDraft';
 import { useWritableBoards } from '@/hooks/board/useWritableBoards';
 import { usePostStore } from '@/stores/usePostStore';
 import type { PostDetail } from '@/types/board';
@@ -12,13 +13,12 @@ interface EditClientEditorProps {
 }
 
 function EditClientEditor({ post }: EditClientEditorProps) {
-  useEffect(() => {
-    usePostStore.getState().initFromDetail(post);
-    return () => {
-      usePostStore.getState().reset();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [post.id]);
+  const { draftContent, discardDraft } = usePostDraft(() =>
+    usePostStore.getState().initFromDetail(post),
+  );
+
+  // 보존본 구독이 먼저 해제돼야 하므로 usePostDraft 뒤에 선언
+  useEffect(() => () => usePostStore.getState().reset(), []);
 
   const { writableItems } = useWritableBoards();
 
@@ -31,6 +31,8 @@ function EditClientEditor({ post }: EditClientEditorProps) {
     <PostEditorShell
       align="center"
       initialContent={post.content}
+      draftContent={draftContent}
+      onDiscardDraft={discardDraft}
       header={
         <CategorySelector items={writableItems} activeId={activeId} onItemSelect={setBoard} />
       }

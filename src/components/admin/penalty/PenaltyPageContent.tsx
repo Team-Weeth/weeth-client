@@ -8,6 +8,8 @@ import {
 } from '@/hooks/queries/admin/useAdminPenaltyQueries';
 import { useMyPagePenaltyRuleQuery } from '@/hooks/queries/mypage/useMyPagePenaltyRuleQuery';
 import { useCardinals } from '@/hooks/queries/useCardinalsQuery';
+import { useFormDraft } from '@/hooks/draft/useFormDraft';
+import { useReopenDraftForm } from '@/hooks/draft/useReopenDraftForm';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useClubId } from '@/stores';
 import { cn } from '@/lib/cn';
@@ -15,8 +17,8 @@ import type { PenaltyMember, PenaltyRecordDraft, PenaltySortBy } from '@/types/a
 import { getNextPenaltySort } from '@/utils/admin/penaltyPageUtils';
 import { AdminPageContainer } from '@/components/admin/AdminPageContainer';
 import { usePenaltyRecordActions } from './hooks/usePenaltyRecordActions';
-import { PenaltyDetailModal } from './modal/PenaltyDetailModal';
-import { PenaltySettingModal } from './modal/PenaltySettingModal';
+import { getPenaltyRecordDraftForm, PenaltyDetailModal } from './modal/PenaltyDetailModal';
+import { PENALTY_SETTING_DRAFT_FORM, PenaltySettingModal } from './modal/PenaltySettingModal';
 import { PenaltyAddSection } from './PenaltyAddSection';
 import { PenaltyPageHeader } from './PenaltyPageHeader';
 import { PenaltySortButton } from './PenaltySortButton';
@@ -65,7 +67,44 @@ function PenaltyPageContent() {
     clubId ?? '',
   );
 
-  const { submitRecord, updateRecord, deleteRecord, saveRule } = usePenaltyRecordActions();
+  const { submitRecord, updateRecord, deleteRecord, saveRule, isUpdatingRecord } =
+    usePenaltyRecordActions();
+
+  // 인풋의 칩과 테이블 체크박스는 draft.memberIds 하나의 상태를 공유한다.
+  const selectedIds = new Set(draft.memberIds);
+  const selectedMembers = draft.memberIds
+    .map((id) => selectedMemberMap.get(id))
+    .filter((member): member is PenaltyMember => member !== undefined);
+
+  const hasDraftChanges =
+    draft.type !== INITIAL_DRAFT.type || draft.reason !== '' || draft.memberIds.length > 0;
+
+  useFormDraft({
+    form: 'penalty-add',
+    value: hasDraftChanges ? { draft, members: selectedMembers, selectedCardinal } : null,
+    onRestore: (saved) => {
+      setDraft(saved.draft);
+      setSelectedMemberMap(new Map(saved.members.map((member) => [member.id, member])));
+      setSelectedCardinal(saved.selectedCardinal);
+    },
+  });
+
+  useReopenDraftForm({
+    owner: 'penalty-setting',
+    target: isSettingOpen ? true : null,
+    getFormName: () => PENALTY_SETTING_DRAFT_FORM,
+    onReopen: () => setIsSettingOpen(true),
+  });
+
+  useReopenDraftForm({
+    owner: 'penalty-detail',
+    target: detailMember ? { member: detailMember, cardinal: activeCardinal } : null,
+    getFormName: ({ member }) => getPenaltyRecordDraftForm(member.id),
+    onReopen: ({ member, cardinal }) => {
+      setDetailMember(member);
+      setSelectedCardinal(cardinal);
+    },
+  });
 
   // 기수·정렬·검색어가 바뀌면 첫 페이지부터 다시 본다.
   useEffect(() => {
@@ -74,12 +113,6 @@ function PenaltyPageContent() {
   }, [activeCardinal, sortBy, debouncedQuery]);
 
   const nextSortBy = getNextPenaltySort(sortBy);
-
-  // 인풋의 칩과 테이블 체크박스는 draft.memberIds 하나의 상태를 공유한다.
-  const selectedIds = new Set(draft.memberIds);
-  const selectedMembers = draft.memberIds
-    .map((id) => selectedMemberMap.get(id))
-    .filter((member): member is PenaltyMember => member !== undefined);
 
   const handleDraftChange = (next: Partial<PenaltyRecordDraft>) => {
     setDraft((prev) => ({ ...prev, ...next }));
@@ -182,6 +215,7 @@ function PenaltyPageContent() {
         records={detailRecords}
         cardinalNumber={activeCardinal}
         onUpdateRecord={updateRecord}
+        isUpdatingRecord={isUpdatingRecord}
         onDeleteRecord={deleteRecord}
       />
     </AdminPageContainer>

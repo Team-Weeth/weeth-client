@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { useParams } from 'next/navigation';
+import { useReopenDraftForm } from '@/hooks/draft/useReopenDraftForm';
+import { ADD_PROFILE_DRAFT_FORM } from '@/hooks/mypage/useAddProfileFlow';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
@@ -24,6 +26,13 @@ function ProfileManagementContent({ className, ...props }: ProfileManagementCont
   const { clubMap: assignableClubMap } = useAssignableClubMap();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const profiles = profilesQuery.data ?? [];
+
+  useReopenDraftForm({
+    owner: 'profile-add',
+    target: isAddModalOpen ? true : null,
+    getFormName: () => ADD_PROFILE_DRAFT_FORM,
+    onReopen: () => setIsAddModalOpen(true),
+  });
 
   const handleOpenAddProfile = () => {
     if (isBelowTablet) {

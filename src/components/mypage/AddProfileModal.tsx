@@ -48,6 +48,7 @@ function AddProfileModal({
     clubs.map((club) => club.clubId),
     {
       initialSelectedClubIds,
+      isOpen: open,
     },
   );
   const createMultiProfileMutation = useCreateMultiProfileMutation();
@@ -99,7 +100,7 @@ function AddProfileModal({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : handleClose())}>
       <DialogContent
         showCloseButton={false}
         className="bg-background w-[400px] max-w-[calc(100%-2rem)] rounded-xl p-400"

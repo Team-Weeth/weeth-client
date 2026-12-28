@@ -6,6 +6,7 @@ import {
   useDeleteTransaction,
   useUpdateTransaction,
 } from '@/hooks/mutations/admin/useAdminDuesMutations';
+import { useReopenDraftForm } from '@/hooks/draft/useReopenDraftForm';
 import { toastError, toastSuccess } from '@/stores/useToastStore';
 import { toDateInputValue } from '@/utils/shared/date';
 import type { DuesTransaction, TransactionItem } from '@/types/admin/dues';
@@ -42,6 +43,17 @@ function detailToTransactionDetail(detail: TransactionItem): TransactionDetail {
   };
 }
 
+/** 거래내역 폼의 보존 이름. 추가는 null */
+function getTransactionDraftForm(transactionId: number | null) {
+  return transactionId === null ? 'transaction-add' : `transaction-edit:${transactionId}`;
+}
+
+/** 수정 중이던 거래. 추가는 null */
+interface TransactionDraftTarget {
+  transaction: DuesTransaction | null;
+  values?: Partial<TransactionFormData>;
+}
+
 interface UseDuesTransactionModalsParams {
   clubId: string;
   accountId: number | null;
@@ -60,6 +72,27 @@ function useDuesTransactionModals({
   const [editOpen, setEditOpen] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<DuesTransaction | null>(null);
   const [editingValues, setEditingValues] = useState<Partial<TransactionFormData>>();
+
+  const getDraftTarget = (): TransactionDraftTarget | null => {
+    if (addOpen) return { transaction: null };
+    if (editOpen) return { transaction: selectedTransaction, values: editingValues };
+    return null;
+  };
+
+  useReopenDraftForm({
+    owner: 'transaction',
+    target: getDraftTarget(),
+    getFormName: ({ transaction }) => getTransactionDraftForm(transaction?.id ?? null),
+    onReopen: ({ transaction, values }) => {
+      if (!transaction) {
+        setAddOpen(true);
+        return;
+      }
+      setSelectedTransaction(transaction);
+      setEditingValues(values);
+      setEditOpen(true);
+    },
+  });
 
   // 잔액 부족 등 실패 메시지는 모달이 닫히기 전에 폼 내부에 인라인으로 노출,
   // create/update는 mutateAsync로 에러를 폼까지 전달
@@ -155,6 +188,7 @@ function useDuesTransactionModals({
     setDetailOpen,
     openDetailModal,
     selectedDetail,
+    selectedTransactionId: selectedTransaction?.id ?? null,
     deleteSelected,
     editOpen,
     setEditOpen,
@@ -164,4 +198,4 @@ function useDuesTransactionModals({
   };
 }
 
-export { useDuesTransactionModals };
+export { getTransactionDraftForm, useDuesTransactionModals };

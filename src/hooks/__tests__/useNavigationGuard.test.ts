@@ -1,10 +1,15 @@
 import { renderHook, act } from '@testing-library/react';
 import { useNavigationGuard } from '@/hooks/useNavigationGuard';
+import { isLeavingForSessionExpired } from '@/lib/auth/sessionExpired';
 
 // next/navigation의 useRouter는 jest.setup.tsx에서 전역 mock 처리됨
 const routerPush = (
   jest.requireMock('next/navigation') as { useRouter: () => { push: jest.Mock } }
 ).useRouter().push;
+
+jest.mock('@/lib/auth/sessionExpired', () => ({
+  isLeavingForSessionExpired: jest.fn(() => false),
+}));
 
 describe('useNavigationGuard', () => {
   let pushStateSpy: jest.SpyInstance;
@@ -269,6 +274,29 @@ describe('useNavigationGuard', () => {
       window.dispatchEvent(event);
 
       expect(preventDefaultSpy).toHaveBeenCalled();
+    });
+
+    it.each([
+      ['보존 화면은 경고하지 않는다', true, false],
+      ['보존하지 않는 화면은 경고한다', false, true],
+    ])('로그인 만료로 떠날 때 %s', (_, isDraftPreserved, expected) => {
+      jest.mocked(isLeavingForSessionExpired).mockReturnValue(true);
+      renderHook(() => useNavigationGuard({ enabled: true, isDraftPreserved }));
+
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      jest.mocked(isLeavingForSessionExpired).mockReturnValue(false);
+
+      expect(event.defaultPrevented).toBe(expected);
+    });
+
+    it('만료가 아닌 이탈이면 보존 화면도 경고한다', () => {
+      renderHook(() => useNavigationGuard({ enabled: true, isDraftPreserved: true }));
+
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+
+      expect(event.defaultPrevented).toBe(true);
     });
 
     it('enabled=false이면 beforeunload 시 preventDefault를 호출하지 않는다', () => {

@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import EditIcon from '@/assets/icons/edit.svg';
 import InfoCircleIcon from '@/assets/icons/info_circle.svg';
+import { useReopenDraftForm } from '@/hooks/draft/useReopenDraftForm';
+import { getEditProfileDraftForm } from '@/hooks/mypage/useEditProfileForm';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/Button';
@@ -35,6 +37,13 @@ function ProfileCard({
   const isBelowTablet = useIsMobile();
   const [selectedClub, setSelectedClub] = useState<MyPageAssignableClub | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+
+  useReopenDraftForm({
+    owner: `profile-edit:${profile.profileId}`,
+    target: isEditModalOpen ? true : null,
+    getFormName: () => getEditProfileDraftForm(profile.profileId),
+    onReopen: () => setIsEditModalOpen(true),
+  });
 
   const handleOpenEditProfile = () => {
     if (isBelowTablet) {

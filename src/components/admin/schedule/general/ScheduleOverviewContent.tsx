@@ -22,6 +22,10 @@ import { formatShortYearMonth, matchesScheduleQuery } from '@/utils/admin/schedu
 import { useMonthNavigator } from '@/hooks/useMonthNavigator';
 import { useCardinalSelector } from '@/hooks/useCardinalSelector';
 import { useIsTablet } from '@/hooks/useIsTablet';
+import {
+  useReopenScheduleForm,
+  type ScheduleFormTarget,
+} from '@/hooks/admin/useReopenScheduleForm';
 import { useSessionMutations } from '@/hooks/admin/useSessionMutations';
 import {
   useAdminMonthlySchedules,
@@ -106,6 +110,32 @@ function ScheduleOverviewContent() {
   } | null>(null);
   // 수정을 시작한 폭의 방식(모바일 페이지 / 모달)으로 고정. 편집 중 폭에 따라 바꾸면 편집기가 다시 마운트되어 입력값 유실
   const [isEditingInPage, setIsEditingInPage] = useState(false);
+
+  const getFormTarget = (): ScheduleFormTarget | null => {
+    if (isCreateOpen) return { kind: 'create', type: createType, inPage: isCreatingInPage };
+    if (editTarget) return { kind: 'schedule', schedule: editTarget, inPage: isEditingInPage };
+    if (editSessionTarget) {
+      return {
+        kind: 'session',
+        session: editSessionTarget.target,
+        parentGroup: editSessionTarget.parentGroup,
+        inPage: isEditingInPage,
+      };
+    }
+    return null;
+  };
+
+  useReopenScheduleForm(getFormTarget(), (target) => {
+    if (target.kind === 'create') {
+      setCreateType(target.type);
+      setIsCreatingInPage(target.inPage);
+      setIsCreateOpen(true);
+      return;
+    }
+    setIsEditingInPage(target.inPage);
+    if (target.kind === 'schedule') setEditTarget(target.schedule);
+    else setEditSessionTarget({ target: target.session, parentGroup: target.parentGroup });
+  });
 
   const {
     data: monthly,

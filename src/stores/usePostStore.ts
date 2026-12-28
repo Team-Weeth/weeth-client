@@ -135,6 +135,9 @@ export const usePostStore = create(
         );
       },
 
+      restoreDraft: (draft: Pick<PostState, 'board' | 'title' | 'content' | 'files'>) =>
+        set(draft, false, 'restoreDraft'),
+
       getPayload: () => {
         const state = get();
         return {

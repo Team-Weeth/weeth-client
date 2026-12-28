@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
 import SendIcon from '@/assets/icons/send.svg';
 import { Icon } from '@/components/ui/Icon';
 import { Textarea } from '@/components/ui/Textarea';
@@ -11,12 +11,13 @@ import { cn } from '@/lib/cn';
 const IME_PROCESS_KEY_CODE = 229;
 
 interface FeedbackChatInputProps {
+  value: string;
+  onValueChange: (value: string) => void;
   onSend: (content: string) => void;
   className?: string;
 }
 
-function FeedbackChatInput({ onSend, className }: FeedbackChatInputProps) {
-  const [value, setValue] = useState('');
+function FeedbackChatInput({ value, onValueChange, onSend, className }: FeedbackChatInputProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const canSend = value.trim().length > 0;
 
@@ -28,7 +29,7 @@ function FeedbackChatInput({ onSend, className }: FeedbackChatInputProps) {
   const submit = () => {
     if (!canSend) return;
     onSend(value);
-    setValue('');
+    onValueChange('');
     textareaRef.current?.focus();
   };
 
@@ -53,7 +54,7 @@ function FeedbackChatInput({ onSend, className }: FeedbackChatInputProps) {
         aria-label="서비스 피드백 입력"
         placeholder={FEEDBACK_CHAT_INPUT_PLACEHOLDER}
         value={value}
-        onChange={(event) => setValue(event.target.value)}
+        onChange={(event) => onValueChange(event.target.value)}
         onKeyDown={handleKeyDown}
         maxLength={FEEDBACK_CONTENT_MAX_LENGTH}
         rows={1}

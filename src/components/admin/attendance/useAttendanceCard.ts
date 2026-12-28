@@ -4,24 +4,38 @@ import { useState } from 'react';
 
 import type { AttendanceMember } from '@/types/admin/attendance';
 
+interface AttendanceEdit {
+  id: number;
+  status: 'ATTEND' | 'ABSENT';
+}
+
 type CardState = 'collapsed' | 'expanded' | 'editing';
 
 interface UseAttendanceCardParams {
   members: AttendanceMember[];
-  onSave?: (updates: { id: number; status: 'ATTEND' | 'ABSENT' }[]) => void | Promise<void>;
-  onDirtyChange?: (dirty: boolean) => void;
+  onSave?: (updates: AttendanceEdit[]) => void | Promise<void>;
+  /** 저장하지 않은 변경 목록. 없으면 빈 배열 */
+  onEditsChange?: (edits: AttendanceEdit[]) => void;
+  /** 마운트 시 이어서 수정할 변경 목록 */
+  initialEdits?: AttendanceEdit[];
   defaultExpanded?: boolean;
 }
 
 function useAttendanceCard({
   members,
   onSave,
-  onDirtyChange,
+  onEditsChange,
+  initialEdits = [],
   defaultExpanded = false,
 }: UseAttendanceCardParams) {
-  const [cardState, setCardState] = useState<CardState>(defaultExpanded ? 'expanded' : 'collapsed');
+  const [cardState, setCardState] = useState<CardState>(() => {
+    if (initialEdits.length > 0) return 'editing';
+    return defaultExpanded ? 'expanded' : 'collapsed';
+  });
   const [searchQuery, setSearchQuery] = useState('');
-  const [editStatuses, setEditStatuses] = useState<Map<number, 'ATTEND' | 'ABSENT'>>(new Map());
+  const [editStatuses, setEditStatuses] = useState<Map<number, 'ATTEND' | 'ABSENT'>>(
+    () => new Map(initialEdits.map(({ id, status }) => [id, status])),
+  );
 
   const baseStatuses = new Map<number, 'ATTEND' | 'ABSENT'>();
   members.forEach((m) => {
@@ -40,25 +54,25 @@ function useAttendanceCard({
 
   const expand = () => {
     setEditStatuses(new Map());
-    onDirtyChange?.(false);
+    onEditsChange?.([]);
     setCardState('expanded');
   };
 
   const collapse = () => {
     setEditStatuses(new Map());
-    onDirtyChange?.(false);
+    onEditsChange?.([]);
     setCardState('collapsed');
   };
 
   const startEdit = () => {
     setEditStatuses(new Map());
-    onDirtyChange?.(false);
+    onEditsChange?.([]);
     setCardState('editing');
   };
 
   const cancelEdit = () => {
     setEditStatuses(new Map());
-    onDirtyChange?.(false);
+    onEditsChange?.([]);
     setCardState('expanded');
   };
 
@@ -73,7 +87,7 @@ function useAttendanceCard({
     try {
       await onSave?.(updates);
       setEditStatuses(new Map());
-      onDirtyChange?.(false);
+      onEditsChange?.([]);
       setCardState('expanded');
     } catch {
       // error toast is handled by the mutation's onError
@@ -88,7 +102,7 @@ function useAttendanceCard({
     else next.set(memberId, status); // 변경된 것만 저장
 
     setEditStatuses(next);
-    onDirtyChange?.(next.size > 0);
+    onEditsChange?.(Array.from(next, ([id, value]) => ({ id, status: value })));
   };
 
   const getEditStatus = (memberId: number) =>
@@ -113,4 +127,4 @@ function useAttendanceCard({
   };
 }
 
-export { useAttendanceCard, type CardState };
+export { useAttendanceCard, type AttendanceEdit, type CardState };

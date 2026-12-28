@@ -5,6 +5,8 @@ import { useShallow } from 'zustand/react/shallow';
 import type { CarryOverSource } from '@/types/admin/dues';
 
 const initialState = {
+  // 입력한 계정과 동아리. 만료 후 다른 계정으로 로그인하거나 동아리를 바꾸면 값을 비우는 기준
+  ownerKey: null as string | null,
   accountId: null as number | null,
   // 메인 화면에서 막 신규 진입했는지 여부 (메모리 전용 — partialize 제외)
   // true일 때만 step1에서 "이어서 작성" alert를 노출한다.
@@ -44,13 +46,22 @@ export const useDuesSetupStore = create(
     persist(
       combine(initialState, (set) => ({
         setField: (field: Partial<DuesSetupState>) => set(field, false, 'setField'),
-        reset: () => set(initialState, false, 'reset'),
+        reset: () =>
+          set((state) => ({ ...initialState, ownerKey: state.ownerKey }), false, 'reset'),
+        /** 다른 계정·동아리의 입력값을 비우고 소유자 교체. 신규 진입 여부는 이번 진입의 값이므로 유지 */
+        claim: (ownerKey: string) =>
+          set(
+            (state) => ({ ...initialState, isFreshEntry: state.isFreshEntry, ownerKey }),
+            false,
+            'claim',
+          ),
       })),
       {
         name: 'duesSetup',
         // accountId는 메모리에만 유지 (새로고침/재접속 시 null 초기화 → 초안 생성 API 재호출)
         // 같은 세션 내 Step2 → Step1 이동 시에는 메모리 값으로 재호출 방지
         partialize: (state) => ({
+          ownerKey: state.ownerKey,
           // 최종 확인(5)에서 편집 진입 시 새로고침해도 편집 모드/복귀 스텝이 유지되도록 persist한다.
           // 저장 완료 시 null로 클리어되고, 신규 진입은 reset()을 거치므로 잔존값은 정리된다.
           returnStep: state.returnStep,
@@ -107,10 +118,13 @@ export const useDuesSetupValues = () =>
     })),
   );
 
+export const useDuesSetupOwnerKey = () => useDuesSetupStore((state) => state.ownerKey);
+
 export const useDuesSetupActions = () =>
   useDuesSetupStore(
     useShallow((state) => ({
       setField: state.setField,
       reset: state.reset,
+      claim: state.claim,
     })),
   );

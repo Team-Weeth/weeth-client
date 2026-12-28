@@ -12,7 +12,10 @@ import {
   useDuesDashboardQuery,
 } from '@/hooks/queries/admin/useDuesDashboardQuery';
 import { useDuesTransactionList } from '@/hooks/admin/useDuesTransactionList';
-import { useDuesTransactionModals } from '@/hooks/admin/useDuesTransactionModals';
+import {
+  getTransactionDraftForm,
+  useDuesTransactionModals,
+} from '@/hooks/admin/useDuesTransactionModals';
 import { useDuesSetupActions } from '@/stores/useDuesSetupStore';
 import { DuesPageSkeleton } from './DuesPageSkeleton';
 import { DuesTopBar } from './DuesTopBar';
@@ -94,65 +97,71 @@ function DuesPageContent() {
   // 기수가 선택된 상태에서 대시보드 로딩 중일 때만 스켈레톤을 노출한다.
   // 기수가 하나도 없으면 activeCardinal이 계속 null(쿼리 skipToken)이라 스켈레톤이 무한 노출되므로 제외한다.
   // 등록 미완료(20112)는 에러 상태라 isPending=false이므로 아래 튜토리얼 모달 흐름으로 넘어간다.
-  if (activeCardinal && isDashboardPending) {
-    return <DuesPageSkeleton />;
-  }
+  const isLoading = !!activeCardinal && isDashboardPending;
 
   return (
-    <div className="tablet:p-700 flex min-w-85 flex-col gap-400 p-400">
-      <DuesTopBar
-        isPublic={isPublic}
-        onPublicChange={handlePublicChange}
-        onSettingsClick={handleSetting}
-        disabled={isNotRegistered}
-      />
-      <DuesGenerationFilter
-        isNotRegistered={isNotRegistered}
-        cardinals={cardinals}
-        activeCardinal={activeCardinal}
-        updaterProfile={dashboard?.lastModified ?? undefined}
-        onSelect={setSelectedCardinalId}
-      />
-      {/* 미등록 기수(20112)일 때는 콘텐츠 영역만 오버레이로 덮어 상단 기수 필터는 조작 가능하게 둔다 */}
-      <div className="relative flex flex-col gap-400">
-        <div className="tablet:flex-row flex flex-col gap-1">
-          <DuesBalanceCard
-            currentBalance={dashboard?.summary.currentBalance ?? 0}
-            paidCount={dashboard?.paymentSummary.paidCount ?? 0}
-            totalCount={dashboard?.paymentSummary.totalTargetCount ?? 0}
-            bankName={dashboard?.bankAccount?.bankName ?? ''}
-            accountNumber={dashboard?.bankAccount?.accountNumber ?? ''}
-            holderName={dashboard?.bankAccount?.holder ?? ''}
-            isAccountPublic={dashboard?.bankAccountPublic ?? false}
-            onViewPaymentDetail={() => router.push(`/${clubId}/admin/dues/payment-status`)}
-            onAddTransaction={modals.openAddModal}
+    <>
+      {isLoading ? (
+        <DuesPageSkeleton />
+      ) : (
+        <div className="tablet:p-700 flex min-w-85 flex-col gap-400 p-400">
+          <DuesTopBar
+            isPublic={isPublic}
+            onPublicChange={handlePublicChange}
+            onSettingsClick={handleSetting}
+            disabled={isNotRegistered}
           />
-          <DuesChart
-            data={monthlyData}
-            activeMonth={effectiveMonth}
-            onMonthChange={setActiveMonth}
-            periodStart={toPeriodLabel(dashboard?.period.startYearMonth)}
-            periodEnd={toPeriodLabel(dashboard?.period.endYearMonth)}
-            activeExpense={activeBalance?.expense ?? 0}
-            activeIncome={activeBalance?.income ?? 0}
+          <DuesGenerationFilter
+            isNotRegistered={isNotRegistered}
+            cardinals={cardinals}
+            activeCardinal={activeCardinal}
+            updaterProfile={dashboard?.lastModified ?? undefined}
+            onSelect={setSelectedCardinalId}
           />
+          {/* 미등록 기수(20112)일 때는 콘텐츠 영역만 오버레이로 덮어 상단 기수 필터는 조작 가능하게 둔다 */}
+          <div className="relative flex flex-col gap-400">
+            <div className="tablet:flex-row flex flex-col gap-1">
+              <DuesBalanceCard
+                currentBalance={dashboard?.summary.currentBalance ?? 0}
+                paidCount={dashboard?.paymentSummary.paidCount ?? 0}
+                totalCount={dashboard?.paymentSummary.totalTargetCount ?? 0}
+                bankName={dashboard?.bankAccount?.bankName ?? ''}
+                accountNumber={dashboard?.bankAccount?.accountNumber ?? ''}
+                holderName={dashboard?.bankAccount?.holder ?? ''}
+                isAccountPublic={dashboard?.bankAccountPublic ?? false}
+                onViewPaymentDetail={() => router.push(`/${clubId}/admin/dues/payment-status`)}
+                onAddTransaction={modals.openAddModal}
+              />
+              <DuesChart
+                data={monthlyData}
+                activeMonth={effectiveMonth}
+                onMonthChange={setActiveMonth}
+                periodStart={toPeriodLabel(dashboard?.period.startYearMonth)}
+                periodEnd={toPeriodLabel(dashboard?.period.endYearMonth)}
+                activeExpense={activeBalance?.expense ?? 0}
+                activeIncome={activeBalance?.income ?? 0}
+              />
+            </div>
+            <DuesTransactionTable
+              transactions={transactionsData?.transactions ?? []}
+              counts={transactionsData?.counts ?? { all: 0, expense: 0, income: 0, dues: 0 }}
+              activeTab={txFilter}
+              onTabChange={handleTxTabChange}
+              sortDesc={txSortDesc}
+              onSortToggle={handleTxSortToggle}
+              page={txPage}
+              totalPages={transactionsData?.totalPages ?? 1}
+              onPageChange={setTxPage}
+              onMoreClick={modals.openDetailModal}
+            />
+            {isNotRegistered && <DuesOnboardingOverlay onStart={startDuesSetup} />}
+          </div>
         </div>
-        <DuesTransactionTable
-          transactions={transactionsData?.transactions ?? []}
-          counts={transactionsData?.counts ?? { all: 0, expense: 0, income: 0, dues: 0 }}
-          activeTab={txFilter}
-          onTabChange={handleTxTabChange}
-          sortDesc={txSortDesc}
-          onSortToggle={handleTxSortToggle}
-          page={txPage}
-          totalPages={transactionsData?.totalPages ?? 1}
-          onPageChange={setTxPage}
-          onMoreClick={modals.openDetailModal}
-        />
-        {isNotRegistered && <DuesOnboardingOverlay onStart={startDuesSetup} />}
-      </div>
+      )}
 
+      {/* 스켈레톤 전환으로 언마운트되면 로그인 후 복원한 입력값이 삭제되므로 분기 밖에서 렌더링 */}
       <TransactionFormModal
+        draftForm={getTransactionDraftForm(null)}
         open={modals.addOpen}
         onOpenChange={modals.setAddOpen}
         title="거래내역 추가"
@@ -170,13 +179,14 @@ function DuesPageContent() {
         />
       )}
       <TransactionFormModal
+        draftForm={getTransactionDraftForm(modals.selectedTransactionId)}
         open={modals.editOpen}
         onOpenChange={modals.setEditOpen}
         title="거래내역 수정"
         initialValues={modals.editingValues}
         onSubmit={modals.submitEdit}
       />
-    </div>
+    </>
   );
 }
 

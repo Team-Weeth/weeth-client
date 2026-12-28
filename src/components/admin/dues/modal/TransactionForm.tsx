@@ -7,6 +7,7 @@ import AdminCloudUploadIcon from '@/assets/icons/admin/ic_admin_cloud_upload.svg
 import { Button } from '@/components/ui/Button';
 import { CalendarPicker } from '@/components/ui/CalendarPicker';
 import { Icon } from '@/components/ui/Icon';
+import { useFormDraft } from '@/hooks/draft/useFormDraft';
 import { useImageDrop } from '@/hooks/useImageDrop';
 import { cn } from '@/lib/cn';
 import CloseCircleIcon from '@/assets/icons/close_circle.svg';
@@ -26,6 +27,8 @@ interface TransactionFormData {
 }
 
 interface TransactionFormProps {
+  /** 입력값 보존 이름 */
+  draftForm: string;
   initialValues?: Partial<TransactionFormData>;
   /** 일자 선택 가능한 최소 날짜 (YYYY-MM-DD) */
   minDate?: string;
@@ -68,13 +71,15 @@ function getDefaultForm(initial?: Partial<TransactionFormData>): TransactionForm
 type FormErrors = Partial<Record<'amount' | 'description' | 'vendor', string>>;
 
 function TransactionForm({
+  draftForm,
   initialValues,
   minDate,
   maxDate,
   onSubmit,
   onCancel,
 }: TransactionFormProps) {
-  const [form, setForm] = useState<TransactionFormData>(() => getDefaultForm(initialValues));
+  const [initialForm] = useState<TransactionFormData>(() => getDefaultForm(initialValues));
+  const [form, setForm] = useState<TransactionFormData>(initialForm);
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -88,6 +93,18 @@ function TransactionForm({
       if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
     };
   }, []);
+
+  // 영수증 파일은 저장소에 담을 수 없어 제외
+  const { type, amount, description, vendor, date } = form;
+  const draftFields = { type, amount, description, vendor, date };
+  const hasChanges = (Object.keys(draftFields) as (keyof typeof draftFields)[]).some(
+    (key) => form[key] !== initialForm[key],
+  );
+  useFormDraft({
+    form: draftForm,
+    value: hasChanges ? draftFields : null,
+    onRestore: (draft) => setForm((prev) => ({ ...prev, ...draft })),
+  });
 
   const setReceiptFile = (file: File | null) => {
     if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
