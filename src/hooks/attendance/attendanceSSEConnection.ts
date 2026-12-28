@@ -1,4 +1,6 @@
 import { API_BASE_PATH } from '@/constants/api';
+import { isRefreshRejected, refreshAuthTokens } from '@/lib/apis/client';
+import { redirectToSessionExpiredLogin } from '@/lib/auth/sessionExpired';
 import type { QRStatus } from '@/types/attendance';
 import { parseSSEText } from '@/utils/attendance/parseSSEText';
 
@@ -91,8 +93,22 @@ async function fetchTokens(): Promise<FetchTokensResult> {
   }
 }
 
+// 갱신 후에도 401이 이어질 수 있어 백오프·최대 횟수가 있는 retry로 재연결, 네트워크 오류는 connect의 catch에서 처리
+async function refreshAndReconnect(clubId: string, conn: SSEConnection): Promise<void> {
+  try {
+    await refreshAuthTokens();
+  } catch (error) {
+    if (!isRefreshRejected(error)) throw error;
+    if (conn.subscriberCount > 0) redirectToSessionExpiredLogin();
+    return;
+  }
+
+  if (conn.subscriberCount === 0) return;
+  scheduleRetry(clubId, conn, 'retry');
+}
+
 // 브라우저가 API 서버와 직접 커넥션을 유지하여 스트림을 즉시 수신
-async function connect(clubId: string, conn: SSEConnection) {
+async function connect(clubId: string, conn: SSEConnection): Promise<void> {
   conn.controller = new AbortController();
 
   try {
@@ -102,8 +118,8 @@ async function connect(clubId: string, conn: SSEConnection) {
 
     if (!tokens.ok) {
       if (tokens.reason === 'unauthenticated') {
-        window.location.href = '/login';
-        return;
+        // 액세스 토큰 쿠키만 만료됐을 수 있어 갱신부터 시도
+        return await refreshAndReconnect(clubId, conn);
       }
       // 일시 장애(5xx, 네트워크 오류 등) → retry 경로로 처리
       scheduleRetry(clubId, conn, 'retry');
@@ -122,15 +138,7 @@ async function connect(clubId: string, conn: SSEConnection) {
     });
 
     if (response.status === 401) {
-      // 토큰 리프레시 시도
-      const refreshRes = await fetch('/api/proxy/auth/refresh', { method: 'POST' });
-
-      if (refreshRes.ok) {
-        return connect(clubId, conn);
-      }
-
-      window.location.href = '/login';
-      return;
+      return await refreshAndReconnect(clubId, conn);
     }
 
     if (response.status === 403) {

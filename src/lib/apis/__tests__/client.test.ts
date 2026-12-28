@@ -7,14 +7,14 @@ jest.mock('@sentry/nextjs', () => ({ captureException: jest.fn() }));
 describe('인증 토큰 갱신', () => {
   let apiClient: typeof import('../client').apiClient;
   let apiClientV1: typeof import('../client').apiClientV1;
-  const location = { href: '/home' };
+  const location = { href: '', pathname: '', search: '' };
 
   beforeEach(() => {
     jest.resetModules();
-    location.href = '/home';
+    Object.assign(location, { href: '/home', pathname: '/home', search: '?tab=1' });
     Object.defineProperty(globalThis, 'window', {
       configurable: true,
-      value: { location },
+      value: { location, addEventListener: jest.fn() },
     });
     ({ apiClient, apiClientV1 } = jest.requireActual('../client'));
   });
@@ -48,7 +48,7 @@ describe('인증 토큰 갱신', () => {
     ]);
 
     expect(results.map((result) => result.status)).toEqual(['rejected', 'rejected']);
-    expect(location.href).toBe('/login');
+    expect(location.href).toBe('/login?expired=true&redirect=%2Fhome%3Ftab%3D1');
     expect(adapter.mock.calls.filter(([config]) => config.url === '/auth/refresh')).toHaveLength(1);
     expect(adapter).toHaveBeenCalledTimes(3);
 
@@ -56,6 +56,33 @@ describe('인증 토큰 갱신', () => {
     mockResponses(200);
     await expect(apiClient.get('/users/me')).resolves.toMatchObject({ status: 200 });
   }, 1000);
+
+  it('갱신 요청이 네트워크 오류로 실패하면 로그인으로 보내지 않는다', async () => {
+    const adapter = jest.fn<ReturnType<AxiosAdapter>, Parameters<AxiosAdapter>>(async (config) => {
+      if (config.url === '/auth/refresh') throw new AxiosError('Network Error', 'ERR_NETWORK');
+      const response = { data: {}, status: 401, statusText: '', headers: {}, config };
+      throw new AxiosError('Unauthorized', 'ERR_BAD_REQUEST', config, undefined, response);
+    });
+    apiClient.defaults.adapter = adapter;
+
+    await expect(apiClient.get('/users/me')).rejects.toMatchObject({ response: { status: 401 } });
+    expect(location.href).toBe('/home');
+  });
+
+  it('갱신이 5xx로 실패하면 세션 만료로 보지 않는다', async () => {
+    mockResponses(502);
+
+    await expect(apiClient.get('/users/me')).rejects.toMatchObject({ response: { status: 401 } });
+    expect(location.href).toBe('/home');
+  });
+
+  it('이미 로그인 화면이면 다시 이동하지 않는다', async () => {
+    Object.assign(location, { href: '/login?redirect=%2Fhome', pathname: '/login' });
+    mockResponses(401);
+
+    await expect(apiClient.get('/users/me')).rejects.toMatchObject({ response: { status: 401 } });
+    expect(location.href).toBe('/login?redirect=%2Fhome');
+  });
 
   it('동시 401 요청은 한 번만 갱신하고 각 원래 요청을 재시도한다', async () => {
     const adapter = mockResponses(200);

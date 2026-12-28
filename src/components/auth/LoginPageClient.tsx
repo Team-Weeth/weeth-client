@@ -27,6 +27,7 @@ interface LoginPageClientProps {
   clubId?: string;
   code?: string;
   redirectPath?: string;
+  isSessionExpired?: boolean;
 }
 
 function LoginPageClient({
@@ -35,6 +36,7 @@ function LoginPageClient({
   clubId,
   code,
   redirectPath,
+  isSessionExpired = false,
 }: LoginPageClientProps) {
   const [termsOpen, setTermsOpen] = useState(defaultTermsOpen);
   const [isLoading, setIsLoading] = useState(false);
@@ -44,6 +46,14 @@ function LoginPageClient({
   useEffect(() => {
     if (defaultTermsOpen) trackSignUpStart({ intent, clubId });
   }, [defaultTermsOpen, intent, clubId]);
+
+  // 로그인 후 뒤로 왔을 때 만료 안내 대신 기존 토큰 검사를 타도록 주소에서만 제거
+  useEffect(() => {
+    if (!isSessionExpired) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('expired');
+    window.history.replaceState(null, '', url);
+  }, [isSessionExpired]);
 
   useEffect(() => {
     const handlePageShow = (event: PageTransitionEvent) => {
@@ -102,6 +112,11 @@ function LoginPageClient({
         <br />
         Weeth에서 함께 활동을 이어가세요
       </div>
+      {isSessionExpired && (
+        <p role="status" className="typo-body1 text-state-error text-center">
+          로그인이 만료되었어요. 다시 로그인해 주세요.
+        </p>
+      )}
       <LoginCard
         isLoading={isLoading}
         onKakaoLogin={handleKakaoLoginStart}

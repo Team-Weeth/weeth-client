@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/nextjs';
 import axios from 'axios';
+import { redirectToSessionExpiredLogin } from '@/lib/auth/sessionExpired';
 import { getAppOriginServerFallback } from '@/utils/shared/url';
 
 function getProxyBaseUrl(path: string) {
@@ -27,9 +28,23 @@ export const apiClientV1 = axios.create({
 // 동시 요청 시 refresh 중복 호출 방지용
 let refreshPromise: Promise<void> | null = null;
 
-const refreshTokens = async () => {
-  await apiClient.post('/auth/refresh');
-};
+/** 토큰 갱신. 이미 진행 중인 갱신이 있으면 그 결과를 공유 */
+export function refreshAuthTokens(): Promise<void> {
+  if (!refreshPromise) {
+    refreshPromise = apiClient
+      .post('/auth/refresh')
+      .then(() => undefined)
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+}
+
+/** 갱신 거절(401) 여부. 네트워크 오류·타임아웃·5xx는 세션 만료에서 제외 */
+export function isRefreshRejected(error: unknown): boolean {
+  return axios.isAxiosError(error) && error.response?.status === 401;
+}
 
 // Response: 401 시 refresh → 재시도
 const createAuthInterceptor = (client: typeof apiClient) => {
@@ -47,21 +62,16 @@ const createAuthInterceptor = (client: typeof apiClient) => {
       ) {
         originalRequest._retry = true;
 
-        if (!refreshPromise) {
-          refreshPromise = refreshTokens().finally(() => {
-            refreshPromise = null;
-          });
-        }
-
         try {
-          await refreshPromise;
-          return client(originalRequest);
-        } catch {
-          if (typeof window !== 'undefined') {
-            window.location.href = '/login';
+          await refreshAuthTokens();
+        } catch (refreshError) {
+          if (typeof window !== 'undefined' && isRefreshRejected(refreshError)) {
+            redirectToSessionExpiredLogin();
           }
           return Promise.reject(error);
         }
+
+        return client(originalRequest);
       }
 
       if (error.response?.status >= 500) {
