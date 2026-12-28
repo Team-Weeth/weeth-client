@@ -22,7 +22,7 @@ interface SessionChildRowProps {
 function SessionChildRow({ session, isLast, onEdit }: SessionChildRowProps) {
   const router = useRouter();
   const clubId = useClubId();
-  const derivedStatus = deriveSessionStatus(session.status, session.start, session.end);
+  const derivedStatus = deriveSessionStatus(session.status, session.start, session.end, true);
   const isOpen = derivedStatus === 'OPEN';
 
   return (
