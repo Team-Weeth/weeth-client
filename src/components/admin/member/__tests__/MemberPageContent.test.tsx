@@ -1,4 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { useSearchParams } from 'next/navigation';
+import { StrictMode, useSyncExternalStore } from 'react';
 import { apiClient } from '@/lib/apis/client';
 import { createQueryClient, createWrapper } from '@/test-utils/query';
 import { MemberPageContent } from '../MemberPageContent';
@@ -32,7 +34,31 @@ const mockMembers = Array.from({ length: 100 }, (_, index) => ({
 }));
 const getMock = jest.mocked(apiClient.get);
 
+// Next는 history.replaceState로 바뀐 주소를 useSearchParams에 반영하므로 같은 동작을 재현
+const originalReplaceState = window.history.replaceState.bind(window.history);
+const subscribeToUrl = (notify: () => void) => {
+  window.addEventListener('test:url', notify);
+  return () => window.removeEventListener('test:url', notify);
+};
+
+function mockUrlSearchParams() {
+  jest.spyOn(window.history, 'replaceState').mockImplementation((...args) => {
+    originalReplaceState(...args);
+    window.dispatchEvent(new Event('test:url'));
+  });
+  jest
+    .mocked(useSearchParams)
+    .mockImplementation(
+      () =>
+        new URLSearchParams(
+          useSyncExternalStore(subscribeToUrl, () => window.location.search),
+        ) as ReturnType<typeof useSearchParams>,
+    );
+}
+
 beforeEach(() => {
+  originalReplaceState(null, '', '/');
+  mockUrlSearchParams();
   getMock.mockReset();
   getMock.mockImplementation(async (url, config) => {
     // 표가 포지션 옵션도 조회한다. 멤버 목록 파라미터를 읽기 전에 걸러내야 한다.
@@ -115,5 +141,64 @@ it('20명씩 3페이지를 보다가 50명으로 바꾸면 첫 페이지로 돌�
   expect(scrollContainer.scrollTop).toBe(0);
   expect(getMock).toHaveBeenLastCalledWith('/admin/clubs/club-1/members', {
     params: { page: 0, size: 50, cardinalNumber: undefined, sort: 'CARDINAL_DESC' },
+  });
+});
+
+describe('다른 페이지에 다녀올 때', () => {
+  const queryClient = createQueryClient();
+
+  // 돌아왔을 때 캐시된 목록이 바로 보이는 상황과 개발 모드의 effect 재실행을 함께 재현
+  const renderList = () =>
+    render(
+      <StrictMode>
+        <MemberPageContent />
+      </StrictMode>,
+      { wrapper: createWrapper(queryClient) },
+    );
+
+  beforeEach(() => queryClient.clear());
+
+  async function leaveFromThirdPage() {
+    const view = renderList();
+    await expectMembers(10, 1, 10);
+    fireEvent.click(screen.getByRole('button', { name: '20개' }));
+    await expectMembers(20, 1, 20);
+    fireEvent.click(screen.getByRole('link', { name: '3' }));
+    await expectMembers(20, 41, 60);
+    screen.getByRole('table').parentElement!.scrollTop = 400;
+    view.unmount();
+  }
+
+  it('뒤로가기로 돌아오면 보던 페이지와 스크롤 위치를 복원한다', async () => {
+    await leaveFromThirdPage();
+
+    renderList();
+    await expectMembers(20, 41, 60);
+    expect(screen.getByRole('link', { name: '3' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('table').parentElement!.scrollTop).toBe(400);
+  });
+
+  it('메뉴로 새로 들어오면 첫 페이지 맨 위에서 시작한다', async () => {
+    await leaveFromThirdPage();
+    originalReplaceState(null, '', '/');
+
+    renderList();
+    await expectMembers(10, 1, 10);
+    expect(screen.getByRole('table').parentElement!.scrollTop).toBe(0);
+  });
+
+  it('목록을 다시 방문한 뒤 이전 방문으로 돌아가도 그때의 위치를 복원한다', async () => {
+    await leaveFromThirdPage();
+    const firstVisit = { state: window.history.state, url: window.location.href };
+
+    originalReplaceState(null, '', '/');
+    const secondVisit = renderList();
+    await expectMembers(10, 1, 10);
+    secondVisit.unmount();
+
+    originalReplaceState(firstVisit.state, '', firstVisit.url);
+    renderList();
+    await expectMembers(20, 41, 60);
+    expect(screen.getByRole('table').parentElement!.scrollTop).toBe(400);
   });
 });
