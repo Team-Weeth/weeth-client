@@ -7,10 +7,8 @@ import {
   MobileEditSaveButton,
 } from '@/components/admin/schedule/general/MobileEditPageLayout';
 import { ScheduleDateRangeFields } from '@/components/admin/schedule/general/ScheduleDateRangeFields';
-import {
-  SessionCardinalField,
-  SessionRecurrenceFields,
-} from '@/components/admin/schedule/general/SessionOptionFields';
+import { CardinalSelectField } from '@/components/admin/schedule/general/CardinalSelectField';
+import { SessionRecurrenceFields } from '@/components/admin/schedule/general/SessionOptionFields';
 import { ScheduleTextField } from '@/components/admin/schedule/general/ScheduleTextField';
 import { ScheduleTextareaField } from '@/components/admin/schedule/general/ScheduleTextareaField';
 import { ScheduleEditBoundary } from '@/components/admin/schedule/modal/ScheduleEditBoundary';
@@ -64,6 +62,7 @@ function MobileSessionEditPageContent({
     sessionOptions,
     updateSessionOptions,
     isRecurrenceEndValid,
+    dateRangeError,
     isValid,
     isPending,
     submit,
@@ -127,12 +126,17 @@ function MobileSessionEditPageContent({
             variant="page"
           />
           {SESSION_OPTION_EDIT_ENABLED && (
-            <SessionCardinalField
+            <CardinalSelectField
               value={sessionOptions.cardinal}
               onChange={(cardinal) => updateSessionOptions({ cardinal })}
             />
           )}
-          <ScheduleDateRangeFields form={form} onFormChange={updateForm} variant="page" />
+          <ScheduleDateRangeFields
+            form={form}
+            onFormChange={updateForm}
+            errorMessage={dateRangeError}
+            variant="page"
+          />
           {SESSION_OPTION_EDIT_ENABLED && (
             <SessionRecurrenceFields
               form={form}

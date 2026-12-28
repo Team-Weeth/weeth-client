@@ -19,6 +19,7 @@ import AdminDeleteIcon from '@/assets/icons/admin/ic_admin_delete.svg';
 import InfoCircleIcon from '@/assets/icons/info_circle.svg';
 import SearchIcon from '@/assets/icons/search.svg';
 import { ADMIN_DEFAULT_TYPO } from '@/constants/admin/typography.constants';
+import { NO_SEARCH_RESULT_MESSAGE } from '@/constants/admin/schedule.constants';
 import { formatShortYearMonth } from '@/utils/admin/scheduleUtils';
 import { resolveSessionEditContext } from '@/utils/admin/scheduleFormUtils';
 import { tourTarget } from '@/tours/target';
@@ -61,6 +62,7 @@ function EmptyMessage({ children }: { children: React.ReactNode }) {
 }
 
 interface MobileSessionCardListProps {
+  emptyMessage: string;
   sessions: AdminSessionGroup[];
   onEditGroup: (group: AdminSessionGroup) => void;
   onEditSession: (session: AdminSession) => void;
@@ -68,6 +70,7 @@ interface MobileSessionCardListProps {
 
 /** 데스크톱 표(SessionScheduleList)와 같이 반복 세션은 처음에 펼친 상태로 보여준다. */
 function MobileSessionCardList({
+  emptyMessage,
   sessions,
   onEditGroup,
   onEditSession,
@@ -84,7 +87,7 @@ function MobileSessionCardList({
     });
   };
 
-  if (sessions.length === 0) return <EmptyMessage>아직 등록된 세션이 없어요</EmptyMessage>;
+  if (sessions.length === 0) return <EmptyMessage>{emptyMessage}</EmptyMessage>;
 
   return (
     <div className="flex flex-col gap-300">
@@ -418,6 +421,7 @@ function MobileScheduleOverview({
               <ListError message="세션을 불러오지 못했습니다." onRetry={onRetrySessions} />
             ) : (
               <MobileSessionCardList
+                emptyMessage={query ? NO_SEARCH_RESULT_MESSAGE : '아직 등록된 세션이 없어요'}
                 sessions={filteredSessions}
                 onEditGroup={onEditGroup}
                 onEditSession={onEditSession}
@@ -447,7 +451,9 @@ function MobileScheduleOverview({
                 ) : isEventError ? (
                   <ListError message="일정을 불러오지 못했습니다." onRetry={onRetryEvents} />
                 ) : schedules.length === 0 ? (
-                  <EmptyMessage>아직 등록된 일정이 없어요</EmptyMessage>
+                  <EmptyMessage>
+                    {query ? NO_SEARCH_RESULT_MESSAGE : '아직 등록된 일정이 없어요'}
+                  </EmptyMessage>
                 ) : (
                   schedules.map((schedule, index) => (
                     <MobileScheduleItem

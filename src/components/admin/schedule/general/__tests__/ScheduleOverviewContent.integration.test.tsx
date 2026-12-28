@@ -255,6 +255,25 @@ describe('ScheduleOverviewContent (integration)', () => {
     expect(screen.getByRole('button', { name: /세션 생성/ })).toBeInTheDocument();
   });
 
+  it('1일 00:00에 끝난 전달 일정은 목록과 개수에서 제외한다', () => {
+    setupMocks({
+      schedules: [
+        createSchedule({
+          id: 1,
+          title: '5월 행사',
+          start: '2026-05-30T10:00:00',
+          end: '2026-06-01T00:00:00',
+        }),
+        createSchedule({ id: 2, title: '6월 행사' }),
+      ],
+    });
+    render(<ScheduleOverviewContent />);
+
+    expect(screen.queryByText('5월 행사')).not.toBeInTheDocument();
+    expect(screen.getByText('6월 행사')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '일반 일정 1' })).toBeInTheDocument();
+  });
+
   it('필터 칩 개수는 서버 응답의 eventCount·sessionGroupCount를 표시한다', () => {
     setupMocks({
       schedules: [createSchedule({ id: 1 }), createSchedule({ id: 2 })],

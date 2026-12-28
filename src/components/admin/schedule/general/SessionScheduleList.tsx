@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { cn } from '@/lib/cn';
 import { SessionChildRow } from '@/components/admin/schedule/general/SessionChildRow';
 import { SessionGroupRow } from '@/components/admin/schedule/general/SessionGroupRow';
+import { NO_SEARCH_RESULT_MESSAGE } from '@/constants/admin/schedule.constants';
 import { isRepeating } from '@/utils/admin/sessionScheduleListUtils';
 import type { AdminSessionGroup, AdminSession } from '@/types/admin/session';
 
@@ -73,7 +74,9 @@ function SessionScheduleList({
         {/* Rows */}
         {filtered.length === 0 ? (
           <div className="flex h-[188px] items-center justify-center">
-            <p className="typo-sub1 text-text-alternative text-center">아직 등록된 세션이 없어요</p>
+            <p className="typo-sub1 text-text-alternative text-center">
+              {query ? NO_SEARCH_RESULT_MESSAGE : '아직 등록된 세션이 없어요'}
+            </p>
           </div>
         ) : (
           filtered.map((group, groupIndex) => {

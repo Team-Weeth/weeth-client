@@ -1,6 +1,5 @@
 'use client';
 
-import { cn } from '@/lib/cn';
 import { Icon } from '@/components/ui/Icon';
 import { Tag } from '@/components/ui/tag';
 import {
@@ -127,8 +126,9 @@ function ScheduleDetailContent({
               </div>
             )}
             {schedule.description && (
-              <div className="flex items-start gap-300">
-                <span className={cn(LABEL_CLASS, 'pt-[2px]')}>설명</span>
+              // 설명이 여러 줄이어도 제목이 첫 줄과 나란히 놓이도록 가운데 대신 글자 기준선으로 정렬
+              <div className="flex items-baseline gap-300">
+                <span className={LABEL_CLASS}>설명</span>
                 <span className="typo-body2 text-text-normal flex-1 whitespace-pre-wrap">
                   {schedule.description}
                 </span>

@@ -158,10 +158,10 @@ describe('SessionScheduleList', () => {
     expect(screen.queryByText('특강')).not.toBeInTheDocument();
   });
 
-  it('검색 결과가 없을 때 빈 상태를 표시한다', () => {
+  it('검색 결과가 없으면 검색 전용 문구를 표시한다', () => {
     render(<SessionScheduleList sessions={[createGroup()]} searchValue="존재하지않는검색어" />);
 
-    expect(screen.getByText('아직 등록된 세션이 없어요')).toBeInTheDocument();
+    expect(screen.getByText('검색 결과가 없어요')).toBeInTheDocument();
   });
 
   it('수정 버튼 클릭 시 onEditGroup 콜백을 호출한다', async () => {

@@ -410,9 +410,56 @@ describe('MobileScheduleOverview', () => {
     });
 
     it('검색어와 일치하는 세션만 보여준다', () => {
-      renderMobile({ activeFilter: 'SESSION', searchValue: '없는 세션' });
+      renderMobile({
+        activeFilter: 'SESSION',
+        searchValue: '정기',
+        sessionGroups: [createSessionGroup(), createSessionGroup({ groupId: 2, title: '특강' })],
+      });
 
-      expect(screen.getByText('아직 등록된 세션이 없어요')).toBeInTheDocument();
+      expect(screen.getByText('정기 세션')).toBeInTheDocument();
+      expect(screen.queryByText('특강')).not.toBeInTheDocument();
+    });
+  });
+
+  it.each(['EVENT', 'SESSION'] as const)(
+    '%s 탭: 검색 결과가 없으면 검색 전용 문구를 표시한다',
+    (tab) => {
+      renderMobile({ activeFilter: tab, searchValue: '없는 검색어', schedules: [] });
+      expect(screen.getByText('검색 결과가 없어요')).toBeInTheDocument();
+    },
+  );
+
+  describe('당일 세션의 출석 관리', () => {
+    beforeEach(() => jest.useFakeTimers({ now: new Date('2026-06-05T10:00:00+09:00') }));
+    afterEach(() => jest.useRealTimers());
+
+    it.each([
+      ['당일이면 시작 전에도 표시한다', '2026-06-05', 1],
+      ['다음 날부터는 표시하지 않는다', '2026-06-06', 0],
+    ])('%s', (_, date, count) => {
+      renderMobile({
+        activeFilter: 'SESSION',
+        sessionGroups: [
+          createSessionGroup({
+            groupId: null,
+            recurrenceType: null,
+            startDate: date,
+            endDate: null,
+            sessions: [
+              {
+                id: 10,
+                cardinal: 7,
+                title: '단일',
+                start: `${date}T20:00:00`,
+                end: `${date}T21:00:00`,
+                status: 'OPEN',
+              },
+            ],
+          }),
+        ],
+      });
+      expect(screen.getByText('예정')).toBeInTheDocument();
+      expect(screen.queryAllByRole('link', { name: '출석 관리' })).toHaveLength(count);
     });
   });
 });

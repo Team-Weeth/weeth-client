@@ -122,7 +122,7 @@ describe('MobileSessionEditPage', () => {
       const user = userEvent.setup();
       const state = renderPage();
 
-      await user.click(screen.getByRole('button', { name: '7기' }));
+      await user.click(screen.getByRole('button', { name: '기수 7기' }));
       await user.click(await screen.findByRole('menuitem', { name: '8기' }));
 
       expect(state.updateSessionOptions).toHaveBeenCalledWith({ cardinal: 8 });
@@ -132,7 +132,7 @@ describe('MobileSessionEditPage', () => {
       const user = userEvent.setup();
       const state = renderPage();
 
-      await user.click(screen.getByRole('button', { name: '매주' }));
+      await user.click(screen.getByRole('button', { name: '반복 설정 매주' }));
       await user.click(await screen.findByRole('menuitem', { name: '매월' }));
 
       expect(state.updateSessionOptions).toHaveBeenCalledWith({ recurrenceType: 'MONTHLY' });
@@ -142,7 +142,7 @@ describe('MobileSessionEditPage', () => {
       const user = userEvent.setup();
       renderPage({}, { canChangeRecurrenceType: false });
 
-      await user.click(screen.getByRole('button', { name: '매주' }));
+      await user.click(screen.getByRole('button', { name: '반복 설정 매주' }));
 
       expect(await screen.findByRole('menuitem', { name: '매월' })).toHaveAttribute(
         'aria-disabled',

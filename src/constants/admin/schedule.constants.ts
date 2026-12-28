@@ -5,11 +5,27 @@ export const SCHEDULE_TYPE_LABEL: Record<ScheduleType, string> = {
   EVENT: '일반 일정',
 };
 
+/** 일정 모아보기에서 검색 결과가 없을 때의 안내 */
+export const NO_SEARCH_RESULT_MESSAGE = '검색 결과가 없어요';
+
+/** 기수가 하나도 없어 일정·세션을 저장할 수 없을 때의 안내 */
+export const NO_CARDINAL_MESSAGE =
+  '등록된 기수가 없어 저장할 수 없습니다. 기수를 먼저 추가해 주세요.';
+
+/** 반복 일정의 종료 일자가 서버의 최대 반복 기간(1년)을 넘을 때의 안내 */
+export const RECURRENCE_PERIOD_MESSAGE =
+  '반복하려면 종료 일자가 시작 일자로부터 1년 이내여야 합니다.';
+
+/** 세션 생성 응답이 제한 시간을 넘었을 때의 안내. 서버는 계속 저장 중일 수 있어 바로 다시 저장하면 중복 생성 */
+export const SESSION_CREATE_TIMEOUT_MESSAGE =
+  '저장이 오래 걸리고 있어요. 다시 저장하기 전에 세션이 생성되었는지 확인해 주세요.';
+
 /** 일정 관리 화면 '다가오는 일정'에 표시할 최대 개수 */
 export const MAX_UPCOMING_SCHEDULES = 2;
 
 export const SCHEDULE_ERROR_MESSAGE: Record<number, string> = {
   20800: '존재하지 않는 일정입니다.',
+  20307: '반복 종료 일자는 시작 일자로부터 1년까지 설정할 수 있어요.',
   20304: '존재하지 않는 세션 그룹입니다.',
   20305: '이미 종료된 세션이 수정 범위에 포함되어 있어요.',
   20308: '종료 시간은 시작 시간 이후여야 해요.',

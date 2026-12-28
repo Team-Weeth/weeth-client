@@ -20,9 +20,18 @@ interface CalendarPickerProps {
   maxDate?: string;
   /** 트리거 버튼에 적용할 추가 className */
   className?: string;
+  /** 트리거 버튼을 설명하는 요소의 id */
+  'aria-describedby'?: string;
 }
 
-function CalendarPicker({ value, onChange, minDate, maxDate, className }: CalendarPickerProps) {
+function CalendarPicker({
+  value,
+  onChange,
+  minDate,
+  maxDate,
+  className,
+  'aria-describedby': describedBy,
+}: CalendarPickerProps) {
   const parsedDate = value ? new Date(value) : new Date();
 
   const [open, setOpen] = useState(false);
@@ -92,6 +101,7 @@ function CalendarPicker({ value, onChange, minDate, maxDate, className }: Calend
       <PopoverPrimitive.Trigger asChild>
         <button
           type="button"
+          aria-describedby={describedBy}
           className={cn(
             'bg-container-neutral data-[state=open]:border-brand-primary data-[state=open]:ring-brand-primary/15 flex h-10 w-32 cursor-pointer items-center rounded-sm border border-transparent px-300 transition-shadow data-[state=open]:ring-4',
             className,

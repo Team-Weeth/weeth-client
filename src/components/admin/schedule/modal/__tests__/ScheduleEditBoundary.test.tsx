@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { act, render, screen } from '@testing-library/react';
+import { act, configure, render, screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 
 import { MobileScheduleEditPage } from '@/components/admin/schedule/general/MobileScheduleEditPage';
@@ -18,6 +18,9 @@ jest.mock('@/stores', () => ({
   ...jest.requireActual('@/stores'),
   useClubId: () => 'club-1',
 }));
+
+// 수정 폼 전체를 렌더링해, 여러 테스트가 동시에 돌면 기본 대기 시간 1초를 넘기는 경우가 있음
+configure({ asyncUtilTimeout: 5000 });
 
 const DETAIL = {
   id: 3,

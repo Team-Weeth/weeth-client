@@ -6,9 +6,11 @@ import {
   MobileEditPageFrame,
   MobileEditSaveButton,
 } from '@/components/admin/schedule/general/MobileEditPageLayout';
+import { CardinalSelectField } from '@/components/admin/schedule/general/CardinalSelectField';
 import { DiscardConfirmArea } from '@/components/admin/schedule/modal/DiscardConfirmArea';
 import { ScheduleFormBody } from '@/components/admin/schedule/modal/ScheduleFormBody';
 import { SessionScheduleForm } from '@/components/admin/schedule/modal/SessionScheduleForm';
+import { NO_CARDINAL_MESSAGE } from '@/constants/admin/schedule.constants';
 import { useCreateScheduleForm } from '@/hooks/admin/useCreateScheduleForm';
 import { useCreateSessionForm } from '@/hooks/admin/useCreateSessionForm';
 import { useTourContext } from '@/hooks/tour/useTourContext';
@@ -16,7 +18,7 @@ import type { ScheduleType } from '@/types/admin/schedule';
 
 interface MobileScheduleCreatePageProps {
   type: ScheduleType;
-  /** 일반 일정에 저장할 기수. 세션은 폼에서 직접 선택 */
+  /** 일반 일정의 기수 초기값. '전체'면 null. 세션은 항상 폼에서 직접 선택 */
   cardinalNumber: number | null;
   onClose: () => void;
   className?: string;
@@ -42,10 +44,17 @@ interface GeneralCreatePageProps {
 }
 
 function GeneralCreatePage({ cardinalNumber, onClose, className }: GeneralCreatePageProps) {
-  const { form, updateForm, hasChanges, isValid, isPending, submit } = useCreateScheduleForm({
-    cardinalNumber,
-    onClose,
-  });
+  const {
+    form,
+    updateForm,
+    cardinal,
+    setCardinal,
+    hasChanges,
+    hasNoCardinal,
+    isValid,
+    isPending,
+    submit,
+  } = useCreateScheduleForm({ cardinalNumber, onClose });
 
   return (
     <CreatePageLayout
@@ -55,6 +64,7 @@ function GeneralCreatePage({ cardinalNumber, onClose, className }: GeneralCreate
       onClose={onClose}
       saveDisabled={!isValid || isPending}
       onSave={submit}
+      errorMessage={hasNoCardinal ? NO_CARDINAL_MESSAGE : undefined}
     >
       <ScheduleFormBody
         className="py-0"
@@ -63,6 +73,7 @@ function GeneralCreatePage({ cardinalNumber, onClose, className }: GeneralCreate
         onFormChange={updateForm}
         titleLabel="일정 제목"
         titlePlaceholder="예 : 중간고사 기간"
+        afterTitle={<CardinalSelectField value={cardinal} onChange={setCardinal} />}
       />
     </CreatePageLayout>
   );
@@ -83,6 +94,7 @@ function SessionCreatePage({ onClose, className }: SessionCreatePageProps) {
     selectedCardinal,
     isRecurrenceEndValid,
     hasChanges,
+    hasNoCardinal,
     isValid,
     isPending,
     submit,
@@ -97,6 +109,7 @@ function SessionCreatePage({ onClose, className }: SessionCreatePageProps) {
       onClose={onClose}
       saveDisabled={!isValid || isPending}
       onSave={submit}
+      errorMessage={hasNoCardinal ? NO_CARDINAL_MESSAGE : undefined}
     >
       <SessionScheduleForm
         className="py-0"
@@ -119,6 +132,8 @@ interface CreatePageLayoutProps {
   onClose: () => void;
   saveDisabled: boolean;
   onSave: () => void;
+  /** 저장할 수 없는 이유. 스크롤과 무관하게 보이도록 저장 버튼 위에 표시 */
+  errorMessage?: string;
   children: React.ReactNode;
   className?: string;
 }
@@ -129,6 +144,7 @@ function CreatePageLayout({
   onClose,
   saveDisabled,
   onSave,
+  errorMessage,
   children,
   className,
 }: CreatePageLayoutProps) {
@@ -148,7 +164,16 @@ function CreatePageLayout({
           <BackButton onClick={() => (hasChanges ? setDiscardOpen(true) : onClose())} />
         </DiscardConfirmArea>
       }
-      footer={<MobileEditSaveButton disabled={saveDisabled} onClick={onSave} />}
+      footer={
+        <>
+          {errorMessage && (
+            <p role="alert" className="typo-caption2 text-state-error pb-300">
+              {errorMessage}
+            </p>
+          )}
+          <MobileEditSaveButton disabled={saveDisabled} onClick={onSave} />
+        </>
+      }
     >
       {children}
     </MobileEditPageFrame>
