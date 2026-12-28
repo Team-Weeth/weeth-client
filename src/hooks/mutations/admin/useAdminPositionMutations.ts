@@ -108,8 +108,8 @@ function toOptionId(option: MemberPositionOption | null) {
   return option ? Number(option.id) : null;
 }
 
-/** 멤버 쿼리 키 하나로 목록(페이지), 무한 스크롤, 검색 결과 캐시가 모두 걸린다. */
-type MemberCache = Member[] | PageResponse<Member> | InfiniteData<PageResponse<Member>>;
+/** 멤버 쿼리 키 하나로 목록(페이지), 무한 스크롤, 검색 결과, 단건 상세 캐시가 모두 걸린다. */
+type MemberCache = Member | Member[] | PageResponse<Member> | InfiniteData<PageResponse<Member>>;
 
 function mapMemberCache(
   cache: MemberCache | undefined,
@@ -117,6 +117,7 @@ function mapMemberCache(
 ): MemberCache | undefined {
   if (!cache) return cache;
   if (Array.isArray(cache)) return cache.map(updateMember);
+  if ('clubMemberId' in cache) return updateMember(cache);
   if ('pages' in cache) {
     return {
       ...cache,

@@ -5,7 +5,7 @@ import type { AttendeeInfo } from '@/types/calendar';
 
 interface MemberProfileTriggerProps {
   member: AttendeeInfo;
-  /** 없으면 누를 수 없는 일반 영역으로 렌더 */
+  /** 없거나 `member.clubMemberId`가 없으면 누를 수 없는 일반 영역으로 렌더 */
   onClick?: (member: AttendeeInfo) => void;
   className?: string;
   children: React.ReactNode;
@@ -13,7 +13,9 @@ interface MemberProfileTriggerProps {
 
 /** 주최자·참석자의 프로필 사진과 이름 영역 */
 function MemberProfileTrigger({ member, onClick, className, children }: MemberProfileTriggerProps) {
-  if (!onClick) return <div className={cn('flex items-center', className)}>{children}</div>;
+  if (!onClick || member.clubMemberId == null) {
+    return <div className={cn('flex items-center', className)}>{children}</div>;
+  }
 
   return (
     <button

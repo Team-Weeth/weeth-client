@@ -5,6 +5,7 @@ import { adminQueryKeys } from '@/hooks/queries/admin/adminQueryKeys';
 import { createWrapper } from '@/test-utils/query';
 import type { Member } from '@/types/admin/member';
 import { useChangeMemberCardinals, useChangeMemberRole } from '../useAdminMemberMutations';
+import { useUpdateMemberPosition } from '../useAdminPositionMutations';
 
 jest.mock('@/lib/apis/client', () => ({ apiClient: { patch: jest.fn() } }));
 jest.mock('@/stores', () => ({ useClubId: () => 'club-1' }));
@@ -84,4 +85,42 @@ it('검색 결과(배열) 캐시가 있어도 기수 변경 요청을 보낸다'
       force: false,
     }),
   );
+});
+
+describe('단건 상세 캐시', () => {
+  const detailKey = [...adminQueryKeys.members('club-1'), 'detail', 52];
+
+  function createClientWithDetailCache() {
+    const queryClient = createClientWithSearchCache();
+    queryClient.setQueryData(detailKey, mockMember());
+    return queryClient;
+  }
+
+  it('권한을 바꾸면 상세 캐시도 함께 갱신한다', async () => {
+    const queryClient = createClientWithDetailCache();
+    const { result } = renderHook(() => useChangeMemberRole(), {
+      wrapper: createWrapper(queryClient),
+    });
+
+    await result.current.mutateAsync({ clubMemberId: 52, memberRole: 'ADMIN' });
+
+    expect(patchMock).toHaveBeenCalled();
+    expect(queryClient.getQueryData(detailKey)).toMatchObject({
+      memberRole: 'ADMIN',
+      position: '운영진',
+    });
+  });
+
+  it('포지션을 바꾸면 상세 캐시도 함께 갱신한다', async () => {
+    const queryClient = createClientWithDetailCache();
+    const option = { id: '3', name: '백엔드' } as NonNullable<Member['positionOption']>;
+    const { result } = renderHook(() => useUpdateMemberPosition(), {
+      wrapper: createWrapper(queryClient),
+    });
+
+    result.current.mutate({ clubMemberId: 52, option });
+
+    await waitFor(() => expect(patchMock).toHaveBeenCalled());
+    expect(queryClient.getQueryData(detailKey)).toMatchObject({ positionOption: option });
+  });
 });

@@ -7,12 +7,13 @@ import { CalendarScheduleAttendanceCard } from '@/components/calendar/CalendarSc
 import { CalendarModalFooter } from '@/components/calendar/CalendarModalFooter';
 import { useScheduleDetailDerived } from '@/hooks/useScheduleDetailDerived';
 import ExitToAppIcon from '@/assets/icons/exit_to_app.svg';
-import type { ScheduleDetail } from '@/types/calendar';
+import type { AttendeeInfo, ScheduleDetail } from '@/types/calendar';
 
 interface CalendarScheduleDetailContentProps {
   schedule: ScheduleDetail;
   clubId?: string | null;
   onViewAttendees: () => void;
+  onMemberClick?: (member: AttendeeInfo) => void;
   onClose?: () => void;
   onShare?: () => void;
 }
@@ -21,6 +22,7 @@ function CalendarScheduleDetailContent({
   schedule,
   clubId,
   onViewAttendees,
+  onMemberClick,
   onClose,
   onShare,
 }: CalendarScheduleDetailContentProps) {
@@ -31,6 +33,7 @@ function CalendarScheduleDetailContent({
     <ScheduleDetailContent
       schedule={schedule}
       onViewAttendees={onViewAttendees}
+      onMemberClick={onMemberClick}
       onClose={onClose}
       footer={
         <CalendarModalFooter>
