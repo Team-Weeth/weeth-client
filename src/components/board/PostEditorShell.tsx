@@ -56,6 +56,8 @@ function PostEditorShell({
     <div
       className={cn(
         'mx-auto flex w-full max-w-[1000px] flex-1 flex-col gap-400 p-450',
+        // 본문 왼쪽 바깥의 블록 추가 버튼(BlockAddMenu)이 화면 밖으로 잘리지 않도록 여백 확보
+        'min-[1001px]:max-[1072px]:pl-800',
         align === 'center' ? 'items-center' : 'items-start',
       )}
     >

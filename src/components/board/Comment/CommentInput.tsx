@@ -18,6 +18,8 @@ interface CommentInputProps {
   placeholder?: string;
   defaultValue?: string;
   onSubmit?: (value: string, files: CreatePostFile[]) => Promise<boolean> | boolean;
+  /** 제출 성공 후 입력창이 아직 화면에 있을 때만 호출. 폼 닫기 등 뒷정리 용도 */
+  onSubmitSuccess?: () => void;
   onCancel?: () => void;
   onValueChange?: (value: string) => void;
   disabled?: boolean;
@@ -33,6 +35,7 @@ function CommentInput({
   placeholder = '댓글을 입력하세요',
   defaultValue = '',
   onSubmit,
+  onSubmitSuccess,
   onCancel,
   onValueChange,
   disabled = false,
@@ -44,6 +47,16 @@ function CommentInput({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const draftContext = useCommentDraftContext();
   const [value, setValue] = useState(defaultValue);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const isMountedRef = useRef(false);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  const cannotSubmit = disabled || isSubmitting || !value.trim();
 
   const {
     fileInputRef,
@@ -70,16 +83,21 @@ function CommentInput({
 
   const handleSubmit = async () => {
     const trimmed = value.trim();
-    if (!trimmed || !onSubmit) return;
+    if (!trimmed || !onSubmit || isSubmitting) return;
     const files = getUploadedFiles();
+    setIsSubmitting(true);
     try {
       const ok = await onSubmit(trimmed, files);
-      if (ok !== false) {
+      // 응답을 기다리는 동안 닫힌 입력창이면, 그 사이 새로 연 폼을 닫거나 초안을 지우지 않도록 생략
+      if (ok !== false && isMountedRef.current) {
         handleChange('');
         clearFiles();
+        onSubmitSuccess?.();
       }
     } catch {
       // 실패 시 초안 유지
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -111,13 +129,15 @@ function CommentInput({
         <input
           ref={fileInputRef}
           type="file"
-          disabled={disabled}
+          disabled={disabled || isSubmitting}
           className="hidden"
           onChange={handleInputChange}
           aria-hidden="true"
         />
         <AttachButton
-          disabled={disabled}
+          disabled={disabled || isSubmitting}
+          // 등록 중 잠깐 비활성화될 때 배경색이 깜빡이지 않도록 기본 색 유지
+          className={cn(isSubmitting && !disabled && 'disabled:bg-button-neutral')}
           onOpenFilePicker={openFilePicker}
           onChange={handleInputChange}
         />
@@ -132,6 +152,8 @@ function CommentInput({
             onChange={(e) => handleChange(e.target.value)}
             placeholder={placeholder}
             disabled={disabled}
+            // disabled는 색이 바뀌고 포커스를 잃어 깜빡이므로 등록 중에는 읽기 전용으로만 잠금
+            readOnly={isSubmitting}
             wrapperClassName="bg-container-neutral min-h-800 rounded-lg px-300 py-200"
           />
           <p className="typo-caption2 text-text-alternative mt-100 text-right">
@@ -146,13 +168,13 @@ function CommentInput({
             size="icon-md"
             className="shrink-0"
             onClick={handleSubmit}
-            disabled={disabled || !value.trim()}
+            disabled={cannotSubmit}
             aria-label="댓글 전송"
           >
             <Icon
               src={SendIcon}
               size={20}
-              className={disabled || !value.trim() ? 'text-icon-disabled' : 'text-icon-normal'}
+              className={cannotSubmit ? 'text-icon-disabled' : 'text-icon-normal'}
             />
           </Button>
         )}
@@ -174,7 +196,7 @@ function CommentInput({
             type="button"
             className="typo-button2 text-brand-primary disabled:text-text-disabled cursor-pointer rounded-sm transition-colors hover:opacity-80 active:opacity-60 disabled:cursor-not-allowed disabled:opacity-100"
             onClick={handleSubmit}
-            disabled={disabled || !value.trim()}
+            disabled={cannotSubmit}
           >
             저장
           </button>

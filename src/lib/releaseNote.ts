@@ -1,3 +1,5 @@
+import { stripUuidPrefix } from '@/lib/board';
+import { fileNameFromUrl } from '@/lib/board/fileUrl';
 import { stripHtml } from '@/lib/stripHtml';
 import type { DisplayFile } from '@/types/file';
 import type { ReleaseNoteHeading, ReleaseNoteThumbnailBody } from '@/types/releaseNote';
@@ -32,7 +34,8 @@ function extractReleaseNoteAttachments(html: string): DisplayFile[] {
     files.push({
       id: fileUrl,
       fileUrl,
-      fileName: attr('data-file-name') || fileUrl.split('/').pop() || '첨부파일',
+      // data-file-name은 원본명 그대로. 없으면 주소(저장 키)에서 디코딩한 이름의 UUID 접두사를 뗀다
+      fileName: attr('data-file-name') || stripUuidPrefix(fileNameFromUrl(fileUrl)) || '첨부파일',
       fileSize: Number.isFinite(fileSize) ? fileSize : undefined,
       contentType: attr('data-content-type') || undefined,
     });
