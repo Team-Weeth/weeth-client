@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { cn } from '@/lib/cn';
 import { DateTimeInput } from '@/components/ui/DateTimeInput';
 import { isDateRangeValid } from '@/components/admin/schedule/modal/types';
@@ -22,6 +23,7 @@ function ScheduleDateRangeFields({
   variant = 'default',
 }: ScheduleDateRangeFieldsProps) {
   const isPage = variant === 'page';
+  const errorId = useId();
   // 6px은 spacing 토큰에 없는 시안 고정값이다.
   const labelClassName = isPage ? 'py-[6px]' : undefined;
   const dateClassName = isPage ? 'w-30' : undefined;
@@ -41,6 +43,7 @@ function ScheduleDateRangeFields({
           onTimeChange={(v) => onFormChange({ startTime: v })}
           labelClassName={labelClassName}
           dateClassName={dateClassName}
+          describedBy={error ? errorId : undefined}
         />
         <DateTimeInput
           label="종료 일자"
@@ -50,9 +53,14 @@ function ScheduleDateRangeFields({
           onTimeChange={(v) => onFormChange({ endTime: v })}
           labelClassName={labelClassName}
           dateClassName={dateClassName}
+          describedBy={error ? errorId : undefined}
         />
       </div>
-      {error && <span className="typo-caption2 text-state-error">{error}</span>}
+      {error && (
+        <span id={errorId} className="typo-caption2 text-state-error">
+          {error}
+        </span>
+      )}
     </div>
   );
 }

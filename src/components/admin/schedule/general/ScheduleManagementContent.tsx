@@ -55,14 +55,14 @@ import type { ScheduleDetail } from '@/types/calendar';
 
 type DetailAction = 'edit' | 'delete';
 
-function toAdminSession(schedule: Schedule): AdminSession {
+function toAdminSession(schedule: Schedule, isRecurring: boolean): AdminSession {
   return {
     id: schedule.id,
     cardinal: schedule.cardinal,
     title: schedule.title,
     start: schedule.start,
     end: schedule.end,
-    status: toSessionStatus(schedule.sessionStatus, schedule.start, schedule.end),
+    status: toSessionStatus(schedule.sessionStatus, schedule.start, schedule.end, isRecurring),
   };
 }
 
@@ -319,7 +319,10 @@ function ScheduleManagementContent() {
       {pageEditTarget?.type === 'SESSION' && (
         <MobileSessionEditPage
           key={pageEditTarget.id}
-          {...resolveSessionEditContext(toAdminSession(pageEditTarget), parentGroup)}
+          {...resolveSessionEditContext(
+            toAdminSession(pageEditTarget, parentGroup !== undefined),
+            parentGroup,
+          )}
           sessionId={pageEditTarget.id}
           onClose={closeEdit}
         />
@@ -454,7 +457,7 @@ function ScheduleManagementContent() {
           onOpenChange={(open) => {
             if (!open) closeEdit();
           }}
-          target={toAdminSession(editModalTarget)}
+          target={toAdminSession(editModalTarget, parentGroup !== undefined)}
           parentGroup={parentGroup}
         />
       )}

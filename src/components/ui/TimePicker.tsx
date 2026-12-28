@@ -9,6 +9,8 @@ import { formatTimeDisplay } from '@/utils/shared/date';
 interface TimePickerProps {
   value: string;
   onChange: (value: string) => void;
+  /** 트리거 버튼을 설명하는 요소의 id */
+  'aria-describedby'?: string;
 }
 
 const MINUTE_STEP = 5;
@@ -23,7 +25,7 @@ function parseTimeValue(value: string): { h: number; m: number } {
   return { h, m };
 }
 
-function TimePicker({ value, onChange }: TimePickerProps) {
+function TimePicker({ value, onChange, 'aria-describedby': describedBy }: TimePickerProps) {
   const [open, setOpen] = useState(false);
   const hourRef = useRef<HTMLDivElement>(null);
   const minuteRef = useRef<HTMLDivElement>(null);
@@ -81,6 +83,7 @@ function TimePicker({ value, onChange }: TimePickerProps) {
       <PopoverPrimitive.Trigger asChild>
         <button
           type="button"
+          aria-describedby={describedBy}
           className="bg-container-neutral data-[state=open]:border-brand-primary data-[state=open]:ring-brand-primary/15 flex h-10 cursor-pointer items-center rounded-sm border border-transparent px-300 transition-shadow data-[state=open]:ring-4"
         >
           <span className="typo-body1 text-text-normal">

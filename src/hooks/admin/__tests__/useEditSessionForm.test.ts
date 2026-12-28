@@ -123,6 +123,16 @@ describe('useEditSessionForm', () => {
       ]);
     });
 
+    it('여러 날 진행하는 단일 세션은 저장된 종료 일시 전까지 종료로 보지 않는다', () => {
+      jest.setSystemTime(new Date('2026-06-05T12:00:00+09:00'));
+      mockDetail = createDetail({ end: '2026-06-06T21:00:00', recurrenceType: null });
+      const { result } = renderForm(false);
+
+      act(() => result.current.submit());
+
+      expect(mockSubmitUpdate.mock.calls[0][4].includesEnded).toBe(false);
+    });
+
     it('종료된 세션의 일시를 미래로 바꿔도 기존 일시로 판단한다', () => {
       jest.setSystemTime(new Date('2026-06-05T00:00:00+09:00'));
       const { result } = renderForm(false);
