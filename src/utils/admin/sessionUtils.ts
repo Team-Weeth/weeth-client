@@ -86,12 +86,16 @@ export function formatSessionTimeRange(start: string, end: string): string {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * 회차의 실제 종료 시각(ms). 반복 회차는 종료일이 몇 주 뒤로 저장된 경우가 있어(WTH-75)
- * 종료일은 무시하고, 시작 이후 처음 돌아오는 종료 시각을 사용. 자정을 넘기는 세션은 다음 날에 종료
+ * 세션의 실제 종료 시각(ms). 반복 회차는 종료일이 몇 주 뒤로 저장된 경우가 있어(WTH-75)
+ * 종료일은 무시하고, 시작 이후 처음 돌아오는 종료 시각을 사용. 자정을 넘기는 회차는 다음 날에 종료.
+ * 단일 세션은 여러 날 진행할 수 있어 저장된 종료 일시를 그대로 사용
  */
-function toSessionEndTimestamp(start: string, end: string): number {
+function toSessionEndTimestamp(start: string, end: string, isRecurring: boolean): number {
+  const endMs = toKSTTimestamp(end);
+  if (!isRecurring) return endMs;
+
   const startMs = toKSTTimestamp(start);
-  const duration = (toKSTTimestamp(end) - startMs) % DAY_MS;
+  const duration = (endMs - startMs) % DAY_MS;
   return startMs + (duration > 0 ? duration : duration + DAY_MS);
 }
 
@@ -112,15 +116,20 @@ export function deriveSessionStatus(
   status: SessionStatus,
   start: string,
   end: string,
+  isRecurring: boolean,
   now = Date.now(),
 ): SessionStatus {
   if (status === 'COMPLETED' || status === 'CANCELED') return status;
-  return deriveStatusFromTimestamps(toKSTTimestamp(start), toSessionEndTimestamp(start, end), now);
+  return deriveStatusFromTimestamps(
+    toKSTTimestamp(start),
+    toSessionEndTimestamp(start, end, isRecurring),
+    now,
+  );
 }
 
 /** 세션 묶음 상태. 첫 회차 시작부터 마지막 회차 종료까지 진행 중으로 판정. 단일 세션은 회차 하나인 묶음 */
 export function deriveSessionGroupStatus(
-  group: Pick<AdminSessionGroup, 'status' | 'startDate' | 'endDate' | 'sessions'>,
+  group: Pick<AdminSessionGroup, 'groupId' | 'status' | 'startDate' | 'endDate' | 'sessions'>,
   now = Date.now(),
 ): SessionStatus {
   if (group.status === 'COMPLETED' || group.status === 'CANCELED') return group.status;
@@ -136,7 +145,7 @@ export function deriveSessionGroupStatus(
   }
   return deriveStatusFromTimestamps(
     toKSTTimestamp(first.start),
-    toSessionEndTimestamp(last.start, last.end),
+    toSessionEndTimestamp(last.start, last.end, group.groupId !== null),
     now,
   );
 }
@@ -161,7 +170,8 @@ export function toSessionStatus(
   sessionStatus: ScheduleSessionStatus | null | undefined,
   start: string,
   end: string,
+  isRecurring: boolean,
 ): SessionStatus {
   if (sessionStatus === 'CLOSED') return 'COMPLETED';
-  return deriveSessionStatus('OPEN', start, end);
+  return deriveSessionStatus('OPEN', start, end, isRecurring);
 }

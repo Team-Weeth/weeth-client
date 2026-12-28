@@ -78,10 +78,10 @@ describe('MobileScheduleCreatePage (integration)', () => {
 
     await user.type(titleInput(), '7기 정기 모임');
     expect(saveButton()).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: '선택' }));
+    await user.click(screen.getByRole('button', { name: '기수 선택' }));
     await user.click(await screen.findByRole('menuitem', { name: '7기' }));
     expect(screen.queryByText('반복 종료')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '안 함' }));
+    await user.click(screen.getByRole('button', { name: '반복 설정 안 함' }));
     await user.click(await screen.findByRole('menuitem', { name: '매주' }));
     expect(screen.getByText('반복 종료')).toBeInTheDocument();
     await user.click(saveButton());
@@ -141,7 +141,7 @@ describe('MobileScheduleCreatePage (integration)', () => {
 
   it('세션은 기수만 골라도 폐기를 확인한다', async () => {
     const { user, onClose } = renderPage('SESSION');
-    await user.click(screen.getByRole('button', { name: '선택' }));
+    await user.click(screen.getByRole('button', { name: '기수 선택' }));
     await user.click(await screen.findByRole('menuitem', { name: '7기' }));
 
     await user.click(backButton());

@@ -24,7 +24,7 @@ function SessionChildRow({ session, isLast, onEdit }: SessionChildRowProps) {
   const router = useRouter();
   const clubId = useClubId();
   const now = useCurrentMinute();
-  const derivedStatus = deriveSessionStatus(session.status, session.start, session.end, now);
+  const derivedStatus = deriveSessionStatus(session.status, session.start, session.end, true, now);
   const isOpen = derivedStatus === 'OPEN';
 
   return (

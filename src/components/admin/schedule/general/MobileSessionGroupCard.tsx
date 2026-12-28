@@ -86,7 +86,7 @@ interface MobileSessionChildItemProps {
 
 function MobileSessionChildItem({ session, onEdit }: MobileSessionChildItemProps) {
   const now = useCurrentMinute();
-  const status = deriveSessionStatus(session.status, session.start, session.end, now);
+  const status = deriveSessionStatus(session.status, session.start, session.end, true, now);
   // 시안: 예정 회차는 아직 출석할 내용이 없어 출석 관리 진입점을 두지 않는다. (당일은 예외)
   const showAttendance = canManageAttendance(status, session.start, now);
 

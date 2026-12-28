@@ -170,7 +170,8 @@ function useEditSessionForm({
     submitUpdate(sessionId, toUpdateBody(form, sessionOptions, initialOptions), scope, false, {
       onSuccess: onClose,
       // '이후 모두'는 이 회차가 가장 이르므로, 두 범위 모두 이 회차의 저장된 일시만 확인하면 충분
-      includesEnded: deriveSessionStatus('OPEN', detail.start, detail.end) === 'COMPLETED',
+      includesEnded:
+        deriveSessionStatus('OPEN', detail.start, detail.end, isRecurring) === 'COMPLETED',
     });
   };
 

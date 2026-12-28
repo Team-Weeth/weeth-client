@@ -25,6 +25,7 @@ function SelectDropdownField({ label, value, options }: SelectDropdownFieldProps
         <DropdownMenuTrigger asChild>
           <button
             type="button"
+            aria-label={`${label} ${value}`}
             className="bg-container-neutral flex w-30 cursor-pointer items-center gap-100 rounded-sm py-200 pr-200 pl-300"
           >
             <span className="typo-button2 text-text-normal flex-1 text-left">{value}</span>

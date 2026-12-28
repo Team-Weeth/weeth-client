@@ -47,7 +47,7 @@ describe('CreateSessionScheduleForm 저장 실패', () => {
 
     const title = screen.getAllByRole('textbox')[0];
     await user.type(title, '정기 모임');
-    await user.click(screen.getByRole('button', { name: '선택' }));
+    await user.click(screen.getByRole('button', { name: '기수 선택' }));
     await user.click(await screen.findByRole('menuitem', { name: '7기' }));
 
     const saveButton = screen.getByRole('button', { name: '저장' });

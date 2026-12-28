@@ -129,9 +129,9 @@ describe('생성·수정 중 폭 전환', () => {
     await openCreate(user, '세션 생성');
     await screen.findByRole('dialog');
     await user.type(sessionTitle(), '새 세션');
-    await user.click(screen.getByRole('button', { name: '선택' }));
+    await user.click(screen.getByRole('button', { name: '기수 선택' }));
     await user.click(await screen.findByRole('menuitem', { name: '8기' }));
-    await user.click(screen.getByRole('button', { name: '안 함' }));
+    await user.click(screen.getByRole('button', { name: '반복 설정 안 함' }));
     await user.click(await screen.findByRole('menuitem', { name: /매주/ }));
 
     resizeTo('mobile');
@@ -199,7 +199,7 @@ describe('생성·수정 중 폭 전환', () => {
     const { user, resizeTo } = renderAt('mobile');
     await openCreate(user, '일정 생성');
     await user.type(eventTitle(), '새 일정');
-    await user.click(screen.getByRole('button', { name: '선택' }));
+    await user.click(screen.getByRole('button', { name: '기수 선택' }));
     await user.click(await screen.findByRole('menuitem', { name: '8기' }));
     await user.click(screen.getByRole('button', { name: '저장' }));
     await waitFor(() => expect(postCount).toBe(1));
