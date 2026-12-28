@@ -3,6 +3,10 @@
 import { AlertDialog as AlertDialogPrimitive } from 'radix-ui';
 import { cn } from '@/lib/cn';
 import { AlertDialogPortal, AlertDialogOverlay } from '@/components/ui/alert-dialog';
+import {
+  CalendarScheduleDetailError,
+  type CalendarScheduleDetailErrorProps,
+} from '@/components/calendar/CalendarScheduleDetailError';
 import { CalendarScheduleDetailContent } from '@/components/calendar/CalendarScheduleDetailContent';
 import { CalendarAttendeeListContent } from '@/components/calendar/CalendarAttendeeListContent';
 import { CalendarScheduleDetailContentSkeleton } from '@/components/calendar/skeleton/CalendarScheduleDetailContentSkeleton';
@@ -16,6 +20,8 @@ interface CalendarScheduleModalProps {
   clubId?: string | null;
   onShare?: () => void;
   isLoading?: boolean;
+  /** 상세 조회에 실패했을 때의 안내 정보. 실패하지 않았으면 null */
+  error?: Omit<CalendarScheduleDetailErrorProps, 'onClose' | 'className'> | null;
 }
 
 function CalendarScheduleModal({
@@ -25,6 +31,7 @@ function CalendarScheduleModal({
   clubId,
   onShare,
   isLoading,
+  error,
 }: CalendarScheduleModalProps) {
   const attendeeListOpen = useCalendarAttendeeListOpen();
   const { openAttendeeList, closeAttendeeList } = useCalendarActions();
@@ -48,7 +55,7 @@ function CalendarScheduleModal({
           )}
         >
           <AlertDialogPrimitive.Title className="sr-only">
-            {attendeeListOpen ? '참석자 목록' : schedule.title}
+            {attendeeListOpen ? '참석자 목록' : schedule.title || '일정 상세'}
           </AlertDialogPrimitive.Title>
           {attendeeListOpen ? (
             <CalendarAttendeeListContent
@@ -57,6 +64,8 @@ function CalendarScheduleModal({
             />
           ) : isLoading ? (
             <CalendarScheduleDetailContentSkeleton />
+          ) : error ? (
+            <CalendarScheduleDetailError {...error} onClose={() => onOpenChange(false)} />
           ) : (
             <CalendarScheduleDetailContent
               schedule={schedule}
