@@ -7,6 +7,7 @@ import {
   canShowBlockAddMenu,
   getBlockAddLine,
   insertHorizontalRule,
+  shouldOpenUpward,
 } from '@/lib/board/editor/blockAddMenu';
 
 const ATOM_BLOCKS = ['inlineImage', 'imageGroup', 'fileAttachment'];
@@ -68,6 +69,16 @@ describe('getBlockAddLine', () => {
     jest.spyOn(body, 'getBoundingClientRect').mockReturnValue({ top: 120, height: 500 } as DOMRect);
 
     expect(getBlockAddLine(editor)).toEqual({ top: 120, height: 40 });
+  });
+});
+
+describe('shouldOpenUpward', () => {
+  it.each([
+    ['아래 공간이 충분하면 아래로', 100, 800, false],
+    ['아래 공간이 부족하면 위로', 700, 800, true],
+    ['위아래 모두 부족하면 더 넓은 아래로', 20, 150, false],
+  ])('%s 연다', (_, top, viewportHeight, expected) => {
+    expect(shouldOpenUpward({ top, bottom: top + 28 }, 120, viewportHeight)).toBe(expected);
   });
 });
 

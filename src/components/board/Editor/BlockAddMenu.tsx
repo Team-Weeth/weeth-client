@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, RefObject } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Editor as TiptapEditor } from '@tiptap/core';
 import { ImageIcon, Paperclip, Minus, Plus } from 'lucide-react';
@@ -9,6 +9,7 @@ import {
   canShowBlockAddMenu,
   getBlockAddLine,
   insertHorizontalRule,
+  shouldOpenUpward,
 } from '@/lib/board/editor/blockAddMenu';
 import { cn } from '@/lib/cn';
 
@@ -33,6 +34,7 @@ interface ButtonPos {
 function BlockAddMenu({ editor, containerRef, onImageUpload, onFileUpload }: BlockAddMenuProps) {
   const [buttonPos, setButtonPos] = useState<ButtonPos | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [openUpward, setOpenUpward] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -109,6 +111,19 @@ function BlockAddMenu({ editor, containerRef, onImageUpload, onFileUpload }: Blo
     };
   }, [editor, containerRef]);
 
+  // 메뉴가 화면 아래로 잘리지 않도록 그려지기 전에 높이를 재서 방향 결정 (스크롤로 버튼이 움직이면 재계산)
+  useLayoutEffect(() => {
+    if (!menuOpen || !buttonRef.current || !menuRef.current) return;
+    setOpenUpward(
+      shouldOpenUpward(
+        buttonRef.current.getBoundingClientRect(),
+        // 등장 애니메이션의 scale에 영향받지 않는 높이
+        menuRef.current.offsetHeight,
+        window.innerHeight,
+      ),
+    );
+  }, [menuOpen, buttonPos]);
+
   // ② 메뉴 열린 상태에서 커서 이동 시 닫기
   useEffect(() => {
     if (!menuOpen) return;
@@ -161,7 +176,12 @@ function BlockAddMenu({ editor, containerRef, onImageUpload, onFileUpload }: Blo
       {menuOpen && (
         <div
           ref={menuRef}
-          className="animate-in fade-in zoom-in-95 border-line bg-container-neutral absolute top-full left-0 z-50 mt-100 min-w-[160px] origin-top-left rounded-md border p-100 shadow-md duration-150 motion-reduce:animate-none"
+          className={cn(
+            'animate-in fade-in zoom-in-95 border-line bg-container-neutral absolute left-0 z-50 min-w-[160px] rounded-md border p-100 shadow-md duration-150 motion-reduce:animate-none',
+            openUpward
+              ? 'bottom-full mb-100 origin-bottom-left'
+              : 'top-full mt-100 origin-top-left',
+          )}
         >
           {menuItems.map(({ label, icon: Icon, command }) => (
             <button

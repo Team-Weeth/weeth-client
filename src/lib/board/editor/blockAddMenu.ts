@@ -6,6 +6,9 @@ const TEXT_BLOCK_TYPES = ['paragraph', 'heading'];
 // 이미지처럼 큰 블록은 상단에, 구분선·파일처럼 낮은 블록은 세로 중앙에 버튼을 맞추기 위한 기준 높이
 const MAX_LINE_HEIGHT = 40;
 
+// 버튼과 메뉴 사이 간격(4px) + 화면 가장자리 여백(8px)
+const MENU_VIEWPORT_MARGIN = 12;
+
 /** 이미지·이미지 그룹·파일·구분선처럼 커서가 들어갈 수 없는 블록의 선택 여부 */
 function isAtomBlockSelection(selection: Selection): selection is NodeSelection {
   return selection instanceof NodeSelection && selection.node.isBlock && selection.node.isAtom;
@@ -38,6 +41,16 @@ function getBlockAddLine(editor: Editor): { top: number; height: number } {
   return { top, height: bottom - top };
 }
 
+/** 아래 공간이 부족하고 위쪽이 더 넓으면 메뉴를 버튼 위로 열지 여부 */
+function shouldOpenUpward(
+  button: { top: number; bottom: number },
+  menuHeight: number,
+  viewportHeight: number,
+): boolean {
+  const spaceBelow = viewportHeight - button.bottom;
+  return spaceBelow < menuHeight + MENU_VIEWPORT_MARGIN && button.top > spaceBelow;
+}
+
 /** 구분선 삽입. 이미지 등이 선택된 상태면 덮어쓰지 않고 그 뒤에 추가 */
 function insertHorizontalRule(editor: Editor): void {
   const { selection } = editor.state;
@@ -64,4 +77,4 @@ function insertHorizontalRule(editor: Editor): void {
     .run();
 }
 
-export { canShowBlockAddMenu, getBlockAddLine, insertHorizontalRule };
+export { canShowBlockAddMenu, getBlockAddLine, insertHorizontalRule, shouldOpenUpward };
