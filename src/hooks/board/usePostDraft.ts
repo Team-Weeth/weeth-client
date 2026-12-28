@@ -6,9 +6,9 @@ import {
   toPostDraft,
   type PostDraft,
 } from '@/lib/board/postDraft';
+import { notifyDraftRestored } from '@/lib/draft/notifyDraftRestored';
 import { clearDraft, getDraftKey, readDraft, saveDraft } from '@/lib/draft/sessionDraft';
 import { usePostStore } from '@/stores/usePostStore';
-import { toastSuccess } from '@/stores/useToastStore';
 
 /** 이탈을 확인한 뒤 이동이 끝나기를 기다리는 시간. 지나도 화면에 남아 있으면 보존 재개 */
 const DISCARD_SETTLE_MS = 3000;
@@ -33,7 +33,7 @@ function usePostDraft(initialize?: () => void) {
       const content = removeLocalFileNodes(draft.content);
       usePostStore.getState().restoreDraft({ ...draft, content });
       setDraftContent(content);
-      if (!notifiedRef.current) toastSuccess('작성 중이던 내용을 불러왔어요.');
+      if (!notifiedRef.current) notifyDraftRestored();
       notifiedRef.current = true;
     }
 
