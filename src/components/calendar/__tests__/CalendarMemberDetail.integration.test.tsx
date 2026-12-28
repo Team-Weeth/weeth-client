@@ -95,7 +95,9 @@ describe.each([
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: '멤버 상세' })).not.toBeInTheDocument(),
     );
-    expect(screen.getByRole('button', { name: '홍길동 멤버 상세 보기' })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '홍길동 멤버 상세 보기' })).toHaveFocus(),
+    );
   });
 
   it('참석자 목록에서 누른 참석자의 멤버 상세를 열고, 닫으면 목록이 남는다', async () => {
@@ -109,7 +111,9 @@ describe.each([
 
     await user.click(screen.getByRole('button', { name: '닫기' }));
 
-    expect(screen.getByRole('button', { name: '김철수 멤버 상세 보기' })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '김철수 멤버 상세 보기' })).toHaveFocus(),
+    );
   });
 
   it('멤버 id가 없으면 누를 수 없다', async () => {

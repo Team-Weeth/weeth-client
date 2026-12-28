@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { useCardinalSelector } from '@/hooks/useCardinalSelector';
 import { useScrollableList } from '@/hooks/useScrollableList';
@@ -88,8 +88,18 @@ function CalendarMain({ className }: CalendarMainProps) {
     detailError,
   } = useCalendarScheduleData(activeCardinal?.cardinalNumber);
 
+  // 멤버 상세에는 DialogTrigger가 없어 닫을 때 포커스를 돌려줄 버튼을 직접 보관
+  const memberButtonRef = useRef<Element | null>(null);
+
   const handleMemberClick = ({ clubMemberId }: AttendeeInfo) => {
-    if (clubMemberId != null) openMemberDetail(clubMemberId);
+    if (clubMemberId == null) return;
+    memberButtonRef.current = document.activeElement;
+    openMemberDetail(clubMemberId);
+  };
+
+  const restoreMemberButtonFocus = (event: Event) => {
+    event.preventDefault();
+    if (memberButtonRef.current instanceof HTMLElement) memberButtonRef.current.focus();
   };
 
   const { listRef, hasScrolled, onScroll } = useScrollableList(scrollKey);
@@ -224,7 +234,13 @@ function CalendarMain({ className }: CalendarMainProps) {
           if (!open) closeMemberDetail();
         }}
       >
-        {memberDetailId !== null && <MemberDetailModal clubMemberId={memberDetailId} open />}
+        {memberDetailId !== null && (
+          <MemberDetailModal
+            clubMemberId={memberDetailId}
+            open
+            onCloseAutoFocus={restoreMemberButtonFocus}
+          />
+        )}
       </Dialog>
     </div>
   );

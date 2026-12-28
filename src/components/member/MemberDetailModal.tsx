@@ -11,9 +11,10 @@ import { MemberDetailSkeleton } from './MemberDetailSkeleton';
 interface MemberDetailModalProps {
   clubMemberId: number;
   open: boolean;
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
-function MemberDetailModal({ clubMemberId, open }: MemberDetailModalProps) {
+function MemberDetailModal({ clubMemberId, open, onCloseAutoFocus }: MemberDetailModalProps) {
   const { clubId } = useParams<{ clubId: string }>();
   const {
     data: member,
@@ -25,6 +26,7 @@ function MemberDetailModal({ clubMemberId, open }: MemberDetailModalProps) {
   return (
     <DialogContent
       showCloseButton={false}
+      onCloseAutoFocus={onCloseAutoFocus}
       className="bg-background w-full max-w-[min(918px,calc(100%-2rem))] overflow-hidden rounded-lg p-400"
     >
       <div className="flex items-center justify-between gap-300 pb-400">
