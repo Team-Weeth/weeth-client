@@ -26,6 +26,12 @@ type ImageListProps = {
   showThumbnails?: boolean;
   /** Set true for the first above-the-fold image list to mark the first image as LCP */
   priority?: boolean;
+  /** 1장일 때 컨테이너 안 이미지 정렬. 댓글은 본문 텍스트와 맞춰 왼쪽 정렬한다 */
+  singleImageAlign?: 'center' | 'start';
+  /** 이미지 클릭 시 호출. viewable이면 뷰어가 우선한다 (예: 목록 카드에서 상세로 이동) */
+  onImageClick?: (index: number) => void;
+  /** onImageClick 버튼의 접근성 이름 (예: `${게시글 제목} 게시글 보기`) */
+  imageButtonLabel?: string;
 } & (
   | { removable: true; onRemove: (id: string | number, fileUrl: string) => void }
   | { removable?: false; onRemove?: never }
@@ -39,6 +45,9 @@ function ImageList({
   removable,
   onRemove,
   priority = false,
+  singleImageAlign = 'center',
+  onImageClick,
+  imageButtonLabel,
 }: ImageListProps) {
   const { ref, scrollToEnd, ...scrollHandlers } = useDragScroll();
   const [viewerOpen, setViewerOpen] = useState(false);
@@ -55,9 +64,13 @@ function ImageList({
         setViewerKey((k) => k + 1);
         setViewerOpen(true);
       }
-    : undefined;
+    : onImageClick;
 
-  const images = files.map((f) => ({ url: f.fileUrl, alt: f.fileName, fileName: f.fileName }));
+  const images = files.map((f) => ({
+    url: f.fileUrl,
+    alt: f.fileName,
+    fileName: f.fileName,
+  }));
 
   function renderLayout() {
     // 입력창 내 미리보기: 작은 썸네일, 드래그 스크롤
@@ -80,6 +93,7 @@ function ImageList({
               removable={removable}
               onRemove={onRemove}
               onClick={openViewer ? () => openViewer(index) : undefined}
+              buttonLabel={viewable ? undefined : imageButtonLabel}
             />
           ))}
         </div>
@@ -93,11 +107,12 @@ function ImageList({
           <ImageCard
             item={files[0]}
             className="h-[182px] w-full"
-            imgClassName="object-contain"
+            imgClassName={cn('object-contain', singleImageAlign === 'start' && 'object-left')}
             sizes="(max-width: 696px) calc(100vw - 32px), 832px"
             removable={removable}
             onRemove={onRemove}
             onClick={openViewer ? () => openViewer(0) : undefined}
+            buttonLabel={viewable ? undefined : imageButtonLabel}
             priority={priority}
           />
         </div>
@@ -127,6 +142,7 @@ function ImageList({
             removable={removable}
             onRemove={onRemove}
             onClick={openViewer ? () => openViewer(index) : undefined}
+            buttonLabel={viewable ? undefined : imageButtonLabel}
             priority={priority && index === 0}
           />
         ))}

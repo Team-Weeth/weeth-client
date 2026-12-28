@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 
 import {
+  duesMemberIdsScope,
   useDuesSetupActions,
   useDuesSetupStore,
   useDuesSetupValues,
@@ -12,7 +13,7 @@ const defaultState = {
   name: '',
   description: '',
   selectedMemberIds: [] as number[],
-  memberIdsInitialized: false,
+  memberIdsScope: null as string | null,
   carryOverOption: 'none' as const,
   carryOverDescription: '',
   carryOverInitialized: false,
@@ -37,7 +38,7 @@ describe('초기 상태', () => {
     expect(state.name).toBe('');
     expect(state.description).toBe('');
     expect(state.selectedMemberIds).toEqual([]);
-    expect(state.memberIdsInitialized).toBe(false);
+    expect(state.memberIdsScope).toBeNull();
     expect(state.carryOverOption).toBe('none');
     expect(state.carryOverDescription).toBe('');
     expect(state.carryOverInitialized).toBe(false);
@@ -71,13 +72,13 @@ describe('setField', () => {
     act(() => {
       useDuesSetupStore.getState().setField({
         selectedMemberIds: [1, 2, 3],
-        memberIdsInitialized: true,
+        memberIdsScope: '7:3100',
       });
     });
 
     const state = useDuesSetupStore.getState();
     expect(state.selectedMemberIds).toEqual([1, 2, 3]);
-    expect(state.memberIdsInitialized).toBe(true);
+    expect(state.memberIdsScope).toBe('7:3100');
   });
 
   it('Step 3 이월 설정 필드를 업데이트한다', () => {
@@ -135,7 +136,7 @@ describe('reset', () => {
         amount: '50000',
         name: '회비',
         selectedMemberIds: [1, 2],
-        memberIdsInitialized: true,
+        memberIdsScope: '7:3100',
         carryOverOption: 'carry',
         carryOverInitialized: true,
         isAccountPublic: true,
@@ -201,5 +202,13 @@ describe('useDuesSetupActions', () => {
     const state = useDuesSetupStore.getState();
     expect(state.amount).toBe('');
     expect(state.name).toBe('');
+  });
+});
+
+describe('duesMemberIdsScope', () => {
+  it('동아리와 장부가 같을 때만 같은 값을 만든다', () => {
+    expect(duesMemberIdsScope('7', 3100)).toBe(duesMemberIdsScope('7', 3100));
+    expect(duesMemberIdsScope('7', 3100)).not.toBe(duesMemberIdsScope('7', 3101));
+    expect(duesMemberIdsScope('7', 3100)).not.toBe(duesMemberIdsScope('8', 3100));
   });
 });

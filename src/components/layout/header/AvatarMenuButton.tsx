@@ -21,7 +21,11 @@ function AvatarMenuButton({ profileImageUrl, size = 40 }: AvatarMenuButtonProps)
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" aria-label="마이페이지 메뉴" className="cursor-pointer rounded-full">
+        <button
+          type="button"
+          aria-label="마이페이지 메뉴"
+          className="cursor-pointer rounded-full transition-opacity hover:opacity-80 active:opacity-60 motion-reduce:transition-none"
+        >
           <Avatar size={size} type="round">
             {profileImageUrl && (
               <AvatarImage

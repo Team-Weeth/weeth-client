@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { normalizeKeyword } from '@/utils/shared/matchesKeyword';
 import { matchesSearch } from '@/utils/shared/matchesSearch';
 import type { AttendanceMember } from '@/types/admin/attendance';
 
@@ -29,11 +30,12 @@ function useAttendanceCard({
     if (m.status !== 'PENDING') baseStatuses.set(m.id, m.status);
   });
 
-  const filteredMembers = members.filter(
-    (m) =>
-      matchesSearch(m.name, searchQuery) ||
-      matchesSearch(m.studentId, searchQuery) ||
-      matchesSearch(m.department, searchQuery),
+  // 이름 속 공백·분해된 한글(NFD)로 결과가 비지 않도록 표기를 맞춘 뒤 비교
+  const keyword = normalizeKeyword(searchQuery);
+  const filteredMembers = members.filter((m) =>
+    [m.name, m.studentId, m.department].some((value) =>
+      matchesSearch(normalizeKeyword(value ?? ''), keyword),
+    ),
   );
 
   const isEditing = cardState === 'editing';

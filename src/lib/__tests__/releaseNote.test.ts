@@ -66,6 +66,13 @@ describe('extractReleaseNoteAttachments', () => {
     ]);
   });
 
+  it('data-file-name이 없으면 주소에서 디코딩하고 UUID 접두사를 뗀 파일명을 쓴다', () => {
+    const html =
+      '<div data-file-attachment="" data-src="https://cdn.weeth.kr/POST/00000000-0000-4000-8000-000000000001_%ED%9A%8C%EC%9D%98%EB%A1%9D%201.pdf"></div>';
+
+    expect(extractReleaseNoteAttachments(html)[0].fileName).toBe('회의록 1.pdf');
+  });
+
   it('첨부가 없으면 빈 배열을 반환한다', () => {
     expect(
       extractReleaseNoteAttachments('<p>본문</p><img src="https://cdn.weeth.kr/x.png">'),
