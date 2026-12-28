@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CommentItem } from '@/components/board/Comment/CommentItem';
 import { useCommentEditStore } from '@/stores/useCommentEditStore';
@@ -126,6 +126,33 @@ describe('CommentItem', () => {
 
       expect(onEdit).toHaveBeenCalledWith('기존 내용', null);
     });
+
+    it('저장에 성공하면 수정 모드가 닫힌다', async () => {
+      const user = userEvent.setup();
+      const onEdit = jest.fn().mockResolvedValue(true);
+      render(<CommentItem {...makeProps({ isAuthor: true, onEdit })} />);
+
+      await user.click(screen.getByRole('button', { name: '수정' }));
+      await user.click(screen.getByRole('button', { name: '저장' }));
+
+      expect(screen.queryByPlaceholderText('댓글을 수정하세요')).not.toBeInTheDocument();
+    });
+
+    it('이전 저장이 늦게 끝나도 취소 후 다시 연 수정 초안을 유지한다', async () => {
+      const user = userEvent.setup();
+      let finish: (ok: boolean) => void = () => {};
+      const onEdit = jest.fn(() => new Promise<boolean>((resolve) => (finish = resolve)));
+      render(<CommentItem {...makeProps({ isAuthor: true, onEdit })} />);
+
+      await user.click(screen.getByRole('button', { name: '수정' }));
+      await user.click(screen.getByRole('button', { name: '저장' }));
+      await user.click(screen.getByRole('button', { name: '취소' }));
+      await user.click(screen.getByRole('button', { name: '수정' }));
+      await user.type(screen.getByPlaceholderText('댓글을 수정하세요'), ' 새 초안');
+      await act(async () => finish(true));
+
+      expect(screen.getByPlaceholderText('댓글을 수정하세요')).toHaveValue('댓글 내용 새 초안');
+    });
   });
 
   describe('삭제 플로우', () => {
@@ -196,6 +223,43 @@ describe('CommentItem', () => {
     it('replyOpen=false이면 답글 입력창이 표시되지 않는다', () => {
       render(<CommentItem {...makeProps({ replyOpen: false })} />);
       expect(screen.queryByPlaceholderText('답글을 입력하세요')).not.toBeInTheDocument();
+    });
+
+    it('답글 등록에 성공하면 미저장 표시를 지우고 onReplySuccess를 호출한다', async () => {
+      const user = userEvent.setup();
+      const onReplySuccess = jest.fn();
+      const onReplyDirtyChange = jest.fn();
+      const onReply = jest.fn().mockResolvedValue(true);
+      render(
+        <CommentItem
+          {...makeProps({ replyOpen: true, onReply, onReplySuccess, onReplyDirtyChange })}
+        />,
+      );
+
+      await user.type(screen.getByPlaceholderText('답글을 입력하세요'), '답글');
+      await user.click(screen.getByRole('button', { name: '댓글 전송' }));
+
+      expect(onReplySuccess).toHaveBeenCalledTimes(1);
+      expect(onReplyDirtyChange).toHaveBeenLastCalledWith(false);
+    });
+
+    it('등록이 끝나기 전에 닫힌 답글 폼은 이후 열린 폼의 상태를 바꾸지 않는다', async () => {
+      const user = userEvent.setup();
+      let finish: (ok: boolean) => void = () => {};
+      const onReply = jest.fn(() => new Promise<boolean>((resolve) => (finish = resolve)));
+      const onReplySuccess = jest.fn();
+      const onReplyDirtyChange = jest.fn();
+      const props = makeProps({ replyOpen: true, onReply, onReplySuccess, onReplyDirtyChange });
+      const { rerender } = render(<CommentItem {...props} />);
+
+      await user.type(screen.getByPlaceholderText('답글을 입력하세요'), '답글');
+      await user.click(screen.getByRole('button', { name: '댓글 전송' }));
+      rerender(<CommentItem {...props} replyOpen={false} />);
+      onReplyDirtyChange.mockClear();
+      await act(async () => finish(true));
+
+      expect(onReplySuccess).not.toHaveBeenCalled();
+      expect(onReplyDirtyChange).not.toHaveBeenCalled();
     });
 
     it('답글 버튼 클릭 시 onReplyToggle이 호출된다', async () => {

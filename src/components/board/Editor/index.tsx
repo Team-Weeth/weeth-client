@@ -158,7 +158,10 @@ export default function Editor({ initialContent, ownerType = 'POST' }: EditorPro
       </FloatingMenu>
 
       {linkInputPos && (
-        <div className="fixed z-50" style={{ top: linkInputPos.top, left: linkInputPos.left }}>
+        <div
+          className="animate-in fade-in zoom-in-95 fixed z-50 origin-top-left duration-150 motion-reduce:animate-none"
+          style={{ top: linkInputPos.top, left: linkInputPos.left }}
+        >
           <LinkInput editor={editor} onClose={closeLinkInput} />
         </div>
       )}
