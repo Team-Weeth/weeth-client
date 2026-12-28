@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useIsMutating } from '@tanstack/react-query';
+import { SCHEDULE_SAVE_MUTATION_KEY } from '@/constants/admin/schedule.constants';
 import { useIsTablet } from '@/hooks/useIsTablet';
 
 /**
@@ -10,7 +11,7 @@ import { useIsTablet } from '@/hooks/useIsTablet';
  */
 function useIsScheduleFormInPage() {
   const isTablet = useIsTablet();
-  const isSaving = useIsMutating() > 0;
+  const isSaving = useIsMutating({ mutationKey: SCHEDULE_SAVE_MUTATION_KEY }) > 0;
   const [isInPage, setIsInPage] = useState(!isTablet);
 
   if (!isSaving && isInPage === isTablet) setIsInPage(!isTablet);

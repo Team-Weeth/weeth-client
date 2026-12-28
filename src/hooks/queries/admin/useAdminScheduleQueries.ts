@@ -12,6 +12,7 @@ import {
   EVENT_CREATE_TIMEOUT_MESSAGE,
   SCHEDULE_ERROR_MESSAGE,
   SCHEDULE_QUERY_FAILURE_OPTIONS,
+  SCHEDULE_SAVE_MUTATION_KEY,
   SESSION_CREATE_TIMEOUT_MESSAGE,
   SESSION_FORCE_REQUIRED_CODES,
   SESSION_IN_PROGRESS_DELETE_CODE,
@@ -202,6 +203,7 @@ export function useCreateSchedule() {
   };
 
   return useSingleFlightMutation({
+    mutationKey: SCHEDULE_SAVE_MUTATION_KEY,
     networkMode: SAVE_NETWORK_MODE,
     mutationFn: (body: CreateEventBody) => adminScheduleApi.createEvent(clubId!, body),
     onSuccess: () => {
@@ -229,6 +231,7 @@ export function useCreateSession(callback?: MutationCallbacks) {
   };
 
   return useSingleFlightMutation({
+    mutationKey: SCHEDULE_SAVE_MUTATION_KEY,
     networkMode: SAVE_NETWORK_MODE,
     mutationFn: (body: CreateSessionBody) => adminScheduleApi.createSession(clubId!, body),
     onSuccess: () => {
@@ -261,6 +264,7 @@ export function useUpdateSession(callback?: MutationCallbacks) {
   const queryClient = useQueryClient();
 
   return useSingleFlightMutation({
+    mutationKey: SCHEDULE_SAVE_MUTATION_KEY,
     networkMode: SAVE_NETWORK_MODE,
     mutationFn: ({ sessionId, body, scope, force }: UpdateSessionVariables) =>
       adminScheduleApi.updateSession(clubId!, sessionId, body, { scope, force }),
@@ -353,6 +357,7 @@ export function useUpdateSchedule() {
   const queryClient = useQueryClient();
 
   return useSingleFlightMutation({
+    mutationKey: SCHEDULE_SAVE_MUTATION_KEY,
     networkMode: SAVE_NETWORK_MODE,
     mutationFn: ({ eventId, body }: { eventId: number; body: UpdateEventBody }) =>
       adminScheduleApi.updateEvent(clubId!, eventId, body),

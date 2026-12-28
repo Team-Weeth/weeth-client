@@ -69,3 +69,6 @@ export const SESSION_FORCE_REQUIRED_CODES = [
   SESSION_UPDATE_FORCE_REQUIRED_CODE,
   SESSION_DELETE_FORCE_REQUIRED_CODE,
 ] as const;
+
+/** 일정·세션 생성과 수정 요청의 공통 키. 저장 중 폼 전환을 미루는 판정에 쓰므로 삭제에는 붙이지 않음 */
+export const SCHEDULE_SAVE_MUTATION_KEY = ['admin', 'schedule', 'save'] as const;
