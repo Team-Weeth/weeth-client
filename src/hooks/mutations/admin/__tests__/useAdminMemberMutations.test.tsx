@@ -4,8 +4,11 @@ import { apiClient } from '@/lib/apis/client';
 import { adminQueryKeys } from '@/hooks/queries/admin/adminQueryKeys';
 import { createWrapper } from '@/test-utils/query';
 import type { Member } from '@/types/admin/member';
-import { useChangeMemberCardinals, useChangeMemberRole } from '../useAdminMemberMutations';
-import { useUpdateMemberPosition } from '../useAdminPositionMutations';
+import {
+  useChangeMemberCardinals,
+  useChangeMemberRole,
+} from '@/hooks/mutations/admin/useAdminMemberMutations';
+import { useUpdateMemberPosition } from '@/hooks/mutations/admin/useAdminPositionMutations';
 
 jest.mock('@/lib/apis/client', () => ({ apiClient: { patch: jest.fn() } }));
 jest.mock('@/stores', () => ({ useClubId: () => 'club-1' }));

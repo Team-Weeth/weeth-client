@@ -108,7 +108,7 @@ function toOptionId(option: MemberPositionOption | null) {
   return option ? Number(option.id) : null;
 }
 
-/** 멤버 쿼리 키 하나로 목록(페이지), 무한 스크롤, 검색 결과, 단건 상세 캐시가 모두 걸린다. */
+/** 멤버 쿼리 키 하나로 목록(페이지), 무한 스크롤, 검색 결과, 단건 상세 캐시를 모두 포함 */
 type MemberCache = Member | Member[] | PageResponse<Member> | InfiniteData<PageResponse<Member>>;
 
 function mapMemberCache(

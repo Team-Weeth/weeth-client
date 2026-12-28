@@ -1,20 +1,17 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { useSearchParams } from 'next/navigation';
 import { CalendarMain } from '@/components/calendar/CalendarMain';
 import { useCalendarStore } from '@/stores/useCalendarStore';
 import { server } from '@/mocks/server';
 import { createQueryClient, createWrapper } from '@/test-utils/query';
 
 let mockIsTablet = true;
-const mockSearchParams = new URLSearchParams('id=99&type=SESSION');
+const scheduleSearchParams = new URLSearchParams('id=99&type=SESSION') as unknown as ReturnType<
+  typeof useSearchParams
+>;
 jest.mock('@/hooks/useIsTablet', () => ({ useIsTablet: () => mockIsTablet }));
-jest.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: jest.fn(), push: jest.fn() }),
-  usePathname: () => '/club-1/calendar',
-  useParams: () => ({ clubId: 'club-1' }),
-  useSearchParams: () => mockSearchParams,
-}));
 jest.mock('@/stores', () => ({
   ...jest.requireActual('@/stores'),
   useClubId: () => 'club-1',
@@ -79,6 +76,7 @@ describe.each([
 ])('유저 캘린더 멤버 상세 — %s', (_, isTablet) => {
   beforeEach(() => {
     mockIsTablet = isTablet;
+    jest.mocked(useSearchParams).mockReturnValue(scheduleSearchParams);
     useCalendarStore.getState().reset();
   });
 
@@ -98,6 +96,19 @@ describe.each([
     await waitFor(() =>
       expect(screen.getByRole('button', { name: '홍길동 멤버 상세 보기' })).toHaveFocus(),
     );
+  });
+
+  it('클릭해도 버튼에 포커스가 가지 않는 브라우저(Safari)에서도 닫으면 누른 버튼으로 돌아간다', async () => {
+    mockApis(1, 2);
+    const user = await renderCalendar();
+    const hostButton = screen.getByRole('button', { name: '홍길동 멤버 상세 보기' });
+
+    // `user.click`과 달리 `element.click()`은 포커스를 옮기지 않음
+    act(() => hostButton.click());
+    await screen.findByRole('dialog', { name: '멤버 상세' });
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(hostButton).toHaveFocus());
   });
 
   it('참석자 목록에서 누른 참석자의 멤버 상세를 열고, 닫으면 목록이 남는다', async () => {

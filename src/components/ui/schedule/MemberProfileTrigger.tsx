@@ -21,7 +21,11 @@ function MemberProfileTrigger({ member, onClick, className, children }: MemberPr
     <button
       type="button"
       aria-label={`${member.name} 멤버 상세 보기`}
-      onClick={() => onClick(member)}
+      onClick={(event) => {
+        // Safari는 클릭한 버튼에 포커스를 주지 않아, 멤버 상세를 닫을 때 돌아올 수 있도록 직접 지정
+        event.currentTarget.focus();
+        onClick(member);
+      }}
       className={cn(
         'relative flex cursor-pointer items-center rounded-sm transition-opacity hover:opacity-75',
         className,
