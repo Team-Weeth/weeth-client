@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useSearchParams } from 'next/navigation';
 import { StrictMode, useSyncExternalStore } from 'react';
+import userEvent from '@testing-library/user-event';
 import { apiClient } from '@/lib/apis/client';
 import { createQueryClient, createWrapper } from '@/test-utils/query';
 import { MemberPageContent } from '../MemberPageContent';
@@ -158,13 +159,15 @@ describe('다른 페이지에 다녀올 때', () => {
 
   beforeEach(() => queryClient.clear());
 
-  async function leaveFromThirdPage() {
+  async function leaveFromThirdPage({ reselectCurrent = false } = {}) {
+    const user = userEvent.setup();
     const view = renderList();
     await expectMembers(10, 1, 10);
-    fireEvent.click(screen.getByRole('button', { name: '20개' }));
+    await user.click(screen.getByRole('button', { name: '20개' }));
     await expectMembers(20, 1, 20);
-    fireEvent.click(screen.getByRole('link', { name: '3' }));
+    await user.click(screen.getByRole('link', { name: '3' }));
     await expectMembers(20, 41, 60);
+    if (reselectCurrent) await user.click(screen.getByRole('link', { name: '3' }));
     screen.getByRole('table').parentElement!.scrollTop = 400;
     view.unmount();
   }
@@ -175,6 +178,14 @@ describe('다른 페이지에 다녀올 때', () => {
     renderList();
     await expectMembers(20, 41, 60);
     expect(screen.getByRole('link', { name: '3' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('table').parentElement!.scrollTop).toBe(400);
+  });
+
+  it('이미 보고 있는 페이지 번호를 다시 눌러도 스크롤 위치를 복원한다', async () => {
+    await leaveFromThirdPage({ reselectCurrent: true });
+
+    renderList();
+    await expectMembers(20, 41, 60);
     expect(screen.getByRole('table').parentElement!.scrollTop).toBe(400);
   });
 

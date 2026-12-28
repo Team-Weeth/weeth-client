@@ -17,6 +17,8 @@ function updateListParams(updates: Record<string, string | null>) {
     else params.set(key, value);
   });
   const query = params.toString();
+  // 같은 주소로 다시 쓰면 히스토리 state에 남긴 스크롤 복원용 방문 ID만 지워지므로 생략
+  if (query === new URLSearchParams(window.location.search).toString()) return;
   window.history.replaceState(
     null,
     '',

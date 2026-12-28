@@ -206,6 +206,7 @@ function MemberPageContent() {
   };
 
   const handleMobileViewModeChange = (mode: MemberViewMode) => {
+    if (mode === mobileViewMode) return;
     const nextParams = new URLSearchParams(searchParams.toString());
     nextParams.set(MEMBER_VIEW_MODE_QUERY_KEY, mode);
     router.replace(`${pathname}?${nextParams.toString()}`, { scroll: false });
