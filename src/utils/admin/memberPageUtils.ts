@@ -28,6 +28,14 @@ function sortMembers(members: Member[], sortBy: MemberSortBy) {
   });
 }
 
+/** 순서는 유지한 채 추방된 멤버만 맨 뒤로 이동 */
+function moveBannedToEnd(members: Member[]) {
+  return [
+    ...members.filter((member) => member.status !== 'BANNED'),
+    ...members.filter((member) => member.status === 'BANNED'),
+  ];
+}
+
 function getMemberIds(members: Member[]) {
   return members.map((member) => member.clubMemberId);
 }
@@ -82,6 +90,7 @@ export {
   getMemberCardinalNumbers,
   getMemberIds,
   getSelectedMemberCardinals,
+  moveBannedToEnd,
   sortMembers,
   type CardinalChangeRequest,
   type MemberSortBy,

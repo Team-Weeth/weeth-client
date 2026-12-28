@@ -28,6 +28,7 @@ import {
 import {
   getCommonPositionOption,
   MEMBER_SORT_PARAM,
+  moveBannedToEnd,
   sortMembers,
 } from '@/utils/admin/memberPageUtils';
 import { useMemberListState } from './hooks/useMemberListState';
@@ -114,7 +115,8 @@ function MemberPageContent() {
       : memberPage.content;
   // 목록 조회는 기수 필터와 정렬을 서버가 적용해 페이지 단위로 내려주므로 그대로 쓴다.
   // 검색 결과만 전체가 한 번에 오기 때문에 여기서 정렬해야 의도한 순서가 나온다.
-  const sortedMembers = isSearching ? sortMembers(members, sortBy) : members;
+  // 서버 정렬에 추방 여부가 없어, 추방된 멤버는 받아온 목록(PC는 현재 페이지) 안에서만 맨 뒤로 이동
+  const sortedMembers = moveBannedToEnd(isSearching ? sortMembers(members, sortBy) : members);
   const totalPages = isSearching
     ? Math.max(Math.ceil(sortedMembers.length / pageSize), 1)
     : Math.max(memberPage.totalPages ?? 1, 1);
