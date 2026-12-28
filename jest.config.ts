@@ -70,6 +70,8 @@ const resolvedJestConfig = async () => {
     'until-async', // MSW 비동기 유틸리티
     '@open-draft/deferred-promise', // MSW 내부 Promise 구현체
     'headers-polyfill', // MSW HTTP 헤더 폴리필
+    'lowlight', // 상세 본문 코드 블록 문법 강조
+    'devlop', // lowlight 의존성
   ];
 
   // 직접 경로 패턴: node_modules/@scope/name/...  → '/' 그대로 사용

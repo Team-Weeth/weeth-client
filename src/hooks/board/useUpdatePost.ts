@@ -9,6 +9,7 @@ import {
   isFileReferencedInContent,
   isAttachmentNodeInContent,
 } from '@/lib/board/getUnreferencedFiles';
+import { isSameFileUrl } from '@/lib/board/fileUrl';
 import { useClubId } from '@/stores/useClubStore';
 import type { UploadFileItem } from '@/stores/usePostStore';
 import { usePostStore } from '@/stores/usePostStore';
@@ -41,17 +42,15 @@ function sortByContentImageOrder(files: UploadFileItem[], content: string): Uplo
   }
   if (orderedUrls.length === 0) return files;
 
-  const rank = (fileUrl: string): number => {
-    const idx = orderedUrls.findIndex(
-      (u) =>
-        u === fileUrl || u.replace(/%20/gi, ' ') === fileUrl || u === fileUrl.replace(/ /g, '%20'),
-    );
+  // 본문 src는 S3, prod 응답 fileUrl은 CDN이라 문자열 비교가 아닌 storageKey로 매칭한다
+  const rank = (file: UploadFileItem): number => {
+    const idx = orderedUrls.findIndex((u) => isSameFileUrl(u, file));
     return idx === -1 ? Infinity : idx;
   };
 
   return [...files].sort((a, b) => {
-    const ra = rank(a.fileUrl);
-    const rb = rank(b.fileUrl);
+    const ra = rank(a);
+    const rb = rank(b);
     if (ra === Infinity && rb === Infinity) return 0;
     return ra - rb;
   });

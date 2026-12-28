@@ -12,6 +12,7 @@ import {
 } from '@/utils/shared/calendar';
 import { Tag, type TagProps } from '@/components/ui/tag';
 import type { ScheduleDetail } from '@/types/calendar';
+import { OtherMonthScheduleFade } from '@/components/calendar/OtherMonthScheduleFade';
 import { CalendarDayPopup } from '@/components/calendar/CalendarDayPopup';
 import { useCalendarDayPopup } from '@/hooks/useCalendarDayPopup';
 
@@ -180,7 +181,12 @@ function CalendarGrid({
                     )}
                   >
                     {hiddenCount > 0 && (
-                      <span className="typo-caption1 bg-text-disabled/10 text-text-normal rounded-[5px] px-200 py-[2px]">
+                      <span
+                        className={cn(
+                          'typo-caption1 bg-text-disabled/10 text-text-normal rounded-[5px] px-200 py-[2px]',
+                          !cell.isCurrentMonth && 'opacity-50',
+                        )}
+                      >
                         +{hiddenCount}
                       </span>
                     )}
@@ -228,6 +234,11 @@ function CalendarGrid({
                     <span className="min-w-0 flex-1 truncate">{seg.schedule.title}</span>
                   </Tag>
                 ))}
+              <OtherMonthScheduleFade
+                segments={segments.filter((seg) => seg.lane < MAX_VISIBLE_TAGS)}
+                weekCells={weekCells}
+                endMarginClassName="mr-[6px]"
+              />
             </div>
           </div>
         ))}

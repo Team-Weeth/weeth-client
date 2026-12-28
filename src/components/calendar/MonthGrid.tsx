@@ -18,7 +18,7 @@ interface MonthGridProps {
   /** 앞뒤 달 날짜를 눌렀을 때 호출. 넘기지 않으면 앞뒤 달 날짜는 비활성화 */
   onCrossMonthDateClick?: (dateStr: string, year: number, month: number) => void;
   /**
-   * 점을 일정 개수만큼 표시할지 여부. 기본값은 유형별 1개만 표시.
+   * 점을 일정 개수만큼(앞에서부터 최대 5개) 표시할지 여부. 기본값은 유형별 1개만 표시.
    * 어느 쪽이든 기간 일정은 해당하는 날짜마다 포함
    */
   showDotPerSchedule?: boolean;
@@ -28,6 +28,8 @@ const DOT_TYPES = [
   { type: 'SESSION', label: '세션' },
   { type: 'EVENT', label: '일반 일정' },
 ] as const;
+
+const MAX_DOTS_PER_DAY = 5;
 
 function MonthGrid({
   year,
@@ -47,6 +49,7 @@ function MonthGrid({
   const getScheduleDots = (cell: (typeof cells)[number]) => {
     if (!cell.isCurrentMonth) return [];
     const daySchedules = schedulesByDate.get(cell.dateStr) ?? [];
+    const dottedSchedules = daySchedules.slice(0, MAX_DOTS_PER_DAY);
     return DOT_TYPES.flatMap(({ type, label }) => {
       const count = daySchedules.filter((s) => s.type === type).length;
       if (count === 0) return [];
@@ -54,7 +57,7 @@ function MonthGrid({
         {
           color: SCHEDULE_DOT_COLOR[type],
           label: showDotPerSchedule ? `${label} ${count}개` : label,
-          dotCount: showDotPerSchedule ? count : 1,
+          dotCount: showDotPerSchedule ? dottedSchedules.filter((s) => s.type === type).length : 1,
         },
       ];
     });
@@ -103,8 +106,7 @@ function MonthGrid({
             >
               {cell.day}
             </span>
-            {/* 점이 칸 너비를 넘으면 다음 줄로 넘김 */}
-            <div className="flex min-h-[4px] w-full flex-wrap items-center justify-center gap-[2px]">
+            <div className="flex min-h-[4px] w-full items-center justify-center gap-[2px]">
               {dots.flatMap((dot) =>
                 Array.from({ length: dot.dotCount }, (_, i) => (
                   <span
