@@ -43,9 +43,22 @@ describe('FileList', () => {
       expect(screen.getByText('summary.pdf')).toBeInTheDocument();
     });
 
-    it('다운로드 링크가 fileUrl을 href로 렌더링한다', () => {
-      render(<FileList files={[makeFile({ fileUrl: '/files/doc.pdf' })]} />);
-      expect(screen.getByRole('link')).toHaveAttribute('href', '/files/doc.pdf');
+    it('다운로드 링크가 원본 파일명을 담은 다운로드 경로로 렌더링된다', () => {
+      render(
+        <FileList
+          files={[
+            makeFile({ fileName: 'Sample(1)A_2주차.pdf', fileUrl: 'https://cdn.weeth.kr/a.pdf' }),
+          ]}
+        />,
+      );
+      const link = screen.getByRole('link');
+      const href = new URL(link.getAttribute('href')!, 'http://localhost');
+      expect(href.pathname).toBe('/api/download');
+      expect(href.searchParams.get('url')).toBe('https://cdn.weeth.kr/a.pdf');
+      expect(href.searchParams.get('fileName')).toBe('Sample(1)A_2주차.pdf');
+      expect(link).toHaveAttribute('download', 'Sample(1)A_2주차.pdf');
+      // 새 창으로 열면 PDF는 다운로드되지 않고 브라우저 뷰어로 열린다
+      expect(link).not.toHaveAttribute('target');
     });
 
     it('uploaded=false이면 링크에 aria-disabled가 설정된다', () => {
