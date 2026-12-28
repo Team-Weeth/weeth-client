@@ -9,7 +9,6 @@ import { EditScheduleModal } from '@/components/admin/schedule/modal/EditSchedul
 import { EditSessionModal } from '@/components/admin/schedule/modal/EditSessionModal';
 import { useIsTablet } from '@/hooks/useIsTablet';
 import { useTourStore } from '@/stores/useTourStore';
-import { toastError } from '@/stores/useToastStore';
 import { createQueryClient, createWrapper } from '@/test-utils/query';
 import { formatMobileDateHeader, toDateInputValue } from '@/utils/shared/date';
 import type { Schedule } from '@/types/admin/schedule';
@@ -143,6 +142,7 @@ function setUpcomingSchedules(schedules: Schedule[]) {
   scheduleQueries.useAdminUpcomingSchedules.mockReturnValue({ data: { schedules } });
 }
 
+const GROUP_ERROR_MESSAGE = '세션의 반복 정보를 불러오지 못했습니다. 다시 시도해 주세요.';
 const SESSION_LIST_URL = '/api/proxy/admin/clubs/:clubId/sessions';
 
 function createGroup(overrides: Partial<AdminSessionGroup> = {}): AdminSessionGroup {
@@ -549,44 +549,149 @@ describe('ScheduleManagementContent (integration)', () => {
 
         await user.click(screen.getByRole('button', { name }));
 
-        await waitFor(() => expect(toastError).toHaveBeenCalledTimes(1));
-        expect(EditSessionModal).not.toHaveBeenCalled();
+        expect(await screen.findByRole('alert')).toHaveTextContent(GROUP_ERROR_MESSAGE);
+        expect(MobileSessionEditPage).not.toHaveBeenCalled();
         expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
       },
     );
 
-    it.each(['수정', '삭제'])(
-      '그룹 조회 중 상세를 닫으면 [%s]가 뒤늦게 열리지 않는다',
-      async (name) => {
-        let respond = () => {};
-        const closed = new Promise<void>((resolve) => {
-          respond = resolve;
-        });
-        const onResponse = jest.fn();
+    it('태블릿 이상에서도 상세 모달 안에 오류를 안내하고, 다시 시도하면 수정을 이어서 연다', async () => {
+      jest.mocked(useIsTablet).mockReturnValue(true);
+      server.use(http.get(SESSION_LIST_URL, () => new HttpResponse(null, { status: 500 })));
+      const user = renderContent();
+      await openModalDetail(user, '정기 세션');
+
+      await user.click(screen.getByRole('button', { name: '수정' }));
+      const dialog = screen.getByRole('alertdialog');
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(GROUP_ERROR_MESSAGE);
+      expect(EditSessionModal).not.toHaveBeenCalled();
+
+      const group = createGroup();
+      mockSessionGroups([group]);
+      await user.click(within(dialog).getByRole('button', { name: '다시 시도' }));
+
+      await waitFor(() =>
+        expect(jest.mocked(EditSessionModal).mock.lastCall?.[0]).toMatchObject({
+          open: true,
+          parentGroup: { groupId: group.groupId },
+        }),
+      );
+    });
+
+    it('삭제를 다시 시도하는 동안 버튼을 비활성화하고, 성공하면 삭제 범위를 묻는다', async () => {
+      server.use(http.get(SESSION_LIST_URL, () => new HttpResponse(null, { status: 500 })));
+      const user = renderContent();
+      await openMobileDetail(user, '정기 세션');
+      await user.click(screen.getByRole('button', { name: '삭제' }));
+      await screen.findByRole('alert');
+
+      let respond = () => {};
+      const pending = new Promise<void>((resolve) => {
+        respond = resolve;
+      });
+      server.use(
+        http.get(SESSION_LIST_URL, async () => {
+          await pending;
+          return HttpResponse.json({
+            code: 200,
+            message: '성공',
+            data: { thisWeek: [], sessions: [createGroup()] },
+          });
+        }),
+      );
+      await user.click(screen.getByRole('button', { name: '다시 시도' }));
+      expect(screen.getByRole('button', { name: '다시 시도' })).toBeDisabled();
+      respond();
+
+      expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+      expect(screen.queryByText(GROUP_ERROR_MESSAGE)).not.toBeInTheDocument();
+      expect(MobileSessionEditPage).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['모바일', false],
+      ['태블릿 이상', true],
+    ])(
+      '%s에서 상세와 그룹 조회가 모두 실패하면 안내를 하나만 표시하고, 다시 시도하면 둘 다 재조회한다',
+      async (_, isTablet) => {
+        jest.mocked(useIsTablet).mockReturnValue(isTablet);
+        const onDetailRequest = jest.fn();
         server.use(
-          http.get(SESSION_LIST_URL, async () => {
-            await closed;
-            onResponse();
-            return HttpResponse.json({
-              code: 200,
-              message: '성공',
-              data: { thisWeek: [], sessions: [createGroup()] },
-            });
+          http.get(SESSION_LIST_URL, () => new HttpResponse(null, { status: 500 })),
+          http.get('/api/proxy/admin/clubs/:clubId/schedules/:id', () => {
+            onDetailRequest();
+            return new HttpResponse(null, { status: 500 });
           }),
         );
         const user = renderContent();
-        await openMobileDetail(user, '정기 세션');
+        await (isTablet ? openModalDetail : openMobileDetail)(user, '정기 세션');
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+          '상세 정보를 불러오지 못했습니다.',
+        );
 
-        await user.click(screen.getByRole('button', { name }));
-        await user.click(screen.getByRole('button', { name: '뒤로 가기' }));
-        respond();
-        await waitFor(() => expect(onResponse).toHaveBeenCalled());
-        await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+        await user.click(screen.getByRole('button', { name: '삭제' }));
+        await screen.findByText(GROUP_ERROR_MESSAGE);
+        expect(screen.getAllByRole('alert')).toHaveLength(1);
 
-        expect(EditSessionModal).not.toHaveBeenCalled();
-        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+        onDetailRequest.mockClear();
+        mockSessionGroups([createGroup()]);
+        await user.click(screen.getByRole('button', { name: '다시 시도' }));
+
+        expect(await screen.findByText('이 세션 일정만 삭제')).toBeInTheDocument();
+        expect(onDetailRequest).toHaveBeenCalled();
       },
     );
+
+    it('상세를 닫았다가 다시 열면 이전 오류 안내가 남지 않는다', async () => {
+      server.use(http.get(SESSION_LIST_URL, () => new HttpResponse(null, { status: 500 })));
+      const user = renderContent();
+      await openMobileDetail(user, '정기 세션');
+      await user.click(screen.getByRole('button', { name: '수정' }));
+      await screen.findByRole('alert');
+
+      await user.click(screen.getByRole('button', { name: '뒤로 가기' }));
+      await openMobileDetail(user, '정기 세션');
+
+      expect(screen.queryByText(GROUP_ERROR_MESSAGE)).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['모바일', '수정'],
+      ['모바일', '삭제'],
+      ['태블릿 이상', '수정'],
+      ['태블릿 이상', '삭제'],
+    ])('%s에서 그룹 조회 중 상세를 닫으면 [%s]가 뒤늦게 열리지 않는다', async (viewport, name) => {
+      const isTablet = viewport !== '모바일';
+      jest.mocked(useIsTablet).mockReturnValue(isTablet);
+      let respond = () => {};
+      const closed = new Promise<void>((resolve) => {
+        respond = resolve;
+      });
+      const onResponse = jest.fn();
+      server.use(
+        http.get(SESSION_LIST_URL, async () => {
+          await closed;
+          onResponse();
+          return HttpResponse.json({
+            code: 200,
+            message: '성공',
+            data: { thisWeek: [], sessions: [createGroup()] },
+          });
+        }),
+      );
+      const user = renderContent();
+      await (isTablet ? openModalDetail : openMobileDetail)(user, '정기 세션');
+
+      await user.click(screen.getByRole('button', { name }));
+      await user.click(screen.getByRole('button', { name: isTablet ? '닫기' : '뒤로 가기' }));
+      respond();
+      await waitFor(() => expect(onResponse).toHaveBeenCalled());
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+
+      expect(MobileSessionEditPage).not.toHaveBeenCalled();
+      expect(EditSessionModal).not.toHaveBeenCalled();
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    });
   });
 
   it('태블릿 이상에서는 일정을 누르면 상세 모달을 열고 어드민 상세 API 내용으로 채운다', async () => {

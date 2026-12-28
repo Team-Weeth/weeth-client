@@ -2,9 +2,11 @@
 
 import { useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
+import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { Tag } from '@/components/ui/tag';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/Tooltip';
+import { NO_SEARCH_RESULT_MESSAGE } from '@/constants/admin/schedule.constants';
 import { UpcomingScheduleListSkeleton } from '@/components/admin/schedule/calendar/UpcomingScheduleListSkeleton';
 import { SCHEDULE_DOT_COLOR } from '@/constants/calendar';
 import ArrowRightIcon from '@/assets/icons/arrow_right.svg';
@@ -15,6 +17,9 @@ interface CalendarUpcomingPanelProps {
   schedules: ScheduleDetail[];
   isPending?: boolean;
   isError?: boolean;
+  isSearching?: boolean;
+  /** 없으면 실패 문구만 표시 */
+  onRetry?: () => void;
   onScheduleClick?: (schedule: ScheduleDetail) => void;
   className?: string;
 }
@@ -23,10 +28,16 @@ function CalendarUpcomingPanel({
   schedules,
   isPending = false,
   isError = false,
+  isSearching = false,
+  onRetry,
   onScheduleClick,
   className,
 }: CalendarUpcomingPanelProps) {
-  const emptyMessage = isError ? '일정을 불러오지 못했습니다.' : '일정이 없습니다.';
+  const emptyMessage = isError
+    ? '일정을 불러오지 못했습니다.'
+    : isSearching
+      ? NO_SEARCH_RESULT_MESSAGE
+      : '일정이 없습니다.';
 
   return (
     <div
@@ -43,9 +54,14 @@ function CalendarUpcomingPanel({
         {isPending ? (
           <UpcomingScheduleListSkeleton role="status" aria-label="다가오는 일정을 불러오는 중" />
         ) : schedules.length === 0 ? (
-          <p className="typo-caption2 text-text-alternative w-full py-500 text-center">
-            {emptyMessage}
-          </p>
+          <div className="flex w-full flex-col items-center gap-200 py-500">
+            <p className="typo-caption2 text-text-alternative text-center">{emptyMessage}</p>
+            {isError && onRetry && (
+              <Button variant="secondary" size="sm" onClick={onRetry}>
+                다시 시도
+              </Button>
+            )}
+          </div>
         ) : (
           schedules.map((schedule) => (
             <UpcomingItem

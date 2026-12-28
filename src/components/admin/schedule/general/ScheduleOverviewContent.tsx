@@ -111,15 +111,18 @@ function ScheduleOverviewContent() {
   const {
     data: monthly,
     isLoading: isEventLoading,
-    isError: isEventError,
+    isError: isEventFetchError,
     refetch: refetchEvents,
   } = useAdminMonthlySchedules(currentYear, currentMonth, activeCardinal?.cardinalNumber);
   const {
     data: sessionData,
     isLoading: isSessionLoading,
-    isError: isSessionError,
+    isError: isSessionFetchError,
     refetch: refetchSessions,
   } = useAdminMonthlySessionList(currentYear, currentMonth, activeCardinal?.cardinalNumber);
+  // 재조회만 실패하면 이미 받은 목록 유지
+  const isEventError = isEventFetchError && !monthly;
+  const isSessionError = isSessionFetchError && !sessionData;
   const monthlySchedules = monthly?.schedules ?? [];
   // 서버는 이 달 1일 00:00에 끝나는 전달 일정도 응답하므로 달력과 같은 기준으로 제외
   const monthStart = `${currentYear}-${String(currentMonth).padStart(2, '0')}-01`;
@@ -309,7 +312,12 @@ function ScheduleOverviewContent() {
                       isActive ? 'text-text-inverse' : 'text-text-alternative',
                     )}
                   >
-                    {label} <ScheduleCount count={chipCounts[key]} isPending={isEventLoading} />
+                    {label}{' '}
+                    <ScheduleCount
+                      count={chipCounts[key]}
+                      isPending={isEventLoading}
+                      isError={isEventError}
+                    />
                   </button>
                 );
               })}
