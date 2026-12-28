@@ -95,7 +95,7 @@ describe('CreateScheduleModal (integration)', () => {
 
     it('세션은 반복 설정만 바꿔도 확인한다', async () => {
       const { user, onOpenChange } = renderModal('SESSION');
-      await user.click(screen.getByRole('button', { name: '안 함' }));
+      await user.click(screen.getByRole('button', { name: '반복 설정 안 함' }));
       await user.click(await screen.findByRole('menuitem', { name: '매주' }));
 
       await user.click(screen.getByRole('button', { name: '취소' }));
@@ -132,7 +132,7 @@ describe('CreateScheduleModal (integration)', () => {
       const save = screen.getByRole('button', { name: '저장' });
       expect(save).toBeDisabled();
 
-      await user.click(screen.getByRole('button', { name: '선택' }));
+      await user.click(screen.getByRole('button', { name: '기수 선택' }));
       await user.click(await screen.findByRole('menuitem', { name: '7기' }));
       await user.click(save);
 
@@ -146,9 +146,9 @@ describe('CreateScheduleModal (integration)', () => {
 
     it('보고 있던 기수를 미리 선택하고, 바꾸면 닫기 전에 확인한다', async () => {
       const { user, onOpenChange } = renderModal('EVENT', 7);
-      await user.click(screen.getByRole('button', { name: '7기' }));
+      await user.click(screen.getByRole('button', { name: '기수 7기' }));
       await user.click(await screen.findByRole('menuitem', { name: '8기' }));
-      expect(screen.getByRole('button', { name: '8기' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: '기수 8기' })).toBeInTheDocument();
 
       await user.click(screen.getByRole('button', { name: '취소' }));
       expect(await discardButton()).toBeInTheDocument();
@@ -201,7 +201,7 @@ describe('CreateScheduleModal (integration)', () => {
         (toastError as jest.Mock).mockClear();
         const { user, onOpenChange } = renderModal(activeTab, null);
         await user.type(titleInput(), '정기 모임');
-        await user.click(screen.getByRole('button', { name: '선택' }));
+        await user.click(screen.getByRole('button', { name: '기수 선택' }));
         await user.click(await screen.findByRole('menuitem', { name: '7기' }));
         const save = screen.getByRole('button', { name: '저장' });
 
@@ -244,7 +244,7 @@ describe('CreateScheduleModal (integration)', () => {
     it('기수 목록을 불러오는 중이면 기수 추가를 안내하지 않는다', async () => {
       mockCardinals = undefined;
       const { user } = renderModal('EVENT', null);
-      await user.click(screen.getByRole('button', { name: '선택' }));
+      await user.click(screen.getByRole('button', { name: '기수 선택' }));
       expect(await screen.findByRole('menuitem', { name: '불러오는 중' })).toHaveAttribute(
         'aria-disabled',
         'true',
