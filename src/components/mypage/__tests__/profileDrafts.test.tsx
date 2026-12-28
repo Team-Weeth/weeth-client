@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { useParams } from 'next/navigation';
@@ -8,6 +8,12 @@ import { AddProfilePageContent } from '@/components/mypage/AddProfilePageContent
 import { EditProfileContent } from '@/components/mypage/edit/EditProfileContent';
 import { EditProfilePageContent } from '@/components/mypage/EditProfilePageContent';
 import { ProfileManagementContent } from '@/components/mypage/ProfileManagementContent';
+import { HOME_PROFILE_ADD_DRAFT_OWNER } from '@/constants/home/tutorial';
+import {
+  ADD_PROFILE_DRAFT_FORM,
+  TUTORIAL_PROFILE_DRAFT_FORM,
+} from '@/hooks/mypage/useAddProfileFlow';
+import { getDraftKey, readDraft, saveDraft } from '@/lib/draft/sessionDraft';
 import { server } from '@/mocks/server';
 import { mockMatchMedia, stubLayoutObservers } from '@/test-utils/browser';
 import { leaveForSessionExpired, resetDrafts } from '@/test-utils/draft';
@@ -126,6 +132,43 @@ describe('프로필 입력값 보존', () => {
     renderPage(<HomeProfileSetupModal open={false} onOpenChange={jest.fn()} />);
 
     expect(await screen.findByDisplayValue('홈 프로필')).toBeInTheDocument();
+  });
+
+  it('튜토리얼 모달은 수정할 프로필 조회가 끝난 뒤에 열어 새 프로필이 생기지 않게 한다', async () => {
+    saveDraft(getDraftKey(`target:${HOME_PROFILE_ADD_DRAFT_OWNER}`), true);
+    saveDraft(getDraftKey(`form:${TUTORIAL_PROFILE_DRAFT_FORM}`), {
+      name: '홈 프로필',
+      bio: '',
+      step: 1,
+      selectedClubIds: ['club-1'],
+    });
+    let respond: () => void = () => {};
+    const responded = new Promise<void>((resolve) => (respond = resolve));
+    server.use(
+      http.get('*', async ({ request }) => {
+        if (/assignable|profiles|clubs$/.test(request.url)) return undefined;
+        await responded;
+        return undefined;
+      }),
+    );
+
+    renderPage(<HomeProfileSetupModal open={false} onOpenChange={jest.fn()} />);
+    await act(async () => {});
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    respond();
+    expect(await screen.findByDisplayValue('홈 프로필')).toBeInTheDocument();
+  });
+
+  it('일반 추가 폼의 입력값을 튜토리얼 폼에 복원하지 않는다', async () => {
+    const user = userEvent.setup();
+    renderPage(<AddProfilePageContent />);
+    await user.type((await screen.findAllByRole('textbox'))[0], '일반 프로필');
+
+    expect(readDraft(getDraftKey(`form:${ADD_PROFILE_DRAFT_FORM}`))).toMatchObject({
+      name: '일반 프로필',
+    });
+    expect(readDraft(getDraftKey(`form:${TUTORIAL_PROFILE_DRAFT_FORM}`))).toBeNull();
   });
 
   it('프로필 수정 모달은 수정하던 프로필로만 다시 연다', async () => {

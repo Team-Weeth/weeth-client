@@ -8,8 +8,11 @@ import { editProfileSchema, type EditProfileFormData } from '@/lib/schemas/editP
 
 /** 프로필 추가 폼의 보존 이름. 추가 모달을 다시 여는 화면과 공유 */
 const ADD_PROFILE_DRAFT_FORM = 'profile-add';
+/** 튜토리얼에서 여는 폼의 보존 이름. 같은 경로에 일반 추가 폼이 함께 떠 있을 수 있어 분리 */
+const TUTORIAL_PROFILE_DRAFT_FORM = 'profile-add-tutorial';
 
 interface UseAddProfileFlowOptions {
+  draftForm?: string;
   initialSelectedClubIds?: string[];
   /** 폼이 열려 있는지 여부. 닫힌 모달에서 입력값을 복원하지 않기 위함 */
   isOpen?: boolean;
@@ -49,7 +52,7 @@ function useAddProfileFlow(availableClubIds: string[] = [], options?: UseAddProf
     name !== '' || bio !== '' || selectedClubIdsState.join() !== initialSelectedClubIds.join();
 
   useFormDraft({
-    form: ADD_PROFILE_DRAFT_FORM,
+    form: options?.draftForm ?? ADD_PROFILE_DRAFT_FORM,
     enabled: options?.isOpen ?? true,
     value: hasChanges ? { name, bio, step, selectedClubIds: selectedClubIdsState } : null,
     onRestore: (draft) => {
@@ -101,4 +104,4 @@ function useAddProfileFlow(availableClubIds: string[] = [], options?: UseAddProf
   };
 }
 
-export { ADD_PROFILE_DRAFT_FORM, useAddProfileFlow };
+export { ADD_PROFILE_DRAFT_FORM, TUTORIAL_PROFILE_DRAFT_FORM, useAddProfileFlow };

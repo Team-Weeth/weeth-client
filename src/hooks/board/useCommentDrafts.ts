@@ -13,6 +13,8 @@ interface CommentDraftContextValue {
   /** 복원 값을 한 번만 반환. 창을 닫았다 다시 열 때 재복원 방지 */
   consume: (target: CommentDraftTarget) => string | undefined;
   save: (target: CommentDraftTarget, value: string) => void;
+  /** 저장에 성공한 값의 보존본 삭제. 요청 중 같은 항목을 다시 편집해 값이 바뀌었으면 유지 */
+  clearSubmitted: (target: CommentDraftTarget, submitted: string) => void;
 }
 
 const CommentDraftContext = createContext<CommentDraftContextValue | null>(null);
@@ -59,6 +61,10 @@ function useCommentDrafts(onRestore: (targets: CommentDraftTarget[]) => void) {
     persist();
   };
 
+  const clearSubmitted = (target: CommentDraftTarget, submitted: string) => {
+    if (draftsRef.current[target] === submitted) save(target, '');
+  };
+
   const discardReplies = () => {
     draftsRef.current = Object.fromEntries(
       Object.entries(draftsRef.current).filter(([target]) => !target.startsWith('reply:')),
@@ -71,7 +77,7 @@ function useCommentDrafts(onRestore: (targets: CommentDraftTarget[]) => void) {
     persist();
   };
 
-  return { contextValue: { isReady, consume, save }, discardReplies, discardAll };
+  return { contextValue: { isReady, consume, save, clearSubmitted }, discardReplies, discardAll };
 }
 
 export { CommentDraftContext, useCommentDraftContext, useCommentDrafts, type CommentDraftTarget };

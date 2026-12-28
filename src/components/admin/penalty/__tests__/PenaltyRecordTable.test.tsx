@@ -114,6 +114,33 @@ describe('PenaltyRecordTable', () => {
     },
   );
 
+  it('저장 중에는 사유를 바꿀 수 없다', async () => {
+    const user = userEvent.setup();
+    const records = [createRecord()];
+    const { rerender } = render(<PenaltyRecordTable records={records} />);
+    await user.click(screen.getByRole('button', { name: '수정' }));
+    rerender(<PenaltyRecordTable records={records} isUpdating />);
+
+    await user.type(screen.getByLabelText('페널티 사유'), ' 추가');
+
+    expect(screen.getByLabelText('페널티 사유')).toHaveValue('정기 모임 무단 결석');
+  });
+
+  it('조회가 끝나기 전에는 목록에 기록이 없어도 편집을 유지하고, 끝난 뒤에도 없으면 종료한다', async () => {
+    const user = userEvent.setup();
+    const record = createRecord();
+    const { rerender } = render(<PenaltyRecordTable records={[record]} />);
+    await user.click(screen.getByRole('button', { name: '수정' }));
+
+    rerender(<PenaltyRecordTable records={[]} />);
+    rerender(<PenaltyRecordTable records={[record]} />);
+    expect(screen.getByLabelText('페널티 사유')).toBeInTheDocument();
+
+    rerender(<PenaltyRecordTable records={[createRecord({ id: 2 })]} isLoaded />);
+    expect(screen.queryByLabelText('페널티 사유')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '수정' })).toBeEnabled();
+  });
+
   it('취소하면 편집을 종료하고 아무것도 저장하지 않는다', async () => {
     const user = userEvent.setup();
     const { onUpdate } = renderTable({ records: [createRecord()] });

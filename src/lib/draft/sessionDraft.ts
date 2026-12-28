@@ -12,18 +12,29 @@ function getDraftKey(kind: DraftKind, scope = window.location.pathname): string 
   return `weeth-draft:${kind}:${scope}`;
 }
 
+// 마지막 저장에 실패한 보존 키
+const failedKeys = new Set<string>();
+
+/** 저장소 차단·용량 초과로 보존하지 못한 입력값이 있는지 여부 */
+function hasUnsavedDraft(): boolean {
+  return failedKeys.size > 0;
+}
+
 /** 현재 탭에 입력값 보존. 로그아웃 시 `useLogout`이 sessionStorage와 함께 삭제 */
 function saveDraft<T>(key: string, data: T) {
+  failedKeys.add(key);
   const userId = useUserStore.getState().id;
   if (userId === null) return;
   try {
     sessionStorage.setItem(key, JSON.stringify({ userId, data } satisfies StoredDraft<T>));
+    failedKeys.delete(key);
   } catch {
     // 용량 초과·저장소 차단 시에도 작성은 계속 가능해야 하므로 무시
   }
 }
 
 function clearDraft(key: string) {
+  failedKeys.delete(key);
   try {
     sessionStorage.removeItem(key);
   } catch {
@@ -45,4 +56,4 @@ function readDraft<T>(key: string): T | null {
   return null;
 }
 
-export { clearDraft, getDraftKey, readDraft, saveDraft };
+export { clearDraft, getDraftKey, hasUnsavedDraft, readDraft, saveDraft };

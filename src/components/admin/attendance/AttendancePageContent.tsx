@@ -17,7 +17,13 @@ import { AttendanceSessionCard } from './AttendanceSessionCard';
 import type { AttendanceEdit } from './useAttendanceCard';
 
 function AttendancePageContent() {
-  const { cardinals, setSelectedCardinalId, activeCardinal } = useCardinalSelector();
+  const {
+    cardinals,
+    setSelectedCardinalId,
+    selectCardinalNumber,
+    currentCardinalNumber,
+    activeCardinal,
+  } = useCardinalSelector();
   // 세션별로 저장하지 않은 변경 목록
   const [edits, setEdits] = useState<Record<number, AttendanceEdit[]>>({});
   // 복원하면 카드를 다시 마운트해 수정 상태로 시작
@@ -33,9 +39,11 @@ function AttendancePageContent() {
 
   useFormDraft({
     form: 'attendance',
-    value: isDirty ? edits : null,
+    // 다른 탭에서 기수를 바꿨어도 수정하던 세션이 보이도록 기수도 함께 보존
+    value: isDirty ? { edits, cardinalNumber: currentCardinalNumber } : null,
     onRestore: (draft) => {
-      setEdits(draft);
+      selectCardinalNumber(draft.cardinalNumber);
+      setEdits(draft.edits);
       setRestoreCount((count) => count + 1);
     },
   });

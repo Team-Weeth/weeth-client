@@ -90,4 +90,20 @@ describe('출석 SSE 토큰 만료 처리', () => {
 
     expect(countTokenRequests()).toBe(11);
   });
+
+  it('갱신을 기다리는 동안 구독이 해제되면 네트워크 오류가 나도 다시 연결하지 않는다', async () => {
+    mockStatuses(401, 200);
+    let fail: (error: Error) => void = () => {};
+    jest
+      .mocked(refreshAuthTokens)
+      .mockReturnValue(new Promise<void>((_, reject) => (fail = reject)));
+    await connect();
+    unsubscribe();
+    await jest.advanceTimersByTimeAsync(0);
+    fail(new Error('network'));
+    await jest.advanceTimersByTimeAsync(60_000);
+    unsubscribe = () => {};
+
+    expect(countTokenRequests()).toBe(1);
+  });
 });

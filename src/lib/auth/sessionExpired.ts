@@ -9,7 +9,10 @@ let isLeaving = false;
 
 /** 로그인 만료로 화면을 떠나는 중인지 여부 */
 function isLeavingForSessionExpired() {
-  return isLeaving;
+  if (isLeaving) return true;
+  // 서버 액션의 만료 redirect는 페이지를 새로 열지 않고 주소만 먼저 바뀐 채 이전 화면을 정리
+  const { pathname, search } = window.location;
+  return pathname === '/login' && new URLSearchParams(search).get('expired') === 'true';
 }
 
 /** 브라우저에서 현재 화면을 복귀 경로로 담아 로그인 화면으로 이동 */

@@ -116,7 +116,7 @@ describe('일정·세션 폼 입력값 보존', () => {
 
   it.each<{ target: ScheduleFormTarget; form: string }>([
     {
-      target: { kind: 'create', type: 'SESSION', inPage: true },
+      target: { kind: 'create', type: 'SESSION', inPage: true, cardinalNumber: 7 },
       form: getScheduleDraftForm('SESSION'),
     },
     {

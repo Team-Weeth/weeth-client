@@ -12,7 +12,7 @@ import type { FeedbackChatUserMessage } from '@/types/feedback';
 /** 동아리별 서비스 피드백 채팅 대화와 전송·재전송 동작을 제공한다. */
 function useFeedbackChat(clubId: string) {
   const messages = useFeedbackChatMessages(clubId);
-  const { addUserMessage, setMessageStatus, addReply } = useFeedbackChatActions();
+  const { addUserMessage, setMessageStatus, markDelivered, addReply } = useFeedbackChatActions();
   const { mutateAsync } = useCreateFeedbackMutation();
 
   // mutate의 호출별 콜백은 마지막 호출·마운트된 상태에서만 실행되므로,
@@ -23,6 +23,7 @@ function useFeedbackChat(clubId: string) {
     const minSending = new Promise((resolve) => setTimeout(resolve, FEEDBACK_CHAT_MIN_SENDING_MS));
     mutateAsync(buildFeedbackChatRequest(message)).then(
       async () => {
+        markDelivered(clubId, message.id);
         await minSending;
         setMessageStatus(clubId, message.id, 'sent');
         addReply(clubId, message.id);

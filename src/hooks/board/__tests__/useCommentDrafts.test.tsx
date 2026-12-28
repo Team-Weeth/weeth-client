@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { CommentInput } from '@/components/board/Comment/CommentInput';
 import { CommentDraftContext, useCommentDrafts } from '@/hooks/board/useCommentDrafts';
 import { useUserStore } from '@/stores/useUserStore';
 
-function Comments({ onSubmit }: { onSubmit?: () => boolean }) {
+function Comments({ onSubmit }: { onSubmit?: () => boolean | Promise<boolean> }) {
   const [openTargets, setOpenTargets] = useState<string[]>([]);
   const { contextValue, discardReplies, discardAll } = useCommentDrafts(setOpenTargets);
 
@@ -23,6 +23,7 @@ function Comments({ onSubmit }: { onSubmit?: () => boolean }) {
           placeholder="수정"
           defaultValue="원본"
           draftTarget="edit:8"
+          onSubmit={onSubmit}
           onCancel={() => setOpenTargets([])}
         />
       )}
@@ -105,5 +106,24 @@ describe('useCommentDrafts', () => {
 
     await user.click(screen.getByText('모두 버리기'));
     expect(sessionStorage).toHaveLength(0);
+  });
+
+  it('저장 요청 중 취소하고 다시 편집하면, 앞선 요청이 성공해도 새 보존본을 유지한다', async () => {
+    const user = userEvent.setup();
+    let finish: (ok: boolean) => void = () => {};
+    const onSubmit = () => new Promise<boolean>((resolve) => (finish = resolve));
+    const { unmount } = render(<Comments onSubmit={onSubmit} />);
+    await user.click(screen.getByText('수정 열기'));
+    await user.type(screen.getByPlaceholderText('수정'), ' 추가');
+    await user.click(screen.getByRole('button', { name: '저장' }));
+    await user.click(screen.getByRole('button', { name: '취소' }));
+    await user.click(screen.getByText('수정 열기'));
+    await user.type(screen.getByPlaceholderText('수정'), ' 다시');
+    await act(async () => finish(true));
+    unmount();
+
+    render(<Comments />);
+
+    expect(await screen.findByPlaceholderText('수정')).toHaveValue('원본 다시');
   });
 });

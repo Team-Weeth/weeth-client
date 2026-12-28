@@ -34,6 +34,8 @@ interface PenaltyRecordTableProps extends React.HTMLAttributes<HTMLDivElement> {
   records: PenaltyRecord[];
   /** 수정 중인 사유의 보존 이름. 없으면 보존하지 않음 */
   draftForm?: string;
+  /** 내역 조회가 끝났는지 여부. 조회 전의 빈 목록을 기록 삭제로 오인하지 않기 위함 */
+  isLoaded?: boolean;
   /** 저장에 성공하면 `onSuccess`를 호출해야 편집 행이 닫힘 */
   onUpdate?: (record: PenaltyRecord, next: { reason: string }, onSuccess: () => void) => void;
   isUpdating?: boolean;
@@ -44,6 +46,7 @@ function PenaltyRecordTable({
   className,
   records,
   draftForm,
+  isLoaded = false,
   onUpdate,
   isUpdating = false,
   onDelete,
@@ -62,6 +65,9 @@ function PenaltyRecordTable({
     value: edit && edit.reason !== editingRecord?.reason ? edit : null,
     onRestore: setEdit,
   });
+
+  // 수정하던 기록이 그 사이 삭제되면 취소 버튼이 없어 다른 기록도 수정할 수 없으므로 편집 종료
+  if (isLoaded && edit && !editingRecord) setEdit(null);
 
   const handleStartEdit = (record: PenaltyRecord) => {
     editSessionRef.current += 1;
@@ -226,6 +232,8 @@ function PenaltyRecordEditRow({
           autoFocus
           value={edit.reason}
           onChange={(event) => onEditChange({ reason: event.target.value })}
+          // 저장 요청에 담기지 않은 입력이 성공 후 함께 지워지지 않도록 잠금
+          readOnly={isSaving}
           maxLength={PENALTY_REASON_MAX_LENGTH}
           placeholder={`${isWarning ? '경고' : '페널티'} 사유를 작성해주세요`}
           aria-label="페널티 사유"

@@ -21,6 +21,7 @@ import { useNavigationGuard } from '@/hooks/useNavigationGuard';
 import { getDraftKey, saveDraft } from '@/lib/draft/sessionDraft';
 import { server } from '@/mocks/server';
 import { useClubStore } from '@/stores/useClubStore';
+import { useSelectedCardinalStore } from '@/stores/useSelectedCardinalStore';
 import { mockMatchMedia } from '@/test-utils/browser';
 import { leaveForSessionExpired, resetDrafts } from '@/test-utils/draft';
 import { createQueryClient, createWrapper } from '@/test-utils/query';
@@ -62,6 +63,10 @@ const member = {
 };
 const cardinals = [{ id: 1, cardinalNumber: 7, status: 'IN_PROGRESS' as const }];
 
+/** 다른 탭에서 기수를 바꾼 뒤 새로 연 화면 재현 */
+const selectCardinal = (scope: string, cardinalNumber: number) =>
+  useSelectedCardinalStore.setState({ selections: { [`${CLUB_ID}:${scope}`]: cardinalNumber } });
+
 const renderPage = (ui: React.ReactElement) =>
   render(ui, { wrapper: createWrapper(createQueryClient()) });
 
@@ -70,6 +75,7 @@ describe('어드민 입력값 보존', () => {
     resetDrafts();
     mockMatchMedia(true);
     useClubStore.setState({ clubId: CLUB_ID });
+    useSelectedCardinalStore.getState().reset();
     jest.mocked(useSearchParams).mockReturnValue(new URLSearchParams() as never);
     server.use(
       http.get('*', ({ request }) => {
@@ -170,6 +176,22 @@ describe('어드민 입력값 보존', () => {
     await waitFor(() => expect(sessionStorage).toHaveLength(0));
   });
 
+  it('출석은 다른 탭에서 기수를 바꿨어도 수정하던 기수로 복원한다', async () => {
+    selectCardinal('default', 7);
+    const user = userEvent.setup();
+    const { unmount } = renderPage(<AttendancePageContent />);
+    await user.click(await screen.findByText('11회차'));
+    await user.click(await screen.findByRole('button', { name: '수정' }));
+    await user.click(await screen.findByRole('button', { name: '홍길동 결석' }));
+    leaveForSessionExpired(unmount);
+    selectCardinal('default', 8);
+
+    renderPage(<AttendancePageContent />);
+
+    expect(await screen.findByRole('button', { name: '취소' })).toBeInTheDocument();
+    expect(useSelectedCardinalStore.getState().selections).toEqual({ 'club-1:default': 7 });
+  });
+
   it('게시판 생성 모달을 다시 열고, 닫으면 삭제한다', async () => {
     const user = userEvent.setup();
     const { unmount } = renderPage(<BoardPageContent />);
@@ -261,6 +283,43 @@ describe('어드민 입력값 보존', () => {
     expect(screen.getByRole('dialog')).toHaveTextContent('홍길동');
   });
 
+  it('수정하던 페널티 기록이 삭제됐으면 다른 기록을 수정할 수 있다', async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderPage(<PenaltyPageContent />);
+    await user.click(await screen.findByText('홍길동'));
+    await user.click(
+      await within(await screen.findByRole('dialog')).findByRole('button', { name: '수정' }),
+    );
+    await user.type(screen.getByLabelText('페널티 사유'), ' 추가');
+    leaveForSessionExpired(unmount);
+    server.use(
+      http.get(/penalt/, ({ request }) =>
+        /rule/.test(request.url)
+          ? ok({ penaltyRule: '기존 규정' })
+          : ok({
+              ...member,
+              penalties: [
+                {
+                  penaltyId: 6,
+                  cardinal: 7,
+                  penaltyType: 'PENALTY',
+                  penaltyDescription: '다른 사유',
+                  score: 1,
+                  time: '2026-12-05T10:00:00',
+                },
+              ],
+            }),
+      ),
+    );
+
+    renderPage(<PenaltyPageContent />);
+
+    const dialog = await screen.findByRole('dialog');
+    await within(dialog).findByText('다른 사유');
+    await user.click(within(dialog).getByRole('button', { name: '수정' }));
+    expect(screen.getByLabelText('페널티 사유')).toHaveValue('다른 사유');
+  });
+
   it('포지션 설정은 새 옵션의 id가 겹치지 않게 복원한다', () => {
     const initialOptions = [{ id: '1', name: '개발', color: 'primary' as const }];
     const useEditor = () => useMemberPositionEditor({ initialOptions, onSave: jest.fn() });
@@ -345,7 +404,7 @@ describe('어드민 입력값 보존', () => {
     await waitFor(() => expect(sessionStorage).toHaveLength(0));
   });
 
-  it('다시 연 거래내역 모달은 대시보드 스켈레톤으로 바뀌어도 입력값을 유지한다', async () => {
+  it('다시 연 거래내역 모달은 대시보드 스켈레톤으로 바뀌어도 입력값과 작성하던 기수를 유지한다', async () => {
     jest.mocked(useParams).mockReturnValue({ clubId: CLUB_ID });
     server.use(
       http.get('*/dashboard', () =>
@@ -368,6 +427,7 @@ describe('어드민 입력값 보존', () => {
         }),
       ),
     );
+    selectCardinal('dues', 7);
     const user = userEvent.setup();
     const { unmount } = renderPage(<DuesPageContent />);
     // 스켈레톤이 지나가기 전의 버튼은 곧 사라지므로 대시보드 응답 이후에 클릭
@@ -375,6 +435,7 @@ describe('어드민 입력값 보존', () => {
     await user.click(screen.getByRole('button', { name: '내역 추가' }));
     await user.type(screen.getByLabelText('거래처'), '인프런');
     leaveForSessionExpired(unmount);
+    selectCardinal('dues', 8);
 
     renderPage(<DuesPageContent />);
 
@@ -382,20 +443,29 @@ describe('어드민 입력값 보존', () => {
     expect(await screen.findByText(/2026\.09\./)).toBeInTheDocument();
     await waitFor(() => expect(screen.getByLabelText('거래처')).toHaveValue('인프런'));
     expect(sessionStorage.length).toBeGreaterThan(0);
+    expect(useSelectedCardinalStore.getState().selections).toEqual({ 'club-1:dues': 7 });
   });
 
   it('수정 중이던 거래를 같은 거래로 다시 연다', () => {
     const transaction = { id: 4, direction: 'EXPENSE', amount: 100 } as DuesTransaction;
-    const useModals = () => useDuesTransactionModals({ clubId: CLUB_ID, accountId: 1 });
+    const onCardinalRestore = jest.fn();
+    const useModals = (cardinalNumber = 7) =>
+      useDuesTransactionModals({
+        clubId: CLUB_ID,
+        accountId: 1,
+        cardinalNumber,
+        onCardinalRestore,
+      });
     const wrapper = createWrapper(createQueryClient());
-    const first = renderHook(useModals, { wrapper });
+    const first = renderHook(() => useModals(), { wrapper });
     act(() => first.result.current.openDetailModal(transaction));
     act(() => first.result.current.openEditModal());
     saveDraft(getDraftKey(`form:${getTransactionDraftForm(4)}`), { amount: '200' });
     leaveForSessionExpired(first.unmount);
 
-    const { result } = renderHook(useModals, { wrapper });
+    const { result } = renderHook(() => useModals(8), { wrapper });
 
+    expect(onCardinalRestore).toHaveBeenCalledWith(7);
     expect(result.current.editOpen).toBe(true);
     expect(result.current.addOpen).toBe(false);
     expect(result.current.selectedTransactionId).toBe(4);

@@ -10,7 +10,7 @@ import { notifyDraftRestored } from '@/lib/draft/notifyDraftRestored';
 import { clearDraft, getDraftKey, readDraft, saveDraft } from '@/lib/draft/sessionDraft';
 import { usePostStore } from '@/stores/usePostStore';
 
-/** 이탈을 확인한 뒤 이동이 끝나기를 기다리는 시간. 지나도 화면에 남아 있으면 보존 재개 */
+/** 이탈을 확인한 뒤 이동이 끝나기를 기다리는 시간. 이동이 느릴 수 있어 지난 뒤에도 새로 편집해야 보존 재개 */
 const DISCARD_SETTLE_MS = 3000;
 
 /**
@@ -52,7 +52,6 @@ function usePostDraft(initialize?: () => void) {
       clearTimeout(resumeTimer);
       resumeTimer = setTimeout(() => {
         resumeTimer = undefined;
-        persist();
       }, DISCARD_SETTLE_MS);
     };
 

@@ -51,13 +51,29 @@ describe('toPostDraft', () => {
 });
 
 describe('hasPostChanges', () => {
-  const snapshot = { title: '제목', content: '<p>본문</p>', fileIds: ['1'] };
+  const EMPTY_POST = { board: 2, title: '', content: '', files: [], _snapshot: null };
+  const snapshot = { board: 2, title: '제목', content: '<p>본문</p>', fileIds: ['1'] };
 
   it.each([
-    ['빈 작성 화면', { title: '', content: '<p></p>', files: [], _snapshot: null }, false],
-    ['제목만 입력', { title: '제목', content: '', files: [], _snapshot: null }, true],
+    [
+      '빈 작성 화면',
+      { board: 2, title: '', content: '<p></p>', files: [], _snapshot: null },
+      false,
+    ],
+    ['제목만 입력', { board: 2, title: '제목', content: '', files: [], _snapshot: null }, true],
     ['수정 전 원본', { ...snapshot, files: [createFile({})], _snapshot: snapshot }, false],
     ['첨부를 지운 수정', { ...snapshot, files: [], _snapshot: snapshot }, true],
+    [
+      '게시판만 바꾼 수정',
+      { ...snapshot, board: 3, files: [createFile({})], _snapshot: snapshot },
+      true,
+    ],
+    ['구분선만 넣은 글', { ...EMPTY_POST, content: '<p></p><hr><p></p>' }, true],
+    [
+      '빈 표만 넣은 글',
+      { ...EMPTY_POST, content: '<table><tbody><tr><td><p></p></td></tr></tbody></table>' },
+      true,
+    ],
   ])('%s', (_, state, expected) => {
     expect(hasPostChanges(state)).toBe(expected);
   });

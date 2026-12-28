@@ -50,6 +50,8 @@ function getTransactionDraftForm(transactionId: number | null) {
 
 /** 수정 중이던 거래. 추가는 null */
 interface TransactionDraftTarget {
+  /** 작성하던 장부의 기수. 다른 기수의 장부에 저장하지 않기 위함 */
+  cardinalNumber: number | null;
   transaction: DuesTransaction | null;
   values?: Partial<TransactionFormData>;
 }
@@ -57,6 +59,8 @@ interface TransactionDraftTarget {
 interface UseDuesTransactionModalsParams {
   clubId: string;
   accountId: number | null;
+  cardinalNumber: number | null;
+  onCardinalRestore: (cardinalNumber: number) => void;
   /** 총 회비 등록 시작 월 (YYYY-MM). 거래 일자 최소값 계산에 사용. */
   startYearMonth?: string;
 }
@@ -65,6 +69,8 @@ interface UseDuesTransactionModalsParams {
 function useDuesTransactionModals({
   clubId,
   accountId,
+  cardinalNumber,
+  onCardinalRestore,
   startYearMonth,
 }: UseDuesTransactionModalsParams) {
   const [addOpen, setAddOpen] = useState(false);
@@ -74,8 +80,10 @@ function useDuesTransactionModals({
   const [editingValues, setEditingValues] = useState<Partial<TransactionFormData>>();
 
   const getDraftTarget = (): TransactionDraftTarget | null => {
-    if (addOpen) return { transaction: null };
-    if (editOpen) return { transaction: selectedTransaction, values: editingValues };
+    if (addOpen) return { cardinalNumber, transaction: null };
+    if (editOpen) {
+      return { cardinalNumber, transaction: selectedTransaction, values: editingValues };
+    }
     return null;
   };
 
@@ -83,7 +91,8 @@ function useDuesTransactionModals({
     owner: 'transaction',
     target: getDraftTarget(),
     getFormName: ({ transaction }) => getTransactionDraftForm(transaction?.id ?? null),
-    onReopen: ({ transaction, values }) => {
+    onReopen: ({ cardinalNumber: draftCardinalNumber, transaction, values }) => {
+      if (draftCardinalNumber !== null) onCardinalRestore(draftCardinalNumber);
       if (!transaction) {
         setAddOpen(true);
         return;

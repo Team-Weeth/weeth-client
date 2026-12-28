@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { isLeavingForSessionExpired } from '@/lib/auth/sessionExpired';
+import { hasUnsavedDraft } from '@/lib/draft/sessionDraft';
 
 interface UseNavigationGuardOptions {
   enabled: boolean;
@@ -97,7 +98,7 @@ function useNavigationGuard({ enabled, isDraftPreserved = false }: UseNavigation
 
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       if (!enabledRef.current) return;
-      if (isDraftPreservedRef.current && isLeavingForSessionExpired()) return;
+      if (isDraftPreservedRef.current && isLeavingForSessionExpired() && !hasUnsavedDraft()) return;
       e.preventDefault();
     };
 

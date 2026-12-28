@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation';
 import AddIcon from '@/assets/icons/add.svg';
 import DeleteIcon from '@/assets/icons/delete.svg';
 import { useReopenDraftForm } from '@/hooks/draft/useReopenDraftForm';
-import { ADD_PROFILE_DRAFT_FORM } from '@/hooks/mypage/useAddProfileFlow';
+import { TUTORIAL_PROFILE_DRAFT_FORM } from '@/hooks/mypage/useAddProfileFlow';
 import { HOME_PROFILE_ADD_DRAFT_OWNER } from '@/constants/home/tutorial';
 import { useHomeQuery } from '@/hooks/home';
 import { useUpdateClubProfileAssignmentsMutation } from '@/hooks/mutations/mypage/useMultiProfileMutations';
@@ -40,7 +40,7 @@ function HomeProfileSetupModal({ open, onOpenChange }: HomeProfileSetupModalProp
   useReopenDraftForm({
     owner: HOME_PROFILE_ADD_DRAFT_OWNER,
     target: addProfileModalOpen ? true : null,
-    getFormName: () => ADD_PROFILE_DRAFT_FORM,
+    getFormName: () => TUTORIAL_PROFILE_DRAFT_FORM,
     onReopen: () => setAddProfileModalOpen(true),
   });
 
@@ -195,8 +195,9 @@ function HomeProfileSetupModal({ open, onOpenChange }: HomeProfileSetupModalProp
         </DialogContent>
       </Dialog>
 
+      {/* 로그인 후 바로 다시 열리면 수정할 프로필을 알기 전이라 새 프로필이 생성되므로 조회가 끝난 뒤 표시 */}
       <AddProfileModal
-        open={addProfileModalOpen}
+        open={addProfileModalOpen && !summaryQuery.isPending}
         onOpenChange={setAddProfileModalOpen}
         tutorialMode
         initialSelectedClubIds={[clubId]}

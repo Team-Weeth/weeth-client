@@ -14,11 +14,18 @@ describe('로그인 후 복귀 경로', () => {
     expect(getPostLoginUrl({ redirectPath })).toBe(original);
   });
 
-  it.each(['//evil.com', '/\\evil.com', '/\t/evil.com', 'https://evil.com', '', undefined])(
-    '외부로 나가는 경로 %p는 허브로 대체한다',
-    (path) => {
-      expect(isSafeRedirectPath(path)).toBe(false);
-      expect(getPostLoginUrl({ redirectPath: path })).toBe('/hub');
-    },
-  );
+  it.each([
+    '//evil.com',
+    '/\\evil.com',
+    '/\t/evil.com',
+    '//internal.invalid/board',
+    '/\\internal.invalid/board',
+    '/\t\n/internal.invalid/board',
+    'https://evil.com',
+    '',
+    undefined,
+  ])('외부로 나가는 경로 %p는 허브로 대체한다', (path) => {
+    expect(isSafeRedirectPath(path)).toBe(false);
+    expect(getPostLoginUrl({ redirectPath: path })).toBe('/hub');
+  });
 });

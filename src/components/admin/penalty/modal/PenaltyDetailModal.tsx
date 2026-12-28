@@ -23,6 +23,7 @@ interface PenaltyDetailModalProps {
   onOpenChange: (open: boolean) => void;
   member: PenaltyMember | null;
   records: PenaltyRecord[];
+  isRecordsLoaded?: boolean;
   cardinalNumber: number | null;
   onUpdateRecord?: PenaltyRecordTableProps['onUpdate'];
   isUpdatingRecord?: boolean;
@@ -34,6 +35,7 @@ function PenaltyDetailModal({
   onOpenChange,
   member,
   records,
+  isRecordsLoaded,
   cardinalNumber,
   onUpdateRecord,
   isUpdatingRecord,
@@ -66,6 +68,7 @@ function PenaltyDetailModal({
           />
           <PenaltyRecordTable
             records={cardinalRecords}
+            isLoaded={isRecordsLoaded}
             draftForm={getPenaltyRecordDraftForm(member.id)}
             onUpdate={onUpdateRecord}
             isUpdating={isUpdatingRecord}

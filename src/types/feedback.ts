@@ -29,6 +29,8 @@ export interface FeedbackChatUserMessage {
   role: 'user';
   content: string;
   status: FeedbackChatMessageStatus;
+  /** 서버가 받았는지 여부. `status`는 최소 표시 시간 때문에 성공 후에도 잠시 `sending` */
+  isDelivered?: boolean;
 }
 
 /** 전송 성공 후 이어서 보여주는 봇 답장 */

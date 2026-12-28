@@ -98,8 +98,9 @@ async function refreshAndReconnect(clubId: string, conn: SSEConnection): Promise
   try {
     await refreshAuthTokens();
   } catch (error) {
+    if (conn.subscriberCount === 0) return;
     if (!isRefreshRejected(error)) throw error;
-    if (conn.subscriberCount > 0) redirectToSessionExpiredLogin();
+    redirectToSessionExpiredLogin();
     return;
   }
 

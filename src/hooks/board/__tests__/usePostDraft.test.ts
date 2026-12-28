@@ -91,17 +91,18 @@ describe('usePostDraft', () => {
     expect(sessionStorage).toHaveLength(0);
   });
 
-  it('이탈을 확인했지만 이동하지 못하고 남아 있으면 다시 보존한다', () => {
+  it('이탈을 확인한 뒤 이동이 3초 넘게 걸려도 버린 글을 다시 저장하지 않고, 새로 편집하면 보존한다', () => {
     jest.useFakeTimers();
-    const first = renderHook(() => usePostDraft());
+    const { result } = renderHook(() => usePostDraft());
     writePost('제목');
-    first.result.current.discardDraft();
-    act(() => jest.advanceTimersByTime(3000));
-    jest.useRealTimers();
-    leaveAndReturn(first.unmount);
+    sessionStorage.clear();
+    result.current.discardDraft();
+    act(() => jest.advanceTimersByTime(10_000));
+    expect(sessionStorage).toHaveLength(0);
 
-    renderHook(() => usePostDraft());
-    expect(usePostStore.getState().title).toBe('제목');
+    writePost('제목 추가');
+    jest.useRealTimers();
+    expect(sessionStorage).toHaveLength(1);
   });
 
   it('업로드가 끝난 첨부만 복원하고 업로드 중이던 이미지는 본문에서도 제거한다', () => {

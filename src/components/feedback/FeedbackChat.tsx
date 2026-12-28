@@ -21,7 +21,7 @@ function FeedbackChat({ clubId, open, onOpenChange }: FeedbackChatProps) {
   // 전송하면 입력창이 바로 비워지므로, 응답을 받지 못한 메시지도 함께 보존
   const unsentMessages = messages.filter(
     (message): message is FeedbackChatUserMessage =>
-      message.role === 'user' && message.status !== 'sent',
+      message.role === 'user' && message.status !== 'sent' && !message.isDelivered,
   );
 
   useFormDraft({

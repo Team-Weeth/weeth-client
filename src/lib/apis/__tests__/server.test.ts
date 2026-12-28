@@ -1,17 +1,19 @@
 /** @jest-environment node */
 
 import { cookies, headers } from 'next/headers';
+import { redirect } from 'next/navigation';
 
 import { apiServer } from '@/lib/apis/server';
 
 jest.mock('next/headers', () => ({ cookies: jest.fn(), headers: jest.fn() }));
-jest.mock('next/navigation', () => ({
-  redirect: (url: string) => {
-    throw new Error(`redirect:${url}`);
-  },
-}));
 
 const RETURN_PATH = encodeURIComponent('/club1/board?q=1');
+
+beforeEach(() => {
+  jest.mocked(redirect).mockImplementation((url) => {
+    throw new Error(`redirect:${url}`);
+  });
+});
 
 function mockRequest(tokens: Record<string, string>, extraHeaders: Record<string, string> = {}) {
   const store = new Map(Object.entries(tokens));

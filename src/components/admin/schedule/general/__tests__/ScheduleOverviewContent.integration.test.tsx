@@ -1,6 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ScheduleOverviewContent } from '@/components/admin/schedule/general/ScheduleOverviewContent';
+import { createEmptyScheduleForm } from '@/utils/admin/scheduleFormUtils';
+import { getScheduleDraftForm } from '@/hooks/admin/useReopenScheduleForm';
+import { createQueryClient, createWrapper } from '@/test-utils/query';
+import { getDraftKey, saveDraft } from '@/lib/draft/sessionDraft';
+import { useUserStore } from '@/stores/useUserStore';
 import type { Schedule } from '@/types/admin/schedule';
 import type { AdminSessionGroup } from '@/types/admin/session';
 
@@ -23,13 +28,17 @@ jest.mock('@/components/admin/schedule/general/MobileScheduleOverview', () => ({
 const mockSetSelectedCardinalId = jest.fn();
 const mockDeleteSchedule = jest.fn();
 jest.mock('@/hooks/queries/admin/useAdminScheduleQueries', () => ({
+  ...jest.requireActual('@/hooks/queries/admin/useAdminScheduleQueries'),
   useAdminMonthlySchedules: jest.fn(),
   useAdminMonthlySessionList: jest.fn(),
   useDeleteSchedule: () => ({ mutate: mockDeleteSchedule }),
 }));
 
+const mockSelectCardinalNumber = jest.fn();
 jest.mock('@/hooks/useCardinalSelector', () => ({
   useCardinalSelector: () => ({
+    selectCardinalNumber: mockSelectCardinalNumber,
+    currentCardinalNumber: 8,
     cardinals: [
       { id: 1, cardinalNumber: 7 },
       { id: 2, cardinalNumber: 8 },
@@ -266,5 +275,27 @@ describe('ScheduleOverviewContent (integration)', () => {
 
     expect(screen.getByText(/일반 일정 5/)).toBeInTheDocument();
     expect(screen.getByText(/세션 3/)).toBeInTheDocument();
+  });
+});
+
+describe('입력 중이던 일정 생성 복원', () => {
+  afterEach(() => sessionStorage.clear());
+
+  it('작성하던 기수를 다시 선택해 다른 기수에 저장되지 않게 한다', () => {
+    useUserStore.setState({ id: 1 });
+    saveDraft(getDraftKey('target:schedule-form'), {
+      kind: 'create',
+      type: 'EVENT',
+      inPage: false,
+      cardinalNumber: 7,
+    });
+    saveDraft(getDraftKey(`form:${getScheduleDraftForm('EVENT')}`), {
+      ...createEmptyScheduleForm(),
+      title: '쓰던 일정',
+    });
+
+    render(<ScheduleOverviewContent />, { wrapper: createWrapper(createQueryClient()) });
+
+    expect(mockSelectCardinalNumber).toHaveBeenCalledWith(7);
   });
 });

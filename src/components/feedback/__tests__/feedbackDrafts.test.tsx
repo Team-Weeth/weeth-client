@@ -97,4 +97,28 @@ describe('피드백 입력값 보존', () => {
     await user.click(screen.getByText('열기'));
     expect(getChatInput()).toHaveValue('');
   });
+
+  it('전송에 성공한 메시지는 표시 지연 중에 만료돼도 실패로 복원하지 않는다', async () => {
+    server.use(
+      http.post('/api/proxy/clubs/:clubId/feedbacks', () =>
+        HttpResponse.json({ code: 200, message: '성공', data: null }),
+      ),
+    );
+    const user = userEvent.setup();
+    const { unmount } = renderWithQuery(<Chat />);
+    await user.click(screen.getByText('열기'));
+    await user.type(getChatInput(), '보낸 의견{Enter}');
+    await waitFor(() =>
+      expect(useFeedbackChatStore.getState().conversations['club-1'][0]).toMatchObject({
+        status: 'sending',
+        isDelivered: true,
+      }),
+    );
+    leaveChat(unmount);
+
+    renderWithQuery(<Chat />);
+
+    expect(screen.queryByText('보낸 의견')).not.toBeInTheDocument();
+    expect(useFeedbackChatStore.getState().conversations['club-1']).toBeUndefined();
+  });
 });

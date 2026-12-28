@@ -26,6 +26,7 @@ export interface UploadFileItem {
 }
 
 interface Snapshot {
+  board: number;
   title: string;
   content: string;
   fileIds: string[];
@@ -131,7 +132,7 @@ export const usePostStore = create(
                 isFileReferencedInContent(f, post.content) ||
                 isAttachmentNodeInContent(f, post.content),
             })),
-            _snapshot: { title: post.title, content: post.content, fileIds },
+            _snapshot: { board: post.boardId, title: post.title, content: post.content, fileIds },
           },
           false,
           'initFromDetail',

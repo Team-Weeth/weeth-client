@@ -1,6 +1,10 @@
 'use client';
 
-import { useAddProfileFlow } from '@/hooks/mypage';
+import {
+  ADD_PROFILE_DRAFT_FORM,
+  TUTORIAL_PROFILE_DRAFT_FORM,
+  useAddProfileFlow,
+} from '@/hooks/mypage/useAddProfileFlow';
 import {
   useCreateMultiProfileMutation,
   useUpdateMultiProfileMutation,
@@ -49,6 +53,7 @@ function AddProfileModal({
     {
       initialSelectedClubIds,
       isOpen: open,
+      draftForm: tutorialMode ? TUTORIAL_PROFILE_DRAFT_FORM : ADD_PROFILE_DRAFT_FORM,
     },
   );
   const createMultiProfileMutation = useCreateMultiProfileMutation();

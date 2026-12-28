@@ -9,22 +9,24 @@ interface PostDraft {
 
 /** 저장되지 않은 변경 여부. 수정 화면은 원본(`_snapshot`) 대비, 작성 화면은 입력 유무로 판정 */
 function hasPostChanges({
+  board,
   title,
   content,
   files,
   _snapshot: snapshot,
-}: Pick<PostState, 'title' | 'content' | 'files' | '_snapshot'>): boolean {
+}: Pick<PostState, 'board' | 'title' | 'content' | 'files' | '_snapshot'>): boolean {
   if (snapshot) {
     return (
+      board !== snapshot.board ||
       title !== snapshot.title ||
       content !== snapshot.content ||
       files.map((f) => f.id).join(',') !== snapshot.fileIds.join(',')
     );
   }
 
-  // Tiptap은 빈 에디터에서도 '<p></p>' 등의 HTML을 반환하므로 태그를 제거
-  const hasText = !!content.replace(/<[^>]*>/g, '').trim();
-  return title.length > 0 || hasText || files.length > 0;
+  // Tiptap은 빈 에디터에서도 '<p></p>' 등의 HTML을 반환하므로 태그를 제거하되, 글자 없이도 내용인 구분선·표는 인정
+  const hasContent = /<(hr|table)\b/i.test(content) || !!content.replace(/<[^>]*>/g, '').trim();
+  return title.length > 0 || hasContent || files.length > 0;
 }
 
 /** 업로드 전 파일의 `blob:` 주소는 페이지를 벗어나면 무효이므로 해당 노드 제거 */

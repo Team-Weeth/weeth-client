@@ -71,8 +71,14 @@ const FILTER_CHIPS: { key: ScheduleType; label: string }[] = [
 function ScheduleOverviewContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { cardinals, activeCardinal, latestCardinal, setSelectedCardinalId } =
-    useCardinalSelector();
+  const {
+    cardinals,
+    activeCardinal,
+    latestCardinal,
+    setSelectedCardinalId,
+    selectCardinalNumber,
+    currentCardinalNumber,
+  } = useCardinalSelector();
 
   const {
     year: currentYear,
@@ -112,7 +118,14 @@ function ScheduleOverviewContent() {
   const [isEditingInPage, setIsEditingInPage] = useState(false);
 
   const getFormTarget = (): ScheduleFormTarget | null => {
-    if (isCreateOpen) return { kind: 'create', type: createType, inPage: isCreatingInPage };
+    if (isCreateOpen) {
+      return {
+        kind: 'create',
+        type: createType,
+        inPage: isCreatingInPage,
+        cardinalNumber: currentCardinalNumber,
+      };
+    }
     if (editTarget) return { kind: 'schedule', schedule: editTarget, inPage: isEditingInPage };
     if (editSessionTarget) {
       return {
@@ -127,6 +140,7 @@ function ScheduleOverviewContent() {
 
   useReopenScheduleForm(getFormTarget(), (target) => {
     if (target.kind === 'create') {
+      selectCardinalNumber(target.cardinalNumber);
       setCreateType(target.type);
       setIsCreatingInPage(target.inPage);
       setIsCreateOpen(true);

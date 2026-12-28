@@ -30,7 +30,13 @@ import { toMonthLabel, toPeriodLabel } from '@/utils/shared/date';
 
 function DuesPageContent() {
   const [activeMonth, setActiveMonth] = useState('');
-  const { cardinals, setSelectedCardinalId, activeCardinal } = useCardinalSelector({
+  const {
+    cardinals,
+    setSelectedCardinalId,
+    selectCardinalNumber,
+    currentCardinalNumber,
+    activeCardinal,
+  } = useCardinalSelector({
     autoSelectLatest: true,
     scope: 'dues',
   });
@@ -60,6 +66,8 @@ function DuesPageContent() {
   const modals = useDuesTransactionModals({
     clubId,
     accountId,
+    cardinalNumber: currentCardinalNumber,
+    onCardinalRestore: selectCardinalNumber,
     startYearMonth: dashboard?.period.startYearMonth,
   });
 

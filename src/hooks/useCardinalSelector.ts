@@ -2,6 +2,7 @@
 
 import { useCardinals } from '@/hooks/queries';
 import { useClubId } from '@/stores';
+import { useClubStore } from '@/stores/useClubStore';
 import {
   useSelectedCardinalNumber,
   useSelectedCardinalActions,
@@ -52,10 +53,20 @@ function useCardinalSelector({
     if (target) select(clubId, scope, target.cardinalNumber);
   };
 
+  /** 기수 목록을 받기 전에도 쓸 수 있는 선택. 보존한 입력값을 작성하던 기수로 되돌릴 때 사용 */
+  const selectCardinalNumber = (cardinalNumber: number | null) => {
+    // 첫 effect에서 호출되면 렌더 시점의 clubId가 아직 비어 있을 수 있어 스토어에서 직접 조회
+    const currentClubId = useClubStore.getState().clubId;
+    if (currentClubId) select(currentClubId, scope, cardinalNumber);
+  };
+
   return {
     cardinals,
     selectedCardinalId: activeCardinal?.id ?? null,
     setSelectedCardinalId,
+    selectCardinalNumber,
+    /** 목록을 받기 전에는 저장된 선택값. `null`은 전체이거나 선택한 적 없음 */
+    currentCardinalNumber: activeCardinal?.cardinalNumber ?? selectedCardinalNumber ?? null,
     activeCardinal,
     latestCardinal,
     isLoading: isPending || (isFetching && cardinals.length === 0),

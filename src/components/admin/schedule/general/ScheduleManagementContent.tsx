@@ -56,8 +56,15 @@ import type { ScheduleDetail } from '@/types/calendar';
 
 function ScheduleManagementContent() {
   const clubId = useClubId();
-  const { cardinals, selectedCardinalId, setSelectedCardinalId, activeCardinal, latestCardinal } =
-    useCardinalSelector();
+  const {
+    cardinals,
+    selectedCardinalId,
+    setSelectedCardinalId,
+    activeCardinal,
+    latestCardinal,
+    selectCardinalNumber,
+    currentCardinalNumber,
+  } = useCardinalSelector();
   const { year, month, prev, next, goToToday, goToYearMonth } = useMonthNavigator();
 
   const [searchValue, setSearchValue] = useState('');
@@ -84,13 +91,21 @@ function ScheduleManagementContent() {
   const isMobileDetailOpen = detailTarget !== null && !isTablet;
 
   const getFormTarget = (): ScheduleFormTarget | null => {
-    if (isCreateOpen) return { kind: 'create', type: createType, inPage: isCreatingInPage };
+    if (isCreateOpen) {
+      return {
+        kind: 'create',
+        type: createType,
+        inPage: isCreatingInPage,
+        cardinalNumber: currentCardinalNumber,
+      };
+    }
     if (editTarget) return { kind: 'schedule', schedule: editTarget, parentGroup, inPage: false };
     return null;
   };
 
   useReopenScheduleForm(getFormTarget(), (target) => {
     if (target.kind === 'create') {
+      selectCardinalNumber(target.cardinalNumber);
       setCreateType(target.type);
       setIsCreatingInPage(target.inPage);
       setIsCreateOpen(true);

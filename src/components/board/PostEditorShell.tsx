@@ -37,13 +37,14 @@ function PostEditorShell({
   draftContent,
   onDiscardDraft,
 }: PostEditorShellProps) {
+  const board = usePostStore((s) => s.board);
   const title = usePostStore((s) => s.title);
   const content = usePostStore((s) => s.content);
   const files = usePostStore((s) => s.files);
   const snapshot = usePostStore((s) => s._snapshot);
 
   const { open, onConfirm, onCancel, allowNavigation } = useNavigationGuard({
-    enabled: hasPostChanges({ title, content, files, _snapshot: snapshot }),
+    enabled: hasPostChanges({ board, title, content, files, _snapshot: snapshot }),
     isDraftPreserved: !!onDiscardDraft,
   });
 

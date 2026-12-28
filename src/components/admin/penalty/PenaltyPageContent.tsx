@@ -59,7 +59,7 @@ function PenaltyPageContent() {
   const visibleMembers = memberPage?.members ?? [];
   const totalPages = memberPage?.totalPages ?? 1;
 
-  const { data: detailRecords = [] } = useAdminMemberPenaltyDetail(
+  const { data: detailRecords = [], isSuccess: isDetailLoaded } = useAdminMemberPenaltyDetail(
     detailMember?.clubMemberId ?? null,
   );
   // 규정 입력 폼은 마운트 시점의 값으로 초안을 잡으므로, 규정을 받은 뒤에 모달을 연다.
@@ -213,6 +213,7 @@ function PenaltyPageContent() {
         }}
         member={detailMember}
         records={detailRecords}
+        isRecordsLoaded={isDetailLoaded}
         cardinalNumber={activeCardinal}
         onUpdateRecord={updateRecord}
         isUpdatingRecord={isUpdatingRecord}
