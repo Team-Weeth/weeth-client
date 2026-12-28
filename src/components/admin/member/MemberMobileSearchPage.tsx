@@ -8,6 +8,7 @@ import AdminCloseIcon from '@/assets/icons/admin/ic_admin_close.svg';
 import { Icon } from '@/components/ui/Icon';
 import { cn } from '@/lib/cn';
 import type { Member } from '@/types/admin/member';
+import type { SelectionBanAction } from '@/utils/admin/memberBulkActions';
 import type { MemberSortBy } from '@/utils/admin/memberPageUtils';
 import { MemberCardList } from './MemberCardList';
 import { MemberTable } from './MemberTable';
@@ -25,6 +26,7 @@ interface MemberMobileSearchPageProps extends HTMLAttributes<HTMLDivElement> {
   totalPages: number;
   sortBy: MemberSortBy;
   selectedIds: Set<string>;
+  selectionBanAction?: SelectionBanAction;
   onPageChange: (page: number) => void;
   onToggleSort: () => void;
   onSelectionChange: (ids: Set<string>) => void;
@@ -45,6 +47,7 @@ function MemberMobileSearchPage({
   totalPages,
   sortBy,
   selectedIds,
+  selectionBanAction,
   onPageChange,
   onToggleSort,
   onSelectionChange,
@@ -108,6 +111,7 @@ function MemberMobileSearchPage({
               totalPages={totalPages}
               sortBy={sortBy}
               selectedIds={selectedIds}
+              selectionBanAction={selectionBanAction}
               onPageChange={onPageChange}
               onToggleSort={onToggleSort}
               onSelectionChange={onSelectionChange}
@@ -120,6 +124,7 @@ function MemberMobileSearchPage({
               page={page}
               totalPages={totalPages}
               selectedIds={selectedIds}
+              selectionBanAction={selectionBanAction}
               onPageChange={onPageChange}
               onSelectionChange={onSelectionChange}
               onMemberAction={onMemberAction}

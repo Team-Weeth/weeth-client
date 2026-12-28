@@ -131,6 +131,7 @@ function MemberPageContent() {
     selectedIds,
     selectedMembers,
     selectedCount,
+    selectionBanAction,
     selectedClubMemberIds,
     selectedMemberCardinals,
     clearSelection,
@@ -286,6 +287,7 @@ function MemberPageContent() {
                 totalPages={isMobile ? mobileTotalPages : totalPages}
                 onPageChange={setPage}
                 selectedIds={selectedIds}
+                selectionBanAction={selectionBanAction}
                 onSelectionChange={handleSelectionChange}
                 onMemberAction={handleMemberAction}
                 listFooter={mobileViewMode === 'table' ? mobileSentinel : null}
@@ -303,6 +305,7 @@ function MemberPageContent() {
                   onToggleSort={toggleSort}
                   onPageChange={setPage}
                   selectedIds={selectedIds}
+                  selectionBanAction={selectionBanAction}
                   onSelectionChange={handleSelectionChange}
                   onMemberAction={handleMemberAction}
                 />
@@ -327,6 +330,7 @@ function MemberPageContent() {
             onToggleSort={toggleSort}
             onPageChange={setPage}
             selectedIds={selectedIds}
+            selectionBanAction={selectionBanAction}
             onSelectionChange={handleSelectionChange}
             onMemberAction={handleMemberAction}
             listFooter={!isSearching && <div ref={sentinelRef} className="h-px w-full shrink-0" />}

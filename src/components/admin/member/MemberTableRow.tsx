@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 
 import AdminMeatballIcon from '@/assets/icons/admin/ic_admin_meatball.svg';
 import { CardinalTagList } from '@/components/admin/CardinalTagList';
-import { SelectionCheckbox } from '@/components/admin/SelectionCheckbox';
+import { MemberSelectionCheckbox } from '@/components/admin/member/MemberSelectionCheckbox';
 import { TableTextCell } from '@/components/admin/TableTextCell';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Icon } from '@/components/ui/Icon';
@@ -25,6 +25,7 @@ interface MemberTableRowProps {
   onPositionChange: (option: MemberPositionOption | null) => void;
   onAddPosition?: () => void;
   selected: boolean;
+  selectionDisabled?: boolean;
   onToggle: (id: string) => void;
   onMemberAction?: (member: Member) => void;
   showStickyShadow?: boolean;
@@ -46,6 +47,7 @@ function MemberTableRow({
   onPositionChange,
   onAddPosition,
   selected,
+  selectionDisabled = false,
   onToggle,
   onMemberAction,
   showStickyShadow = false,
@@ -74,8 +76,9 @@ function MemberTableRow({
           'max-tablet:sticky max-tablet:left-0 max-tablet:z-20 max-tablet:h-12 max-tablet:w-12 max-tablet:min-w-12 max-tablet:bg-inherit max-tablet:pl-200',
         )}
       >
-        <SelectionCheckbox
+        <MemberSelectionCheckbox
           checked={selected}
+          disabled={selectionDisabled}
           ariaLabel={`${member.name} ${member.studentId} 선택`}
           onClick={(e) => {
             e.stopPropagation();

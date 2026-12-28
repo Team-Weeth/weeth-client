@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import type { Member } from '@/types/admin/member';
+import { getBulkBanAction } from '@/utils/admin/memberBulkActions';
 import { getMemberIds, getSelectedMemberCardinals } from '@/utils/admin/memberPageUtils';
 
 function useMemberSelection(members: Member[]) {
@@ -11,6 +12,7 @@ function useMemberSelection(members: Member[]) {
     selectedIds.has(member.id),
   );
   const selectedCount = selectedMembers.length;
+  const selectionBanAction = getBulkBanAction(selectedMembers);
   const selectedClubMemberIds = getMemberIds(selectedMembers);
   const selectedMemberCardinals = getSelectedMemberCardinals(selectedMembers);
 
@@ -45,6 +47,7 @@ function useMemberSelection(members: Member[]) {
     selectedMemberById,
     selectedMembers,
     selectedCount,
+    selectionBanAction,
     selectedClubMemberIds,
     selectedMemberCardinals,
     clearSelection,
