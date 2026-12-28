@@ -264,7 +264,8 @@ function MemberPageContent() {
           {/* Main content */}
           <div
             className={cn(
-              'max-tablet:min-h-0 max-tablet:flex-1 flex min-h-0 flex-col p-700',
+              // tablet:pb-32: 하단 선택 바(바닥에서 40px + 높이 62px)가 올라와도 목록 끝까지 볼 수 있는 여백
+              'max-tablet:min-h-0 max-tablet:flex-1 tablet:pb-32 flex min-h-0 flex-col p-700',
               // 카드 뷰는 바깥이 세로 스크롤을 맡고, 표 뷰는 표 래퍼가 직접 스크롤한다.
               mobileViewMode === 'card'
                 ? 'max-tablet:overflow-y-auto max-tablet:p-450'
