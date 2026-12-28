@@ -1,3 +1,4 @@
+import { BAN_CONFIRM_DESCRIPTION } from '@/constants/admin/memberTopBar.constants';
 import type { ClubMemberRole, Member, MemberStatus } from '@/types/admin/member';
 
 export function getPersonalInfo(member: Member) {
@@ -37,6 +38,7 @@ interface FooterAction {
   title: string;
   description?: string;
   handler?: () => void;
+  disabled?: boolean;
 }
 
 export function getFooterActions({
@@ -52,11 +54,12 @@ export function getFooterActions({
   const actions: FooterAction[] = [
     {
       id: 'changeRole',
-      label: isAdmin ? '사용자로 변경' : '운영진으로 변경',
+      label: isAdmin ? '부원으로 변경' : '운영진으로 변경',
       title: isAdmin
-        ? '1명의 멤버 역할을 사용자로\n변경하시겠습니까?'
+        ? '1명의 멤버 역할을 부원으로\n변경하시겠습니까?'
         : '1명의 멤버 역할을 운영진으로\n변경하시겠습니까?',
       handler: onChangeRole,
+      disabled: isBanned,
     },
     isBanned
       ? {
@@ -69,7 +72,7 @@ export function getFooterActions({
           id: 'ban',
           label: '유저 추방',
           title: '선택한 유저를 추방하시겠어요?',
-          description: '신중히 확인 후 진행해 주세요.',
+          description: BAN_CONFIRM_DESCRIPTION,
           handler: onBan,
         },
   ];
@@ -81,6 +84,7 @@ export function getFooterActions({
       title: '해당 멤버에게\n리더 권한을 이양하시겠습니까?',
       description: '리더는 동아리별로\n1명만 지정할 수 있습니다',
       handler: onTransferLead,
+      disabled: isBanned,
     });
   }
 

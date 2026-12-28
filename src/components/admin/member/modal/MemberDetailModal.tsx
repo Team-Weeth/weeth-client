@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import AdminCloseIcon from '@/assets/icons/admin/ic_admin_close.svg';
 import { getFooterActions } from '@/constants/admin/memberDetailModal.constants';
 import { isMemberStateAction } from '@/constants/admin/memberTopBar.constants';
+import { cn } from '@/lib/cn';
 import type { FooterAction } from '@/constants/admin/memberDetailModal.constants';
 import type { Member } from '@/types/admin/member';
 import {
@@ -42,6 +43,9 @@ function MemberDetailModal({
 
   const handleClose = () => onOpenChange(false);
 
+  // 추방된 멤버는 복구만 가능
+  const isBanned = member.status === 'BANNED';
+
   const footerActions = getFooterActions({
     memberRole: member.memberRole,
     status: member.status,
@@ -51,27 +55,9 @@ function MemberDetailModal({
     onTransferLead,
   });
 
-  const actionNodes = footerActions.map((action) => (
-    <FooterActionDialog key={action.id} action={action} />
-  ));
-
-  if (onChangePosition) {
-    // 상단 선택 바와 동일하게 포지션 변경은 유저 추방/복구 앞에 배치한다.
-    const memberStateIndex = footerActions.findIndex(isMemberStateAction);
-    actionNodes.splice(
-      memberStateIndex === -1 ? actionNodes.length : memberStateIndex,
-      0,
-      <Button
-        key="changePosition"
-        variant="secondary"
-        size="md"
-        className="rounded-sm"
-        onClick={onChangePosition}
-      >
-        포지션 변경
-      </Button>,
-    );
-  }
+  // 유저 추방/복구는 다른 변경 버튼과 구분해 맨 오른쪽에 배치
+  const memberStateAction = footerActions.find(isMemberStateAction);
+  const mainActions = footerActions.filter((action) => action !== memberStateAction);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -102,16 +88,36 @@ function MemberDetailModal({
 
         <div className="bg-container-neutral flex flex-wrap items-center justify-between gap-200 px-700 py-500">
           <div className="flex flex-wrap items-center gap-200">
-            {actionNodes}
+            {mainActions.map((action) => (
+              <FooterActionDialog key={action.id} action={action} />
+            ))}
+            {onChangePosition && (
+              <Button
+                variant="secondary"
+                size="md"
+                className="rounded-sm"
+                disabled={isBanned}
+                onClick={onChangePosition}
+              >
+                포지션 변경
+              </Button>
+            )}
             {onChangeCardinals && (
               <Button
                 variant="secondary"
                 size="md"
                 className="rounded-sm"
+                disabled={isBanned}
                 onClick={onChangeCardinals}
               >
                 기수 변경
               </Button>
+            )}
+            {memberStateAction && (
+              <div className="flex items-center gap-200">
+                <div aria-hidden className="bg-line h-5 w-px shrink-0" />
+                <FooterActionDialog action={memberStateAction} />
+              </div>
             )}
           </div>
 
@@ -125,7 +131,7 @@ function MemberDetailModal({
 }
 
 function FooterActionDialog({ action }: { action: FooterAction }) {
-  const { id, label, title, description, handler } = action;
+  const { id, label, title, description, handler, disabled } = action;
 
   return (
     <AlertDialog
@@ -133,7 +139,12 @@ function FooterActionDialog({ action }: { action: FooterAction }) {
       title={title}
       description={description}
       trigger={
-        <Button variant="secondary" size="md" className="rounded-sm">
+        <Button
+          variant="secondary"
+          size="md"
+          disabled={disabled}
+          className={cn('rounded-sm', id === 'ban' && 'text-state-error')}
+        >
           {label}
         </Button>
       }

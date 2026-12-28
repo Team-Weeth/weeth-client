@@ -1,10 +1,14 @@
 'use client';
 
-import { Fragment } from 'react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel } from '@/components/ui/alert-dialog';
 import { BottomSheet } from '@/components/ui/bottom-sheet/BottomSheet';
 import { Button } from '@/components/ui/Button';
-import { getTopBarActions } from '@/constants/admin/memberTopBar.constants';
+import {
+  getTopBarActions,
+  hasBannedTarget,
+  isMemberStateAction,
+} from '@/constants/admin/memberTopBar.constants';
+import { cn } from '@/lib/cn';
 import type { TopBarAction } from '@/constants/admin/memberTopBar.constants';
 import type { Member } from '@/types/admin/member';
 import {
@@ -12,6 +16,8 @@ import {
   MemberDetailSummary,
   MemberPersonalInfoCard,
 } from './MemberDetailSections';
+
+const ACTION_BUTTON_CLASS = 'bg-neutral-0 rounded-sm hover:bg-neutral-100 active:bg-neutral-100';
 
 interface MemberDetailBottomSheetProps {
   open: boolean;
@@ -44,6 +50,8 @@ function MemberDetailBottomSheet({
 
   const targetRole = member.memberRole === 'ADMIN' ? 'USER' : 'ADMIN';
   const targetBanAction = member.status === 'BANNED' ? 'restore' : 'ban';
+  // 추방된 멤버는 복구만 가능
+  const isChangeDisabled = hasBannedTarget(targetBanAction);
   const actions = getTopBarActions({
     selectedCount: 1,
     targetRole,
@@ -54,6 +62,10 @@ function MemberDetailBottomSheet({
     onRestore,
     onTransferLead,
   });
+
+  // 유저 추방/복구는 다른 변경 버튼과 구분해 마지막 줄 오른쪽 끝에 배치
+  const memberStateAction = actions.find(isMemberStateAction);
+  const mainActions = actions.filter((action) => action !== memberStateAction);
 
   return (
     <BottomSheet
@@ -71,35 +83,44 @@ function MemberDetailBottomSheet({
       footer={
         <div className="flex flex-col gap-400">
           <div className="flex flex-wrap gap-200">
-            {actions.map((action) => (
-              <Fragment key={action.id}>
-                <MemberDetailActionButton
-                  key={action.id}
-                  action={action}
-                  onActionRequest={onActionRequest}
-                />
-                {action.id === 'changeRole' && onChangePosition && (
-                  <Button
-                    variant="secondary"
-                    size="md"
-                    className="bg-neutral-0 rounded-sm hover:bg-neutral-100 active:bg-neutral-100"
-                    onClick={onChangePosition}
-                  >
-                    포지션 변경
-                  </Button>
-                )}
-              </Fragment>
+            {mainActions.map((action) => (
+              <MemberDetailActionButton
+                key={action.id}
+                action={action}
+                onActionRequest={onActionRequest}
+              />
             ))}
+
+            {onChangePosition && (
+              <Button
+                variant="secondary"
+                size="md"
+                className={ACTION_BUTTON_CLASS}
+                disabled={isChangeDisabled}
+                onClick={onChangePosition}
+              >
+                포지션 변경
+              </Button>
+            )}
 
             {onChangeCardinals && (
               <Button
                 variant="secondary"
                 size="md"
-                className="bg-neutral-0 rounded-sm hover:bg-neutral-100 active:bg-neutral-100"
+                className={ACTION_BUTTON_CLASS}
+                disabled={isChangeDisabled}
                 onClick={onChangeCardinals}
               >
                 기수 변경
               </Button>
+            )}
+
+            {memberStateAction && (
+              <MemberDetailActionButton
+                action={memberStateAction}
+                onActionRequest={onActionRequest}
+                className="ml-auto"
+              />
             )}
           </div>
 
@@ -128,14 +149,19 @@ function MemberDetailBottomSheet({
 interface MemberDetailActionButtonProps {
   action: TopBarAction;
   onActionRequest?: (action: TopBarAction) => void;
+  className?: string;
 }
 
-function MemberDetailActionButton({ action, onActionRequest }: MemberDetailActionButtonProps) {
+function MemberDetailActionButton({
+  action,
+  onActionRequest,
+  className,
+}: MemberDetailActionButtonProps) {
   const button = (
     <Button
       variant="secondary"
       size="md"
-      className="bg-neutral-0 rounded-sm hover:bg-neutral-100 active:bg-neutral-100"
+      className={cn(ACTION_BUTTON_CLASS, action.id === 'ban' && 'text-state-error', className)}
       disabled={action.disabled}
       onClick={() => onActionRequest?.(action)}
     >

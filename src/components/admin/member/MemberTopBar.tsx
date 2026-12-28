@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn';
 import {
   getChangeCardinalsOverline,
   getTopBarActions,
+  hasBannedTarget,
   isMemberStateAction,
 } from '@/constants/admin/memberTopBar.constants';
 
@@ -53,6 +54,7 @@ function MemberTopBar({
   ref,
   ...props
 }: MemberTopBarProps) {
+  const isChangeDisabled = hasBannedTarget(targetBanAction);
   const topBarActions = getTopBarActions({
     selectedCount,
     targetRole,
@@ -64,28 +66,9 @@ function MemberTopBar({
     onTransferLead,
   });
 
-  const actionNodes = topBarActions.map((action) => (
-    <TopBarActionDialog key={action.id} action={action} />
-  ));
-
-  if (onChangePosition) {
-    // 포지션 변경은 유저 추방/복구 앞에 두고, 해당 액션이 없으면 맨 뒤에 붙인다.
-    const memberStateIndex = topBarActions.findIndex(isMemberStateAction);
-    const insertIndex = memberStateIndex === -1 ? actionNodes.length : memberStateIndex;
-    actionNodes.splice(
-      insertIndex,
-      0,
-      <Button
-        key="changePosition"
-        variant="secondary"
-        size="md"
-        onClick={onChangePosition}
-        className={TOP_BAR_BUTTON_CLASS}
-      >
-        포지션 변경
-      </Button>,
-    );
-  }
+  // 유저 추방/복구는 다른 변경 버튼과 구분해 맨 오른쪽에 배치
+  const memberStateAction = topBarActions.find(isMemberStateAction);
+  const mainActions = topBarActions.filter((action) => action !== memberStateAction);
 
   return (
     <FloatingSelectionBar
@@ -96,7 +79,21 @@ function MemberTopBar({
       className={cn('max-tablet:hidden', className)}
       {...props}
     >
-      {actionNodes}
+      {mainActions.map((action) => (
+        <TopBarActionDialog key={action.id} action={action} />
+      ))}
+
+      {onChangePosition && (
+        <Button
+          variant="secondary"
+          size="md"
+          disabled={isChangeDisabled}
+          onClick={onChangePosition}
+          className={TOP_BAR_BUTTON_CLASS}
+        >
+          포지션 변경
+        </Button>
+      )}
 
       {onChangeCardinals && (
         <ChangeCardinalsModal
@@ -105,10 +102,22 @@ function MemberTopBar({
           memberCardinals={selectedMemberCardinals}
           onSubmit={onChangeCardinals}
         >
-          <Button variant="secondary" size="md" className={TOP_BAR_BUTTON_CLASS}>
+          <Button
+            variant="secondary"
+            size="md"
+            disabled={isChangeDisabled}
+            className={TOP_BAR_BUTTON_CLASS}
+          >
             기수 변경
           </Button>
         </ChangeCardinalsModal>
+      )}
+
+      {memberStateAction && (
+        <>
+          <div aria-hidden className="bg-floating-divider h-5 w-px shrink-0" />
+          <TopBarActionDialog action={memberStateAction} />
+        </>
       )}
     </FloatingSelectionBar>
   );

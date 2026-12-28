@@ -51,6 +51,7 @@ function MemberTableRow({
   showStickyShadow = false,
 }: MemberTableRowProps) {
   const { warningEnabled } = useClubFeatures();
+  const isBanned = member.status === 'BANNED';
   const textCells = [
     { id: 'role', value: member.position },
     { id: 'department', value: member.department },
@@ -88,9 +89,13 @@ function MemberTableRow({
       <TableTextCell responsive className={TEXT_CELL_CLASS_BY_ID.role}>
         {member.position}
       </TableTextCell>
-      <TableCell className="max-tablet:py-100 w-[172px] p-0 px-400 py-200">
+      <TableCell
+        className="max-tablet:py-100 w-[172px] p-0 px-400 py-200"
+        onClick={isBanned ? (e) => e.stopPropagation() : undefined}
+      >
         <MemberPositionDropdown
           memberName={member.name}
+          disabled={isBanned}
           value={member.positionOption}
           options={positionOptions}
           optionsStatus={positionOptionsStatus}

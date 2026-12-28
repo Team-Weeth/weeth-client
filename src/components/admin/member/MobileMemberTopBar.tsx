@@ -13,6 +13,7 @@ import { cn } from '@/lib/cn';
 import {
   getChangeCardinalsOverline,
   getTopBarActions,
+  hasBannedTarget,
   isMemberStateAction,
 } from '@/constants/admin/memberTopBar.constants';
 
@@ -49,6 +50,7 @@ function MobileMemberTopBar({
     contentStyle,
   } = useSelectionBarTransition(selectedCount);
 
+  const isChangeDisabled = hasBannedTarget(targetBanAction);
   const topBarActions = getTopBarActions({
     selectedCount: effectiveSelectedCount,
     targetRole,
@@ -160,6 +162,7 @@ function MobileMemberTopBar({
 
           {onChangePosition && (
             <BottomSheetActionItem
+              disabled={isChangeDisabled}
               onClick={() => {
                 setIsActionSheetOpen(false);
                 onChangePosition();
@@ -171,6 +174,7 @@ function MobileMemberTopBar({
 
           {onChangeCardinals && (
             <BottomSheetActionItem
+              disabled={isChangeDisabled}
               onClick={() => {
                 setIsActionSheetOpen(false);
                 setIsCardinalsOpen(true);
