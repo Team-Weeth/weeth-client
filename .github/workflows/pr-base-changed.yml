@@ -1,0 +1,24 @@
+name: PR Base Changed
+
+# base 변경은 `edited` 이벤트라 CI·Test의 기본 트리거로는 실행되지 않음
+# CI·Test에 `edited`를 직접 추가하면 제목·본문 수정 시 같은 이름의 건너뜀 결과가 기존 실패를 가리므로 분리
+on:
+  pull_request:
+    types: [edited]
+
+jobs:
+  ci:
+    name: CI
+    if: github.event.changes.base != null
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/ci.yml
+
+  test:
+    name: Test
+    if: github.event.changes.base != null
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/test.yml
