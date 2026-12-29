@@ -20,10 +20,12 @@ import {
   RoomControls,
 } from '@/components/minigame/wax/WaxHud';
 import { useWaxConnection } from '@/hooks/useWaxConnection';
+import { trackWaxJoin, trackWaxWeethClick } from '@/lib/analytics/waxEvents';
 import { lockPointer } from '@/lib/minigame/pointerLock';
 import { WaxAudio } from '@/lib/minigame/waxAudio';
 import { WAX_EMOTES } from '@/constants/wax';
 import { cn } from '@/lib/cn';
+import type { WaxWeethPlacement } from '@/lib/analytics/waxEvents';
 import type { CSSProperties, PointerEvent, RefObject } from 'react';
 import type { WaxControls, WaxNearSeat, WaxView } from '@/components/minigame/wax/WaxScene';
 import type { WaxHeldBallInput } from '@/components/minigame/wax/WaxHeldBall';
@@ -40,8 +42,8 @@ const Scene = dynamic(() => import('@/components/minigame/wax/WaxScene').then((m
 
 const WEETH_URL =
   'https://www.weeth.kr/landing?utm_source=wax&utm_medium=minigame&utm_campaign=professor';
-/** 나가기 모달에서 들어온 방문을 따로 셀 수 있게 utm_content를 붙인다. */
-const WEETH_EXIT_URL = `${WEETH_URL}&utm_content=exit`;
+/** 어느 링크에서 들어온 방문인지 따로 셀 수 있게 utm_content를 붙인다. */
+const weethUrl = (placement: WaxWeethPlacement) => `${WEETH_URL}&utm_content=${placement}`;
 /** 이전 페이지 없이 바로 들어온 경우(새 탭·공유 링크) 나가기를 누르면 이동할 곳 */
 const EXIT_FALLBACK = '/';
 
@@ -166,6 +168,7 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
   const [choosing, setChoosing] = useState(false);
   const [rankingOpen, setRankingOpen] = useState(false);
   const leaving = useRef(false);
+  const joinTracked = useRef(false);
   const sound = useRef<WaxAudio | null>(null);
   const controls = useRef<WaxControls>({
     joystick: { x: 0, y: 0 },
@@ -200,6 +203,13 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
   }, []);
 
   useEffect(() => () => sound.current?.close(), []);
+
+  // myId는 재접속해도 다시 생기므로 화면을 연 뒤 첫 입장만 센다.
+  useEffect(() => {
+    if (!myId || joinTracked.current) return;
+    joinTracked.current = true;
+    trackWaxJoin({ entry: embedded ? 'club' : 'public' });
+  }, [myId, embedded]);
 
   // 서버 스냅샷 변화를 소리·연출로 바꾼다. 소리는 본인에게만 들린다.
   useEffect(() => {
@@ -482,7 +492,8 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
             <ClassroomBadge
               label={room ? `${room.name} ${room.subject}` : '복도'}
               shortLabel={room ? room.name : '복도'}
-              href={WEETH_URL}
+              href={weethUrl('badge')}
+              onLinkClick={() => trackWaxWeethClick({ placement: 'badge' })}
             />
             {sceneReady && layout && you && (
               <WaxRankingHud
@@ -717,10 +728,15 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
         onCancel={cancelNaming}
       />
       <WaxRankingDialog open={rankingOpen} onClose={() => setRankingOpen(false)} />
-      <WaxHelpDialog ref={help} weethUrl={WEETH_URL} />
+      <WaxHelpDialog
+        ref={help}
+        weethUrl={weethUrl('help')}
+        onWeethClick={() => trackWaxWeethClick({ placement: 'help' })}
+      />
       <WaxExitDialog
         open={exitOpen}
-        weethUrl={WEETH_EXIT_URL}
+        weethUrl={weethUrl('exit')}
+        onWeethClick={() => trackWaxWeethClick({ placement: 'exit' })}
         onStay={() => setExitOpen(false)}
         onLeave={leave}
       />

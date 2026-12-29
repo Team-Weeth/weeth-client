@@ -15,11 +15,13 @@ import {
 export function WaxExitDialog({
   open,
   weethUrl,
+  onWeethClick,
   onStay,
   onLeave,
 }: {
   open: boolean;
   weethUrl: string;
+  onWeethClick: () => void;
   onStay: () => void;
   onLeave: () => void;
 }) {
@@ -35,7 +37,12 @@ export function WaxExitDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogAction onClick={() => window.location.assign(weethUrl)}>
+          <AlertDialogAction
+            onClick={() => {
+              onWeethClick();
+              window.location.assign(weethUrl);
+            }}
+          >
             Weeth 알아보기
           </AlertDialogAction>
           <AlertDialogAction variant="secondary" onClick={onLeave}>
