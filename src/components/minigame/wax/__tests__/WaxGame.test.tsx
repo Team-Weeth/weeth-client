@@ -80,28 +80,45 @@ describe('WaxGame 입장 이벤트', () => {
 });
 
 describe('WaxGame Weeth 링크', () => {
+  // jsdom에는 dialog의 showModal이 없다.
+  beforeEach(() => {
+    HTMLDialogElement.prototype.showModal = function showModal() {
+      this.open = true;
+    };
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
+  });
+
   it('교실 배지와 도움말 링크를 utm_content와 placement로 구분한다', async () => {
     const user = userEvent.setup();
     mockConnection(null);
     render(<WaxGame />);
     await user.click(await screen.findByRole('button', { name: /입장/ }));
 
-    const badge = await screen.findByRole('link', { name: 'Weeth 알아보기', hidden: true });
-    const help = screen.getByRole('link', { name: '누가 만들었지?', hidden: true });
-    expect(badge).toHaveAttribute('href', expect.stringContaining('utm_content=badge'));
-    expect(help).toHaveAttribute('href', expect.stringContaining('utm_content=help'));
+    await user.click(await screen.findByRole('button', { name: '출석하기' }));
 
-    badge.click();
+    const badge = await screen.findByRole('link', { name: 'Weeth 알아보기' });
+    expect(badge).toHaveAttribute('href', expect.stringContaining('utm_content=badge'));
+    await user.click(badge);
     expect(trackWaxWeethClick).toHaveBeenLastCalledWith({ placement: 'badge' });
-    help.click();
+
+    await user.click(screen.getByRole('button', { name: '도움말' }));
+    const help = screen.getByRole('link', { name: '누가 만들었지?' });
+    expect(help).toHaveAttribute('href', expect.stringContaining('utm_content=help'));
+    await user.click(help);
     expect(trackWaxWeethClick).toHaveBeenLastCalledWith({ placement: 'help' });
+    expect(trackWaxWeethClick).toHaveBeenCalledTimes(2);
   });
 });
 
 describe('WaxExitDialog', () => {
   it('Weeth로 이동하기 전에 클릭을 알린다', async () => {
     const user = userEvent.setup();
-    const onWeethClick = jest.fn();
+    let hashAtClick: string | undefined;
+    const onWeethClick = jest.fn(() => {
+      hashAtClick = window.location.hash;
+    });
     render(
       <WaxExitDialog
         open
@@ -115,6 +132,7 @@ describe('WaxExitDialog', () => {
     await user.click(screen.getByRole('button', { name: 'Weeth 알아보기' }));
 
     expect(onWeethClick).toHaveBeenCalledTimes(1);
+    expect(hashAtClick).toBe('');
     expect(window.location.hash).toBe('#weeth');
   });
 });
