@@ -4,12 +4,11 @@ import { useState } from 'react';
 import { useScheduleFormDraftState } from '@/hooks/admin/useScheduleFormDraft';
 import { useSessionMutations } from '@/hooks/admin/useSessionMutations';
 import { useAdminSessionDetail } from '@/hooks/queries/admin/useAdminScheduleQueries';
-import { RECURRENCE_PERIOD_MESSAGE } from '@/constants/admin/schedule.constants';
 import { RECURRING_SESSION_DELETE_COPY } from '@/constants/admin/session.constants';
 import { isDateRangeValid } from '@/components/admin/schedule/modal/types';
 import {
+  getRecurrencePeriodError,
   isFormChanged,
-  isRecurrencePeriodValid,
   isScheduleTitleValid,
   toInitialScheduleForm,
 } from '@/utils/admin/scheduleFormUtils';
@@ -38,6 +37,8 @@ interface UseEditSessionFormOptions {
   isChildOfRecurringGroup?: boolean;
   /** 반복 세션일 때만 값이 있음 (그룹 전체 삭제용) */
   groupId: number | null;
+  /** 저장된 반복 주기. 상세 응답에 없을 수 있어 목록의 그룹 값을 받음. 단일 세션이면 NONE */
+  recurrenceType: SessionRecurrenceType;
   onClose: () => void;
 }
 
@@ -101,6 +102,7 @@ function useEditSessionForm({
   isRecurring,
   isChildOfRecurringGroup = false,
   groupId,
+  recurrenceType: savedRecurrenceType,
   onClose,
 }: UseEditSessionFormOptions) {
   const { data: detail } = useAdminSessionDetail(sessionId);
@@ -128,19 +130,24 @@ function useEditSessionForm({
     isFormChanged(form, initialForm) ||
     sessionOptions.cardinal !== initialOptions.cardinal ||
     recurrenceChanged;
-  const isPeriodValid =
-    !recurrenceChanged || sessionOptions.recurrenceType === 'NONE' || isRecurrencePeriodValid(form);
+  const periodError = getRecurrencePeriodError(
+    form,
+    recurrenceChanged ? sessionOptions.recurrenceType : savedRecurrenceType,
+  );
+  // 반복 세션의 한 회차 수정은 그 회차만 저장할 수 있으므로 막지 않고, 저장 범위 선택에서 '이후 모두'만 제외
+  const asksSaveScope = isRecurring && isChildOfRecurringGroup && !recurrenceChanged;
+  const dateRangeError = asksSaveScope ? undefined : periodError;
   // 반복 설정을 바꾸지 않았으면 전송하지 않으므로 검증에서 제외 (칸이 숨겨진 동안 저장이 막히는 것도 방지)
   const isRecurrenceEndValid =
-    // 종료 일자가 1년을 넘은 오류는 일자 선택란에만 표시
-    !isPeriodValid ||
+    // 기간 오류는 일자 선택란에만 표시
+    dateRangeError !== undefined ||
     !recurrenceChanged ||
     sessionOptions.recurrenceType === 'NONE' ||
     sessionOptions.recurrenceEndDate >= form.endDate;
   const isValid =
     isScheduleTitleValid(form.title) &&
     isDateRangeValid(form) &&
-    isPeriodValid &&
+    dateRangeError === undefined &&
     isRecurrenceEndValid;
 
   const updateForm = (patch: Partial<ScheduleFormState>) => {
@@ -182,8 +189,8 @@ function useEditSessionForm({
    */
   const submit = () => {
     if (!isValid || isUpdating) return;
-    if (isRecurring && (recurrenceChanged || !isChildOfRecurringGroup)) runUpdate('all');
-    else if (isRecurring) setSaveConfirmOpen(true);
+    if (asksSaveScope) setSaveConfirmOpen(true);
+    else if (isRecurring) runUpdate('all');
     else runUpdate('this');
   };
 
@@ -234,7 +241,9 @@ function useEditSessionForm({
     sessionOptions,
     updateSessionOptions,
     isRecurrenceEndValid,
-    dateRangeError: isPeriodValid ? undefined : RECURRENCE_PERIOD_MESSAGE,
+    dateRangeError,
+    /** 기간이 반복 주기 이상이라 이후 모두에 저장할 수 없는 이유. 저장 범위 선택에 표시 */
+    saveAllError: asksSaveScope ? periodError : undefined,
     hasChanges,
     isValid,
     isPending: isUpdating,

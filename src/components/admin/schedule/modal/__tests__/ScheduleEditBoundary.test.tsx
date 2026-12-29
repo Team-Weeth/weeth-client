@@ -63,6 +63,7 @@ const FORMS: [string, ScheduleType, ReactElement][] = [
       isRecurring={false}
       isChildOfRecurringGroup={false}
       groupId={null}
+      recurrenceType="NONE"
       canChangeRecurrenceType
       onClose={noop}
     />,

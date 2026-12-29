@@ -1,4 +1,8 @@
-import { addYearsToDateInput, toDateInputValue } from '@/utils/shared/date';
+import {
+  RECURRENCE_PERIOD_LABEL,
+  SESSION_RECURRENCE_LABEL,
+} from '@/constants/admin/session.constants';
+import { toDateInputValue } from '@/utils/shared/date';
 import type { AdminScheduleDetail } from '@/types/admin/schedule';
 import type { AdminSession, AdminSessionGroup, SessionRecurrenceType } from '@/types/admin/session';
 
@@ -36,6 +40,8 @@ export interface SessionEditContext {
   isChildOfRecurringGroup: boolean;
   /** 반복 그룹 전체 삭제에 쓰는 그룹 id */
   groupId: number | null;
+  /** 현재 반복 주기. 단일 세션이면 NONE */
+  recurrenceType: SessionRecurrenceType;
   /** 반복 주기 변경 가능 여부. 이전 회차가 있는 반복 정기모임은 첫 회차에서만 변경 가능(서버 20315) */
   canChangeRecurrenceType: boolean;
 }
@@ -54,6 +60,7 @@ export function resolveSessionEditContext(
     isRecurring: isSessionGroup(target) || isChildOfRecurringGroup,
     isChildOfRecurringGroup,
     groupId: group?.groupId ?? null,
+    recurrenceType: group?.recurrenceType ?? 'NONE',
     canChangeRecurrenceType: !hasPreviousRounds,
   };
 }
@@ -72,9 +79,30 @@ export function createEmptyScheduleForm(): ScheduleFormState {
   };
 }
 
-/** 반복 종료일은 종료 일자 이후이면서 시작 일자 기준 1년 이내여야 하므로(서버 20307), 종료 일자가 1년을 넘으면 반복 불가 */
-export function isRecurrencePeriodValid(form: ScheduleFormState): boolean {
-  return form.endDate <= addYearsToDateInput(form.startDate, 1);
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** 매월은 어느 달에도 겹치지 않도록 가장 짧은 달 기준 */
+const RECURRENCE_PERIOD_DAYS: Record<Exclude<SessionRecurrenceType, 'NONE'>, number> = {
+  DAILY: 1,
+  WEEKLY: 7,
+  MONTHLY: 28,
+};
+
+/**
+ * 한 회차의 기간이 반복 주기 이상일 때의 오류 문구. 저장할 수 있으면 undefined.
+ * 서버는 시작~종료 기간을 회차마다 그대로 적용하므로, 종료 일자에 반복이 끝나는 날을 넣으면 지난 회차가 계속 진행 중으로 남음
+ */
+export function getRecurrencePeriodError(
+  form: ScheduleFormState,
+  recurrenceType: SessionRecurrenceType,
+): string | undefined {
+  if (recurrenceType === 'NONE') return undefined;
+  const duration =
+    Date.parse(`${form.endDate}T${form.endTime}:00Z`) -
+    Date.parse(`${form.startDate}T${form.startTime}:00Z`);
+  if (duration < RECURRENCE_PERIOD_DAYS[recurrenceType] * DAY_MS) return undefined;
+  // TODO: [디자인] 오류 문구 확정 필요 (WTH-142)
+  return `${SESSION_RECURRENCE_LABEL[recurrenceType]} 반복하려면 시작부터 종료까지 ${RECURRENCE_PERIOD_LABEL[recurrenceType]}보다 짧아야 합니다.`;
 }
 
 /** 반복 설정으로 생성될 세션 수. 시작 일자부터 반복 종료일 당일까지 서버와 같은 기준으로 계산 */
@@ -98,7 +126,7 @@ export function countRecurringSessions(
 
   const days =
     (Date.UTC(endYear, endMonth - 1, endDay) - Date.UTC(startYear, startMonth - 1, startDay)) /
-    (24 * 60 * 60 * 1000);
+    DAY_MS;
   return Math.floor(days / (recurrenceType === 'WEEKLY' ? 7 : 1)) + 1;
 }
 
