@@ -136,6 +136,10 @@ function setupMocks(options?: {
   });
 }
 
+function renderContent() {
+  return render(<ScheduleOverviewContent />, { wrapper: createWrapper(createQueryClient()) });
+}
+
 // jsdom에는 ResizeObserver가 없다. 탭 칩 위치를 다시 재는 용도라 동작 없는 대역으로 충분하다.
 class NoopResizeObserver {
   observe() {}
@@ -152,10 +156,18 @@ describe('ScheduleOverviewContent (integration)', () => {
     jest.clearAllMocks();
   });
 
+  it('일정 조회 중에는 탭에 개수를 표시하지 않는다', () => {
+    setupMocks({ isEventLoading: true });
+    renderContent();
+
+    expect(screen.getByRole('button', { name: '일반 일정' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '세션' })).toBeInTheDocument();
+  });
+
   it('적용된 기수로 조회하고, 다른 기수나 전체로 바꿀 수 있다', async () => {
     const user = userEvent.setup();
     setupMocks();
-    render(<ScheduleOverviewContent />);
+    renderContent();
 
     expect(scheduleQueries.useAdminMonthlySchedules).toHaveBeenCalledWith(2026, 6, 7);
     expect(scheduleQueries.useAdminMonthlySessionList).toHaveBeenCalledWith(2026, 6, 7);
@@ -175,7 +187,7 @@ describe('ScheduleOverviewContent (integration)', () => {
       schedules: [createSchedule()],
     });
 
-    render(<ScheduleOverviewContent />);
+    renderContent();
 
     // 필터 칩 버튼 존재 확인
     expect(screen.getByRole('button', { name: /일반 일정/ })).toBeInTheDocument();
@@ -191,7 +203,7 @@ describe('ScheduleOverviewContent (integration)', () => {
       sessionGroups: [createSessionGroup()],
     });
 
-    render(<ScheduleOverviewContent />);
+    renderContent();
 
     await user.click(screen.getByText(/세션/));
 
@@ -202,7 +214,7 @@ describe('ScheduleOverviewContent (integration)', () => {
     const user = userEvent.setup();
     setupMocks({ sessionGroups: [createSessionGroup()] });
 
-    render(<ScheduleOverviewContent />);
+    renderContent();
 
     await user.click(screen.getByText(/세션/));
 
@@ -218,7 +230,7 @@ describe('ScheduleOverviewContent (integration)', () => {
       ],
     });
 
-    render(<ScheduleOverviewContent />);
+    renderContent();
 
     const searchInput = screen.getByPlaceholderText('검색어를 입력하세요');
     await user.type(searchInput, '워크샵');
@@ -236,7 +248,7 @@ describe('ScheduleOverviewContent (integration)', () => {
       ],
     });
 
-    render(<ScheduleOverviewContent />);
+    renderContent();
 
     const searchInput = screen.getByPlaceholderText('검색어를 입력하세요');
     await user.type(searchInput, '강남');
@@ -248,7 +260,7 @@ describe('ScheduleOverviewContent (integration)', () => {
   it('일반 일정 탭에서 생성 버튼 텍스트가 "일정 생성"이다', () => {
     setupMocks();
 
-    render(<ScheduleOverviewContent />);
+    renderContent();
 
     expect(screen.getByRole('button', { name: /일정 생성/ })).toBeInTheDocument();
   });
@@ -257,11 +269,30 @@ describe('ScheduleOverviewContent (integration)', () => {
     const user = userEvent.setup();
     setupMocks();
 
-    render(<ScheduleOverviewContent />);
+    renderContent();
 
     await user.click(screen.getByText(/세션/));
 
     expect(screen.getByRole('button', { name: /세션 생성/ })).toBeInTheDocument();
+  });
+
+  it('1일 00:00에 끝난 전달 일정은 목록과 개수에서 제외한다', () => {
+    setupMocks({
+      schedules: [
+        createSchedule({
+          id: 1,
+          title: '5월 행사',
+          start: '2026-05-30T10:00:00',
+          end: '2026-06-01T00:00:00',
+        }),
+        createSchedule({ id: 2, title: '6월 행사' }),
+      ],
+    });
+    renderContent();
+
+    expect(screen.queryByText('5월 행사')).not.toBeInTheDocument();
+    expect(screen.getByText('6월 행사')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '일반 일정 1' })).toBeInTheDocument();
   });
 
   it('필터 칩 개수는 서버 응답의 eventCount·sessionGroupCount를 표시한다', () => {
@@ -271,7 +302,7 @@ describe('ScheduleOverviewContent (integration)', () => {
       counts: { eventCount: 5, sessionGroupCount: 3 },
     });
 
-    render(<ScheduleOverviewContent />);
+    renderContent();
 
     expect(screen.getByText(/일반 일정 5/)).toBeInTheDocument();
     expect(screen.getByText(/세션 3/)).toBeInTheDocument();
@@ -286,12 +317,11 @@ describe('입력 중이던 일정 생성 복원', () => {
     saveDraft(getDraftKey('target:schedule-form'), {
       kind: 'create',
       type: 'EVENT',
-      inPage: false,
       cardinalNumber: 7,
     });
     saveDraft(getDraftKey(`form:${getScheduleDraftForm('EVENT')}`), {
-      ...createEmptyScheduleForm(),
-      title: '쓰던 일정',
+      form: { ...createEmptyScheduleForm(), title: '쓰던 일정' },
+      selectedCardinal: null,
     });
 
     render(<ScheduleOverviewContent />, { wrapper: createWrapper(createQueryClient()) });

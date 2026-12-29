@@ -70,6 +70,7 @@ export function buildCalendarCells(year: number, month: number): CalendarCell[] 
 
 const ISO_OFFSET_PATTERN = /T.*(?:Z|[+-]\d{2}:?\d{2})$/i;
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 // 오프셋이 있는 ISO 문자열을 오프셋 없는 KST 벽시계 시각(YYYY-MM-DDTHH:mm:ss)으로 변환
 // 오프셋 없는 값은 이미 KST라 그대로 반환. new Date()로 해석하면 실행 환경 시간대에 따라 날짜가 달라짐
@@ -119,9 +120,20 @@ export function toCalendarGridRange(year: number, month: number) {
   };
 }
 
+/**
+ * 달력에 표시할 마지막 날짜(KST). 00:00에 끝나는 일정은 그날 진행되는 시간이 없으므로 전날까지로 판정.
+ * 시작일보다 앞서지는 않음
+ */
+export function toDisplayEndDateStr(schedule: Pick<ScheduleDetail, 'start' | 'end'>): string {
+  const [endDate, endTime] = toKSTWallClock(schedule.end).split('T');
+  if (!endTime || !/^00:00(:00(\.0+)?)?$/.test(endTime)) return endDate;
+  if (endDate <= toKSTDateStr(schedule.start)) return endDate;
+  return new Date(Date.parse(`${endDate}T00:00:00Z`) - DAY_MS).toISOString().slice(0, 10);
+}
+
 // 시작일~종료일(KST, 양 끝 포함) 사이에 dateStr('YYYY-MM-DD')이 들어가는지 판정
 export function isScheduleOnDate(schedule: Pick<ScheduleDetail, 'start' | 'end'>, dateStr: string) {
-  return toKSTDateStr(schedule.start) <= dateStr && dateStr <= toKSTDateStr(schedule.end);
+  return toKSTDateStr(schedule.start) <= dateStr && dateStr <= toDisplayEndDateStr(schedule);
 }
 
 // cells: buildCalendarCells()가 반환한 42개 셀 — 가시 범위 외 날짜로의 확장을 차단해
@@ -136,7 +148,7 @@ export function buildScheduleMap(
   const rangeEnd = cells[cells.length - 1].dateStr;
   for (const s of schedules) {
     const startStr = toKSTDateStr(s.start);
-    const endStr = toKSTDateStr(s.end);
+    const endStr = toDisplayEndDateStr(s);
     const effectiveStart = startStr < rangeStart ? rangeStart : startStr;
     const effectiveEnd = endStr > rangeEnd ? rangeEnd : endStr;
     if (effectiveStart > effectiveEnd) continue;
@@ -193,7 +205,7 @@ export function layoutWeekSegments(
 
   const pieces = schedules.flatMap((schedule) => {
     const startStr = toKSTDateStr(schedule.start);
-    const endStr = toKSTDateStr(schedule.end);
+    const endStr = toDisplayEndDateStr(schedule);
     const clippedStart = startStr < weekStart ? weekStart : startStr;
     const clippedEnd = endStr > weekEnd ? weekEnd : endStr;
     if (clippedStart > clippedEnd) return [];

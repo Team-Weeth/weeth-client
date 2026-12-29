@@ -28,10 +28,10 @@ function ScheduleTag({ className, variant, icon, children, ...props }: ScheduleT
   return (
     <span className={cn(scheduleTagVariants({ variant }), className)} {...props}>
       {icon === 'calendar' && (
-        <Icon src={AdminCalendarIcon} size={16} className="text-text-alternative" />
+        <Icon src={AdminCalendarIcon} size={16} className="text-text-alternative shrink-0" />
       )}
       {icon === 'location' && (
-        <Icon src={LocationIcon} size={16} className="text-text-alternative" />
+        <Icon src={LocationIcon} size={16} className="text-text-alternative shrink-0" />
       )}
       {children}
     </span>

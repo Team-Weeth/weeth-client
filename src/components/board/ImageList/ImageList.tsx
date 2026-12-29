@@ -100,14 +100,19 @@ function ImageList({
       );
     }
 
-    // 1개: 고정 높이 컨테이너에서 비율 유지 (fill + object-contain)
+    // 1개: 카드를 비율 유지한 이미지 크기에 맞춰야 네 모서리가 모두 둥글게 잘림. 로딩 중 밀림을 막으려 높이는 바깥에서 확보
     if (files.length === 1) {
       return (
-        <div className="self-stretch">
+        <div
+          className={cn(
+            'flex h-[182px] items-center self-stretch',
+            singleImageAlign === 'center' && 'justify-center',
+          )}
+        >
           <ImageCard
             item={files[0]}
-            className="h-[182px] w-full"
-            imgClassName={cn('object-contain', singleImageAlign === 'start' && 'object-left')}
+            className="max-w-full"
+            imgClassName="h-auto max-h-[182px] w-auto max-w-full"
             sizes="(max-width: 696px) calc(100vw - 32px), 832px"
             removable={removable}
             onRemove={onRemove}

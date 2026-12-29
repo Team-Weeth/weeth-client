@@ -8,15 +8,14 @@ function getScheduleDraftForm(type: ScheduleType, id?: number | null) {
   return `schedule-${type}:${id ?? 'create'}`;
 }
 
-/** 다시 열 폼. `inPage`는 모바일 페이지로 열었는지 여부, `cardinalNumber`는 저장 대상 기수(`null`은 전체) */
+/** 다시 열 폼. `cardinalNumber`는 저장 대상 기수(`null`은 전체) */
 type ScheduleFormTarget =
-  | { kind: 'create'; type: ScheduleType; inPage: boolean; cardinalNumber: number | null }
-  | { kind: 'schedule'; schedule: Schedule; parentGroup?: AdminSessionGroup; inPage: boolean }
+  | { kind: 'create'; type: ScheduleType; cardinalNumber: number | null }
+  | { kind: 'schedule'; schedule: Schedule; parentGroup?: AdminSessionGroup }
   | {
       kind: 'session';
       session: AdminSession | AdminSessionGroup;
       parentGroup?: AdminSessionGroup;
-      inPage: boolean;
     };
 
 function getTargetFormName(target: ScheduleFormTarget) {

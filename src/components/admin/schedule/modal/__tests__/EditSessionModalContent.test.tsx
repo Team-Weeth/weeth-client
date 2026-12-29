@@ -183,7 +183,7 @@ describe('EditSessionModalContent', () => {
       const user = userEvent.setup();
       renderComponent({ isRecurring: false });
 
-      await user.click(screen.getByRole('button', { name: '7기' }));
+      await user.click(screen.getByRole('button', { name: '기수 7기' }));
       await user.click(await screen.findByRole('menuitem', { name: '8기' }));
       await user.click(screen.getByRole('button', { name: '저장' }));
 
@@ -200,7 +200,7 @@ describe('EditSessionModalContent', () => {
       const user = userEvent.setup();
       renderComponent({ isRecurring: false });
 
-      await user.click(screen.getByRole('button', { name: '안 함' }));
+      await user.click(screen.getByRole('button', { name: '반복 설정 안 함' }));
       await user.click(await screen.findByRole('menuitem', { name: '매주' }));
       expect(screen.getByText('반복 종료')).toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: '저장' }));
@@ -215,9 +215,25 @@ describe('EditSessionModalContent', () => {
     });
   });
 
-  it('반복 세션 저장 시 범위 선택 다이얼로그를 표시한다', async () => {
+  it('반복 묶음을 저장하면 범위 선택 없이 전체 회차에 저장한다', async () => {
     const user = userEvent.setup();
-    renderComponent({ isRecurring: true });
+    renderComponent({ isRecurring: true, isChildOfRecurringGroup: false, groupId: 10 });
+
+    await user.click(screen.getByRole('button', { name: '저장' }));
+
+    expect(screen.queryByText('이 변경사항을 어떻게 저장할까요?')).not.toBeInTheDocument();
+    expect(mockSubmitUpdate).toHaveBeenCalledWith(
+      1,
+      expect.anything(),
+      'THIS_AND_FUTURE',
+      false,
+      expect.anything(),
+    );
+  });
+
+  it('반복 세션의 회차를 저장하면 범위 선택 다이얼로그를 표시한다', async () => {
+    const user = userEvent.setup();
+    renderComponent({ isRecurring: true, isChildOfRecurringGroup: true });
 
     await user.click(screen.getByRole('button', { name: '저장' }));
 

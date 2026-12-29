@@ -4,7 +4,11 @@ import { ScheduleTag } from '@/components/admin/schedule/general/ScheduleTag';
 import { ScheduleDeleteAlertDialog } from '@/components/admin/schedule/modal/ScheduleDeleteAlertDialog';
 import { SCHEDULE_TYPE_LABEL } from '@/constants/admin/schedule.constants';
 import type { Schedule } from '@/types/admin/schedule';
-import { getDayLabel, getDayOfMonth, formatScheduleDateTime } from '@/utils/admin/scheduleUtils';
+import {
+  getDayLabel,
+  getDayOfMonth,
+  formatScheduleDateTimeRange,
+} from '@/utils/admin/scheduleUtils';
 
 interface ScheduleItemProps extends React.HTMLAttributes<HTMLDivElement> {
   schedule: Schedule;
@@ -23,7 +27,7 @@ function ScheduleItem({
 }: ScheduleItemProps) {
   const day = getDayOfMonth(schedule.start);
   const dayLabel = getDayLabel(schedule.start);
-  const dateTimeText = formatScheduleDateTime(schedule.start);
+  const dateTimeText = formatScheduleDateTimeRange(schedule.start, schedule.end);
 
   return (
     <div

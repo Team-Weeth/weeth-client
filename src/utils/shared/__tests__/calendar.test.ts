@@ -3,6 +3,7 @@ import {
   buildScheduleMap,
   isScheduleOnDate,
   layoutWeekSegments,
+  toDisplayEndDateStr,
   toSameDaySession,
 } from '@/utils/shared/calendar';
 import type { ScheduleDetail } from '@/types/calendar';
@@ -149,5 +150,28 @@ describe('toSameDaySession', () => {
   it('일반 일정은 기간을 그대로 둔다', () => {
     const event = { type: 'EVENT', start: '2026-12-04T10:00:00', end: '2026-12-06T18:00:00' };
     expect(toSameDaySession(event)).toBe(event);
+  });
+});
+
+describe('자정에 끝나는 일정', () => {
+  const schedule = createSchedule('2026-12-07T10:00:00', '2026-12-09T00:00:00');
+
+  it('날짜 목록·점·막대 모두 전날까지만 표시한다', () => {
+    expect(isScheduleOnDate(schedule, '2026-12-08')).toBe(true);
+    expect(isScheduleOnDate(schedule, '2026-12-09')).toBe(false);
+    expect([...buildScheduleMap([schedule], buildCalendarCells(2026, 12)).keys()]).toEqual([
+      '2026-12-07',
+      '2026-12-08',
+    ]);
+    expect(layoutWeekSegments([schedule], getWeekCells(1))[0]).toMatchObject({ span: 2 });
+  });
+
+  it.each([
+    ['달·연도 경계', '2026-12-30T10:00:00', '2027-01-01T00:00:00', '2026-12-31'],
+    ['KST로 자정인 UTC 값', '2026-12-07T01:00:00Z', '2026-12-08T15:00:00Z', '2026-12-08'],
+    ['00:05 종료는 그날까지', '2026-12-07T10:00:00', '2026-12-08T00:05:00', '2026-12-08'],
+    ['시작과 종료가 같은 자정', '2026-12-07T00:00:00', '2026-12-07T00:00:00', '2026-12-07'],
+  ])('%s', (_, start, end, expected) => {
+    expect(toDisplayEndDateStr({ start, end })).toBe(expected);
   });
 });

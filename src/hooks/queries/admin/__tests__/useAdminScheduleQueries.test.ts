@@ -1,5 +1,10 @@
+import { onlineManager } from '@tanstack/react-query';
 import { renderHook, waitFor, act } from '@testing-library/react';
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import {
+  EVENT_CREATE_TIMEOUT_MESSAGE,
+  SESSION_CREATE_TIMEOUT_MESSAGE,
+} from '@/constants/admin/schedule.constants';
 import { adminScheduleApi } from '@/lib/apis/adminSchedule';
 import { adminQueryKeys } from '@/hooks/queries/admin/adminQueryKeys';
 import { createQueryClient, createWrapper } from '@/test-utils/query';
@@ -34,7 +39,9 @@ jest.mock('@/stores', () => ({ useClubId: () => 'club-1' }));
 
 const mockToastSuccess = jest.fn();
 const mockToastError = jest.fn();
+const mockToast = jest.fn();
 jest.mock('@/stores/useToastStore', () => ({
+  toast: (...args: unknown[]) => mockToast(...args),
   toastSuccess: (...args: unknown[]) => mockToastSuccess(...args),
   toastError: (...args: unknown[]) => mockToastError(...args),
 }));
@@ -150,7 +157,7 @@ describe('useAdminMonthlySessionList', () => {
 });
 
 describe('useCreateSchedule', () => {
-  it('성공 시 쿼리를 무효화한다', async () => {
+  it('성공 시 쿼리를 무효화하고 토스트를 표시한다', async () => {
     (adminScheduleApi.createEvent as jest.Mock).mockResolvedValue({
       data: { data: 'ok' },
     });
@@ -174,6 +181,7 @@ describe('useCreateSchedule', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(invalidateSpy).toHaveBeenCalled();
+    expect(mockToastSuccess).toHaveBeenCalledWith('일정이 생성되었습니다');
   });
 
   it('에러 시 토스트를 표시한다', async () => {
@@ -226,6 +234,45 @@ describe('useCreateSession', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(mockToastSuccess).toHaveBeenCalledWith('세션이 생성되었습니다');
     expect(onSuccess).toHaveBeenCalled();
+  });
+
+  describe('시간 초과', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    const gatewayTimeout = createAxiosError();
+    gatewayTimeout.response!.status = 504;
+
+    it.each<[string, AxiosError]>([
+      ['클라이언트 제한 시간', new AxiosError('timeout of 10000ms exceeded', 'ECONNABORTED')],
+      ['게이트웨이 504', gatewayTimeout],
+    ])(
+      '%s: 생성 여부를 확인하라고 안내하고 목록을 바로, 그리고 잠시 뒤 다시 조회한다',
+      async (_, error) => {
+        (adminScheduleApi.createSession as jest.Mock).mockRejectedValue(error);
+        const queryClient = createQueryClient();
+        const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+        const { result } = renderHook(() => useCreateSession(), {
+          wrapper: createWrapper(queryClient),
+        });
+
+        await act(async () => {
+          result.current.mutate({} as never);
+          await jest.advanceTimersByTimeAsync(0);
+        });
+
+        expect(mockToast).toHaveBeenCalledWith(
+          expect.objectContaining({ title: SESSION_CREATE_TIMEOUT_MESSAGE }),
+        );
+        expect(mockToastError).not.toHaveBeenCalled();
+        expect(invalidate).toHaveBeenCalledTimes(2);
+
+        await act(async () => {
+          await jest.advanceTimersByTimeAsync(10_000);
+        });
+        expect(invalidate).toHaveBeenCalledTimes(4);
+      },
+    );
   });
 });
 
@@ -351,7 +398,7 @@ describe('useDeleteSessionGroup', () => {
 });
 
 describe('useUpdateSchedule', () => {
-  it('성공 시 쿼리를 무효화한다', async () => {
+  it('성공 시 쿼리를 무효화하고 토스트를 표시한다', async () => {
     (adminScheduleApi.updateEvent as jest.Mock).mockResolvedValue({
       data: { data: null },
     });
@@ -371,6 +418,7 @@ describe('useUpdateSchedule', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(invalidateSpy).toHaveBeenCalled();
+    expect(mockToastSuccess).toHaveBeenCalledWith('일정이 수정되었습니다');
   });
 });
 
@@ -406,7 +454,7 @@ describe('수정 성공 시 일정 상세 캐시', () => {
 });
 
 describe('useDeleteSchedule', () => {
-  it('성공 시 콜백과 쿼리 무효화를 수행한다', async () => {
+  it('성공 시 콜백·쿼리 무효화·토스트를 수행한다', async () => {
     (adminScheduleApi.deleteEvent as jest.Mock).mockResolvedValue({
       data: { data: null },
     });
@@ -425,6 +473,7 @@ describe('useDeleteSchedule', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(onSuccess).toHaveBeenCalled();
     expect(invalidateSpy).toHaveBeenCalled();
+    expect(mockToastSuccess).toHaveBeenCalledWith('일정이 삭제되었습니다');
   });
 
   it('에러 시 토스트를 표시한다', async () => {
@@ -441,4 +490,181 @@ describe('useDeleteSchedule', () => {
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(mockToastError).toHaveBeenCalledWith('존재하지 않는 일정입니다.');
   });
+});
+
+describe('저장 중 다시 저장', () => {
+  const body = {} as never;
+  const wrap = () => ({ wrapper: createWrapper(createQueryClient()) });
+  const cases: [string, jest.Mock, () => { current: { save: () => void } }][] = [
+    [
+      '일반 일정 생성',
+      adminScheduleApi.createEvent as jest.Mock,
+      () =>
+        renderHook(() => {
+          const { mutate } = useCreateSchedule();
+          return { save: () => mutate(body) };
+        }, wrap()).result,
+    ],
+    [
+      '일반 일정 수정',
+      adminScheduleApi.updateEvent as jest.Mock,
+      () =>
+        renderHook(() => {
+          const { mutate } = useUpdateSchedule();
+          return { save: () => mutate({ eventId: 1, body }) };
+        }, wrap()).result,
+    ],
+    [
+      '세션 생성',
+      adminScheduleApi.createSession as jest.Mock,
+      () =>
+        renderHook(() => {
+          const { mutate } = useCreateSession();
+          return { save: () => mutate(body) };
+        }, wrap()).result,
+    ],
+    [
+      '세션 수정',
+      adminScheduleApi.updateSession as jest.Mock,
+      () =>
+        renderHook(() => {
+          const { mutate } = useUpdateSession();
+          return { save: () => mutate({ sessionId: 1, body }) };
+        }, wrap()).result,
+    ],
+  ];
+
+  it.each(cases)(
+    '%s: 다시 렌더링되기 전에 두 번 저장해도 한 번만 요청하고, 실패하면 다시 저장할 수 있다',
+    async (_, api, renderSave) => {
+      api.mockRejectedValueOnce(createAxiosError(21104));
+      const result = renderSave();
+
+      act(() => {
+        result.current.save();
+        result.current.save();
+      });
+      await waitFor(() => expect(mockToastError).toHaveBeenCalledTimes(1));
+      expect(api).toHaveBeenCalledTimes(1);
+
+      api.mockResolvedValueOnce({ data: { data: null } });
+      act(() => result.current.save());
+      await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledTimes(1));
+      expect(api).toHaveBeenCalledTimes(2);
+    },
+  );
+});
+
+describe('권한이 해제된 뒤 저장', () => {
+  it.each([
+    [21103, '동아리 멤버가 아니어서 처리할 수 없어요.'],
+    [21104, '관리자 권한이 없어 처리할 수 없어요.'],
+    [21106, '비활성 멤버는 처리할 수 없어요.'],
+  ])('%s이면 원인을 안내한다', async (code, message) => {
+    jest.mocked(adminScheduleApi.createEvent).mockRejectedValue(createAxiosError(code));
+    const { result } = renderHook(() => useCreateSchedule(), {
+      wrapper: createWrapper(createQueryClient()),
+    });
+
+    act(() => result.current.mutate({} as never));
+
+    await waitFor(() => expect(mockToastError).toHaveBeenCalledWith(message));
+  });
+});
+
+describe('일반 일정 생성 시간 초과', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('생성 여부 확인을 안내하고 목록을 바로, 잠시 뒤 한 번 더 조회한다', async () => {
+    jest
+      .mocked(adminScheduleApi.createEvent)
+      .mockRejectedValue(new AxiosError('timeout', AxiosError.ECONNABORTED));
+    const qc = createQueryClient();
+    const invalidateSpy = jest.spyOn(qc, 'invalidateQueries');
+    const { result } = renderHook(() => useCreateSchedule(), { wrapper: createWrapper(qc) });
+
+    await act(async () => {
+      result.current.mutate({} as never);
+      await jest.advanceTimersByTimeAsync(0);
+    });
+
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: EVENT_CREATE_TIMEOUT_MESSAGE }),
+    );
+    expect(mockToastError).not.toHaveBeenCalled();
+    expect(invalidateSpy).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(10_000);
+    });
+    expect(invalidateSpy).toHaveBeenCalledTimes(2);
+    expect(invalidateSpy).toHaveBeenLastCalledWith({
+      queryKey: adminQueryKeys.schedules('club-1'),
+    });
+  });
+});
+
+describe('오프라인에서 저장·삭제', () => {
+  afterEach(() => onlineManager.setOnline(true));
+
+  const wrap = () => ({ wrapper: createWrapper(createQueryClient()) });
+  const body = {} as never;
+  const cases: [string, jest.Mock, () => { current: { mutate: () => void } }][] = [
+    [
+      '일반 일정 생성',
+      adminScheduleApi.createEvent as jest.Mock,
+      () => renderHook(() => bind(useCreateSchedule(), body), wrap()).result,
+    ],
+    [
+      '세션 생성',
+      adminScheduleApi.createSession as jest.Mock,
+      () => renderHook(() => bind(useCreateSession(), body), wrap()).result,
+    ],
+    [
+      '일반 일정 수정',
+      adminScheduleApi.updateEvent as jest.Mock,
+      () => renderHook(() => bind(useUpdateSchedule(), { eventId: 1, body }), wrap()).result,
+    ],
+    [
+      '세션 수정',
+      adminScheduleApi.updateSession as jest.Mock,
+      () => renderHook(() => bind(useUpdateSession(), { sessionId: 1, body }), wrap()).result,
+    ],
+    [
+      '일반 일정 삭제',
+      adminScheduleApi.deleteEvent as jest.Mock,
+      () => renderHook(() => bind(useDeleteSchedule(), 1), wrap()).result,
+    ],
+    [
+      '세션 삭제',
+      adminScheduleApi.deleteSession as jest.Mock,
+      () => renderHook(() => bind(useDeleteSession(), { sessionId: 1 }), wrap()).result,
+    ],
+    [
+      '세션 그룹 삭제',
+      adminScheduleApi.deleteSessionGroup as jest.Mock,
+      () => renderHook(() => bind(useDeleteSessionGroup(), { groupId: 1 }), wrap()).result,
+    ],
+  ];
+
+  function bind<T>(mutation: { mutate: (variables: T) => void }, variables: T) {
+    return { mutate: () => mutation.mutate(variables) };
+  }
+
+  it.each(cases)(
+    '%s: 바로 오류를 알리고, 다시 연결돼도 저절로 실행하지 않는다',
+    async (_, api, renderMutation) => {
+      api.mockRejectedValue(new AxiosError('Network Error'));
+      onlineManager.setOnline(false);
+      const result = renderMutation();
+
+      act(() => result.current.mutate());
+      await waitFor(() => expect(mockToastError).toHaveBeenCalledTimes(1));
+      await act(async () => onlineManager.setOnline(true));
+
+      expect(api).toHaveBeenCalledTimes(1);
+      expect(mockToastSuccess).not.toHaveBeenCalled();
+    },
+  );
 });

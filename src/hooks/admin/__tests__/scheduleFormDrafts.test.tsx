@@ -3,6 +3,11 @@ import { act, render, renderHook, screen } from '@testing-library/react';
 
 import { useCreateScheduleForm } from '@/hooks/admin/useCreateScheduleForm';
 import { useCreateSessionForm } from '@/hooks/admin/useCreateSessionForm';
+import {
+  createScheduleFormDraftStore,
+  ScheduleFormDraftContext,
+  type ScheduleFormDraftStore,
+} from '@/hooks/admin/useScheduleFormDraft';
 import { useEditScheduleForm } from '@/hooks/admin/useEditScheduleForm';
 import { useEditSessionForm } from '@/hooks/admin/useEditSessionForm';
 import {
@@ -37,12 +42,14 @@ jest.mock('@/hooks/queries/admin/useAdminScheduleQueries', () => ({
   useAdminSessionDetail: () => ({ data: mockDetail }),
 }));
 
-function renderForm<T>(useForm: () => T) {
+function renderForm<T>(useForm: () => T, store: ScheduleFormDraftStore | null = null) {
   const QueryWrapper = createWrapper(createQueryClient());
   return renderHook(useForm, {
     wrapper: ({ children }) => (
       <QueryWrapper>
-        <Suspense>{children}</Suspense>
+        <ScheduleFormDraftContext value={store}>
+          <Suspense>{children}</Suspense>
+        </ScheduleFormDraftContext>
       </QueryWrapper>
     ),
   });
@@ -66,6 +73,27 @@ describe('일정·세션 폼 입력값 보존', () => {
 
     expect(result.current.form).toMatchObject({ title: '새 일정', location: '강당' });
     expect(result.current.hasChanges).toBe(true);
+  });
+
+  it('일반 일정 생성은 폼에서 고른 기수도 복원한다', () => {
+    const useForm = () => useCreateScheduleForm({ cardinalNumber: null, onClose });
+    const first = renderForm(useForm);
+    act(() => first.result.current.setCardinal(7));
+    leaveForSessionExpired(first.unmount);
+
+    expect(renderForm(useForm).result.current.cardinal).toBe(7);
+  });
+
+  it('화면 폭이 바뀌어 폼이 교체된 뒤 만료돼도 입력값을 복원한다', () => {
+    const useForm = () => useCreateScheduleForm({ cardinalNumber: 7, onClose });
+    const store = createScheduleFormDraftStore();
+    const page = renderForm(useForm, store);
+    act(() => page.result.current.updateForm({ title: '새 일정' }));
+    page.unmount();
+    const modal = renderForm(useForm, store);
+    leaveForSessionExpired(modal.unmount);
+
+    expect(renderForm(useForm).result.current.form.title).toBe('새 일정');
   });
 
   it('세션 생성은 기수와 반복 설정까지 복원한다', () => {
@@ -116,19 +144,19 @@ describe('일정·세션 폼 입력값 보존', () => {
 
   it.each<{ target: ScheduleFormTarget; form: string }>([
     {
-      target: { kind: 'create', type: 'SESSION', inPage: true, cardinalNumber: 7 },
+      target: { kind: 'create', type: 'SESSION', cardinalNumber: 7 },
       form: getScheduleDraftForm('SESSION'),
     },
     {
-      target: { kind: 'schedule', schedule, inPage: false },
+      target: { kind: 'schedule', schedule },
       form: getScheduleDraftForm('EVENT', 3),
     },
     {
-      target: { kind: 'session', session: group, inPage: true },
+      target: { kind: 'session', session: group },
       form: getScheduleDraftForm('SESSION', 3),
     },
     {
-      target: { kind: 'session', session, parentGroup: group, inPage: false },
+      target: { kind: 'session', session, parentGroup: group },
       form: getScheduleDraftForm('SESSION', 3),
     },
   ])('입력 중이던 $target.kind 폼을 같은 대상으로 다시 연다', ({ target, form }) => {

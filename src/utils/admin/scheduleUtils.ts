@@ -5,6 +5,7 @@ import {
   toKSTTimestamp,
   toSameDaySession,
 } from '@/utils/shared/calendar';
+import { matchesSearch } from '@/utils/shared/matchesSearch';
 import type { Schedule } from '@/types/admin/schedule';
 import type { ScheduleDetail } from '@/types/calendar';
 
@@ -81,6 +82,17 @@ export function formatScheduleDateTime(dateString: string): string {
   return `${month}월 ${day}일 ${period} ${displayHours}:${displayMinutes}`;
 }
 
+/**
+ * 일정 기간. 하루 일정은 날짜를 한 번만 표시.
+ * 예: "12월 22일 오후 2:00 ~ 오후 4:00", "12월 24일 오전 10:00 ~ 12월 29일 오후 6:00"
+ */
+export function formatScheduleDateTimeRange(start: string, end: string): string {
+  const startText = formatScheduleDateTime(start);
+  const endText = formatScheduleDateTime(end);
+  if (start.slice(0, 10) !== end.slice(0, 10)) return `${startText} ~ ${endText}`;
+  return `${startText} ~ ${endText.split(' ').slice(2).join(' ')}`;
+}
+
 export function formatYearMonth(year: number, month: number): string {
   return `${year}.${String(month).padStart(2, '0')}`;
 }
@@ -127,15 +139,20 @@ export function filterUpcomingSchedules(schedules: Schedule[], now: Date): Sched
     .filter((schedule) => toKSTTimestamp(schedule.end) > now.getTime());
 }
 
-/** 일정 검색: 제목 또는 장소에 검색어가 포함되면 일치. 검색어는 앞뒤 공백·대소문자를 무시하고, 빈 검색어는 모두 일치. */
+/** 주소의 `year`·`month`로 처음 보여줄 달. 하나라도 없거나 올바르지 않으면 undefined (이번 달 표시) */
+export function parseYearMonthParams(
+  searchParams: Pick<URLSearchParams, 'get'>,
+): { year: number; month: number } | undefined {
+  const year = searchParams.get('year') ?? '';
+  const month = searchParams.get('month') ?? '';
+  if (!/^[1-9]\d{3}$/.test(year) || !/^(0?[1-9]|1[0-2])$/.test(month)) return undefined;
+  return { year: Number(year), month: Number(month) };
+}
+
+/** 일정 검색: 제목 또는 장소가 검색어와 맞으면 일치 */
 export function matchesScheduleQuery(
   schedule: { title: string; location?: string | null },
   query: string,
 ): boolean {
-  const normalized = query.trim().toLowerCase();
-  if (!normalized) return true;
-  return (
-    schedule.title.toLowerCase().includes(normalized) ||
-    (schedule.location?.toLowerCase().includes(normalized) ?? false)
-  );
+  return matchesSearch(schedule.title, query) || matchesSearch(schedule.location, query);
 }

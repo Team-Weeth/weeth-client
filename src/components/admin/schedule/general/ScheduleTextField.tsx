@@ -45,7 +45,7 @@ function ScheduleTextField({
       {(error || maxLength !== undefined) && (
         <div
           className={cn(
-            'flex items-center justify-between px-100',
+            'flex items-center justify-between pr-100',
             variant === 'page' ? 'mt-200' : 'mt-100',
           )}
         >

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { SCHEDULE_QUERY_FAILURE_OPTIONS } from '@/constants/admin/schedule.constants';
 import { useClubId } from '@/stores';
 import { adminScheduleApi } from '@/lib/apis/adminSchedule';
 import { adminQueryKeys } from '@/hooks/queries/admin/adminQueryKeys';
@@ -28,6 +29,7 @@ function adminScheduleEditDetailQueryOptions(
 ) {
   return {
     ...adminScheduleDetailQueryOptions(clubId, id, type),
+    ...SCHEDULE_QUERY_FAILURE_OPTIONS,
     queryKey: adminQueryKeys.scheduleEditDetail(clubId, type, id),
     staleTime: Infinity,
   };

@@ -7,8 +7,9 @@ import { SessionStatusTag } from '@/components/admin/schedule/session/SessionSta
 import EditIcon from '@/assets/icons/edit.svg';
 import ToggleOpenIcon from '@/assets/icons/admin/ic_admin_toggle_open.svg';
 import SmArrowRightIcon from '@/assets/icons/admin/ic_admin_sm_arrow_right.svg';
+import { useCurrentMinute } from '@/hooks/useCurrentMinute';
 import { buildAdminAttendancePath } from '@/utils/admin/attendancePath';
-import { deriveSessionStatus } from '@/utils/admin/sessionUtils';
+import { deriveSessionGroupStatus } from '@/utils/admin/sessionUtils';
 import {
   formatGroupDateRange,
   formatRecurrenceCycle,
@@ -42,11 +43,8 @@ function SessionGroupRow({ group, expanded, onToggle, onEdit }: SessionGroupRowP
   const clubId = useClubId();
   const repeating = isRepeating(group);
   const firstSession = group.sessions[0];
-  const derivedStatus = deriveSessionStatus(
-    group.status,
-    group.startDate,
-    group.endDate ?? group.startDate,
-  );
+  const now = useCurrentMinute();
+  const derivedStatus = deriveSessionGroupStatus(group, now);
   const showProgress = derivedStatus !== 'COMPLETED' && group.totalCount > 0;
   const isOpen = derivedStatus === 'OPEN';
 
