@@ -177,6 +177,32 @@ describe('WaxGame 자유 그룹', () => {
     expect(window.localStorage.getItem('wax:group')).toBe(GROUP_ID);
   });
 
+  it.each([
+    ['저장된 그룹이 있으면 그대로 두고', GROUP_ID, GROUP_ID],
+    ['저장된 그룹이 없으면 다음 방문을 위해 저장하고', null, 'ffffffffffff'],
+  ])(
+    '링크의 그룹을 확인하지 못했을 때 %s, 이번 방문에는 링크의 그룹을 쓴다',
+    async (_, saved, expected) => {
+      const requested = jest.fn();
+      server.use(
+        http.get(RANKING_URL, () => {
+          requested();
+          return HttpResponse.json({ code: 1, message: '오류', data: null }, { status: 500 });
+        }),
+      );
+      if (saved) window.localStorage.setItem('wax:group', saved);
+      window.history.replaceState(null, '', '/play/wax?group=ffffffffffff');
+      mockConnection(null);
+      render(<WaxGame />);
+      await waitFor(() => expect(requested).toHaveBeenCalled());
+      // 실패 응답까지 처리된 뒤 확인
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+      expect(window.localStorage.getItem('wax:group')).toBe(expected);
+      expect(useWaxConnection).toHaveBeenLastCalledWith('ffffffffffff');
+    },
+  );
+
   it('다른 그룹 링크로 들어와 새 그룹을 만들면 새로고침해도 새 그룹을 쓴다', async () => {
     const created = 'ffffffffffff';
     useGroupRanking();

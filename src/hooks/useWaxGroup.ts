@@ -8,6 +8,7 @@ import {
   initialWaxGroup,
   removeLinkedWaxGroup,
   saveWaxGroupId,
+  saveWaxGroupIdIfEmpty,
   type WaxGroupSource,
 } from '@/lib/minigame/waxGroup';
 import { waxDeviceToken } from '@/lib/minigame/waxIdentity';
@@ -56,7 +57,7 @@ export function useWaxGroup() {
         if (cancelled) return;
         if (parseApiError(error)?.status !== 404) {
           // 일시적인 실패였다면 다음 방문에서 다시 확인
-          if (selected.current === initial.id) saveWaxGroupId(initial.id);
+          saveWaxGroupIdIfEmpty(initial.id);
           return;
         }
         clearWaxGroupId(initial.id);

@@ -26,6 +26,15 @@ export function saveWaxGroupId(id: string) {
   }
 }
 
+/** 저장된 그룹이 없을 때만 저장. 아직 확인하지 못한 링크의 그룹으로 원래 그룹을 덮어쓰지 않기 위한 조건 */
+export function saveWaxGroupIdIfEmpty(id: string) {
+  try {
+    if (!parseWaxGroupId(window.localStorage.getItem(GROUP_KEY))) saveWaxGroupId(id);
+  } catch {
+    /* 저장소를 못 쓰면 이번 방문 동안만 유지 */
+  }
+}
+
 /** 저장된 그룹이 `id`일 때만 삭제. 잘못된 링크를 눌렀다고 원래 그룹을 잃지 않기 위한 조건 */
 export function clearWaxGroupId(id: string) {
   try {
