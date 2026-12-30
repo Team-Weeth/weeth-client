@@ -40,6 +40,12 @@ function getSelectedMemberCardinals(members: Member[]) {
   return members.map((member) => getMemberCardinalNumbers(member.cardinal));
 }
 
+/** 선택한 멤버 전원이 같은 포지션이면 그 포지션, 하나라도 다르면 null */
+function getCommonPositionOption(members: Member[]) {
+  const option = members[0]?.positionOption ?? null;
+  return members.every((member) => member.positionOption?.id === option?.id) ? option : null;
+}
+
 function createBulkCardinalChangeRequests({
   selectedMembers,
   selectedMemberCardinals,
@@ -72,6 +78,7 @@ function createBulkCardinalChangeRequests({
 export {
   MEMBER_SORT_PARAM,
   createBulkCardinalChangeRequests,
+  getCommonPositionOption,
   getMemberCardinalNumbers,
   getMemberIds,
   getSelectedMemberCardinals,

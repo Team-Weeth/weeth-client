@@ -32,17 +32,20 @@ export function formatKoreanDate(isoString: string): string {
   return `${year}년 ${month}월 ${day}일 (${dayOfWeek})`;
 }
 
-// '3월 9일 (월) 14:00 ~ 3월 9일 (월) 16:00'
+// 하루 일정: '14:00 ~ 16:00' (날짜는 목록의 날짜 헤더에 표시)
+// 여러 날 일정: '12월 4일 (금) 10:00 ~ 12월 6일 (일) 18:00'
 export function formatKoreanTimeRange(start: string, end: string): string {
-  const toLabel = (date: Date) => {
-    const month = date.getMonth() + 1;
-    const day = date.getDate();
-    const dayOfWeek = DAY_META[date.getDay()].ko;
-    const hours = String(date.getHours()).padStart(2, '0');
-    const minutes = String(date.getMinutes()).padStart(2, '0');
-    return `${month}월 ${day}일 (${dayOfWeek}) ${hours}:${minutes}`;
-  };
-  return `${toLabel(new Date(start))} ~ ${toLabel(new Date(end))}`;
+  const startDate = new Date(start);
+  const endDate = new Date(end);
+  const toTime = (date: Date) =>
+    `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+  const toLabel = (date: Date) =>
+    `${date.getMonth() + 1}월 ${date.getDate()}일 (${DAY_META[date.getDay()].ko}) ${toTime(date)}`;
+
+  if (startDate.toDateString() === endDate.toDateString()) {
+    return `${toTime(startDate)} ~ ${toTime(endDate)}`;
+  }
+  return `${toLabel(startDate)} ~ ${toLabel(endDate)}`;
 }
 
 // '3월 29일 (19:00 ~ 20:30)'

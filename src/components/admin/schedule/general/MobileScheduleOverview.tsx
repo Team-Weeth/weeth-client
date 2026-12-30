@@ -5,12 +5,17 @@ import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
+import { CardinalDropdown } from '@/components/common/CardinalDropdown';
 import { MonthNavigator } from '@/components/admin/schedule/general/MonthNavigator';
 import { MobileScheduleEditPage } from '@/components/admin/schedule/general/MobileScheduleEditPage';
 import { MobileScheduleItem } from '@/components/admin/schedule/general/MobileScheduleItem';
 import { MobileSessionEditPage } from '@/components/admin/schedule/general/MobileSessionEditPage';
 import { MobileSessionGroupCard } from '@/components/admin/schedule/general/MobileSessionGroupCard';
-import { ScheduleListSkeleton } from '@/components/admin/schedule/general/SchedulePageSkeleton';
+import {
+  MobileScheduleItemsSkeleton,
+  MobileSessionCardsSkeleton,
+} from '@/components/admin/schedule/general/MobileScheduleSkeletons';
+import { ScheduleCount } from '@/components/admin/schedule/general/ScheduleCount';
 import AdminBackIcon from '@/assets/icons/admin/ic_admin_back.svg';
 import AdminPlusIcon from '@/assets/icons/admin/ic_admin_plus.svg';
 import AdminSearchSmallIcon from '@/assets/icons/admin/ic_admin_search_small.svg';
@@ -18,8 +23,13 @@ import AdminDeleteIcon from '@/assets/icons/admin/ic_admin_delete.svg';
 import InfoCircleIcon from '@/assets/icons/info_circle.svg';
 import SearchIcon from '@/assets/icons/search.svg';
 import { ADMIN_DEFAULT_TYPO } from '@/constants/admin/typography.constants';
+import { NO_SEARCH_RESULT_MESSAGE } from '@/constants/admin/schedule.constants';
 import { formatShortYearMonth } from '@/utils/admin/scheduleUtils';
 import { resolveSessionEditContext } from '@/utils/admin/scheduleFormUtils';
+import { tourTarget } from '@/tours/target';
+import { ADMIN_SCHEDULE_OVERVIEW_MOBILE_TARGETS } from '@/tours/definitions/admin-schedule-overview-mobile';
+import { matchesSearch } from '@/utils/shared/matchesSearch';
+import type { Cardinal } from '@/types/admin/cardinal';
 import type { Schedule, ScheduleType } from '@/types/admin/schedule';
 import type { AdminSession, AdminSessionGroup } from '@/types/admin/session';
 
@@ -57,30 +67,24 @@ function EmptyMessage({ children }: { children: React.ReactNode }) {
 }
 
 interface MobileSessionCardListProps {
+  emptyMessage: string;
   sessions: AdminSessionGroup[];
+  collapsedGroups: ReadonlySet<number | null>;
+  onToggleGroup: (groupId: number | null) => void;
   onEditGroup: (group: AdminSessionGroup) => void;
   onEditSession: (session: AdminSession) => void;
 }
 
 /** 데스크톱 표(SessionScheduleList)와 같이 반복 세션은 처음에 펼친 상태로 보여준다. */
 function MobileSessionCardList({
+  emptyMessage,
   sessions,
+  collapsedGroups,
+  onToggleGroup,
   onEditGroup,
   onEditSession,
 }: MobileSessionCardListProps) {
-  // 기본값이 펼침이라 접은 그룹만 기억. 월 이동으로 목록이 바뀌어도 새로 나타난 그룹은 펼친 상태로 표시
-  const [collapsedGroups, setCollapsedGroups] = useState<Set<number | null>>(() => new Set());
-
-  const toggle = (groupId: number | null) => {
-    setCollapsedGroups((prev) => {
-      const next = new Set(prev);
-      if (next.has(groupId)) next.delete(groupId);
-      else next.add(groupId);
-      return next;
-    });
-  };
-
-  if (sessions.length === 0) return <EmptyMessage>아직 등록된 세션이 없어요</EmptyMessage>;
+  if (sessions.length === 0) return <EmptyMessage>{emptyMessage}</EmptyMessage>;
 
   return (
     <div className="flex flex-col gap-300">
@@ -94,7 +98,7 @@ function MobileSessionCardList({
           }
           group={group}
           expanded={!collapsedGroups.has(group.groupId)}
-          onToggle={() => toggle(group.groupId)}
+          onToggle={() => onToggleGroup(group.groupId)}
           onEditGroup={onEditGroup}
           onEditSession={onEditSession}
         />
@@ -109,6 +113,10 @@ interface MobileScheduleOverviewProps {
   month: number;
   onPrevMonth: () => void;
   onNextMonth: () => void;
+  cardinals: Cardinal[];
+  activeCardinal?: Cardinal;
+  onCardinalSelect: (id: number) => void;
+  onCardinalSelectAll: () => void;
   activeFilter: ScheduleType;
   onFilterChange: (filter: ScheduleType) => void;
   chipCounts: Record<ScheduleType, number>;
@@ -122,11 +130,16 @@ interface MobileScheduleOverviewProps {
   isSessionLoading: boolean;
   isSessionError: boolean;
   onRetrySessions: () => void;
+  /** 접은 반복 그룹. 나머지는 펼친 상태로 표시 */
+  collapsedGroups: ReadonlySet<number | null>;
+  onToggleGroup: (groupId: number | null) => void;
   onEditSchedule: (schedule: Schedule) => void;
   onDeleteSchedule: (schedule: Schedule) => void;
   onEditGroup: (group: AdminSessionGroup) => void;
   onEditSession: (session: AdminSession) => void;
   onCreate: (type: ScheduleType) => void;
+  /** 생성 페이지. 있으면 목록 대신 표시 */
+  createPage?: React.ReactNode;
   /** 수정 중인 일반 일정. 있으면 목록 대신 수정 페이지를 보여준다. */
   editSchedule: Schedule | null;
   /** 수정 중인 세션(그룹 또는 회차). 있으면 목록 대신 수정 페이지를 보여준다. */
@@ -138,7 +151,7 @@ interface MobileScheduleOverviewProps {
  * 일정 모아보기 모바일(태블릿 미만) 화면. 데이터·모달은 ScheduleOverviewContent가 데스크톱과 공유하고,
  * 이 컴포넌트는 레이아웃과 검색 바 열림 상태만 관리한다.
  *
- * 화면 높이에 고정한다. 일반 일정 표는 남은 높이를 채우고 표 안에서만 스크롤하며,
+ * 화면 높이에 고정한다. 일반 일정 표는 내용만큼만 차지하다가 남은 높이를 넘으면 표 안에서만 스크롤하며,
  * 세션 탭은 카드 목록 영역만 스크롤한다. 생성 버튼 바는 항상 하단에 있다.
  */
 function MobileScheduleOverview({
@@ -147,6 +160,10 @@ function MobileScheduleOverview({
   month,
   onPrevMonth,
   onNextMonth,
+  cardinals,
+  activeCardinal,
+  onCardinalSelect,
+  onCardinalSelectAll,
   activeFilter,
   onFilterChange,
   chipCounts,
@@ -160,11 +177,14 @@ function MobileScheduleOverview({
   isSessionLoading,
   isSessionError,
   onRetrySessions,
+  collapsedGroups,
+  onToggleGroup,
   onEditSchedule,
   onDeleteSchedule,
   onEditGroup,
   onEditSession,
   onCreate,
+  createPage,
   editSchedule,
   editSession,
   onCloseEdit,
@@ -188,10 +208,8 @@ function MobileScheduleOverview({
     onFilterChange(filter);
   };
 
-  const query = searchValue.trim().toLowerCase();
-  const filteredSessions = query
-    ? sessionGroups.filter((g) => g.title.toLowerCase().includes(query))
-    : sessionGroups;
+  const query = searchValue.trim();
+  const filteredSessions = sessionGroups.filter((g) => matchesSearch(g.title, query));
 
   const closeSearch = () => {
     onSearchValueChange('');
@@ -205,9 +223,9 @@ function MobileScheduleOverview({
 
   const searchLabel = isSessionTab ? '세션 검색' : '일정 검색';
 
-  // 수정 페이지는 목록과 같은 자리에 띄우고, 목록은 언마운트하지 않고 hidden으로 숨긴다.
-  // 그래야 돌아왔을 때 검색·탭뿐 아니라 회차 펼침 상태와 목록 스크롤 위치까지 유지된다.
-  // `className`(`tablet:hidden`)은 목록에만 적용. 수정 중 폭이 넓어져도 입력하던 페이지를 그대로 유지
+  // 생성·수정 페이지는 목록과 같은 자리에 띄우고, 목록은 언마운트하지 않고 hidden으로 숨김
+  // 돌아왔을 때 검색·탭뿐 아니라 회차 펼침 상태와 목록 스크롤 위치까지 유지하기 위함
+  // `className`(`tablet:hidden`)은 목록에만 적용. 저장 중 폭이 넓어져도 요청이 끝날 때까지 페이지를 유지
   const sessionEditContext = editSession
     ? resolveSessionEditContext(editSession.target, editSession.parentGroup)
     : null;
@@ -229,13 +247,14 @@ function MobileScheduleOverview({
       onClose={onCloseEdit}
     />
   ) : null;
+  const formPage = createPage ?? editPage;
 
   return (
     <>
-      {editPage}
+      {formPage}
       {/* 위쪽 12px: 어드민 상단 바와 페이지 내비게이션 사이 여백 (시안 외 추가, 사용자 요청) */}
       <div
-        hidden={editPage !== null}
+        hidden={formPage !== null}
         className={cn(
           'bg-container-neutral flex h-full flex-col overflow-hidden pt-300',
           className,
@@ -308,14 +327,25 @@ function MobileScheduleOverview({
                   일정 모아보기
                 </h1>
               </div>
-              <button
-                type="button"
-                aria-label="검색"
-                className="flex size-8 cursor-pointer items-center justify-center"
-                onClick={() => changeSearchMode('icon')}
-              >
-                <Icon src={SearchIcon} size={21} className="text-icon-normal" />
-              </button>
+              <div className="flex shrink-0 items-center gap-200">
+                <button
+                  type="button"
+                  aria-label="검색"
+                  className="flex size-8 cursor-pointer items-center justify-center"
+                  onClick={() => changeSearchMode('icon')}
+                  {...tourTarget(ADMIN_SCHEDULE_OVERVIEW_MOBILE_TARGETS.search)}
+                >
+                  <Icon src={SearchIcon} size={21} className="text-icon-normal" />
+                </button>
+                <CardinalDropdown
+                  cardinals={cardinals}
+                  activeCardinal={activeCardinal}
+                  onSelect={onCardinalSelect}
+                  onSelectAll={onCardinalSelectAll}
+                  // 높이는 내비게이션 줄(32px), 오른쪽 끝은 아래 탭·목록(화면 여백 18px)에 맞춤
+                  className="mr-[10px] h-8 px-300 py-0"
+                />
+              </div>
             </div>
           )}
         </div>
@@ -325,6 +355,7 @@ function MobileScheduleOverview({
           <div
             role="tablist"
             aria-label="일정 유형"
+            {...tourTarget(ADMIN_SCHEDULE_OVERVIEW_MOBILE_TARGETS.typeTabs)}
             className="bg-background relative flex gap-[5px] rounded-md p-[5px]"
           >
             {/* PC 뷰처럼 선택 배경 하나가 옆 탭으로 미끄러진다. 두 탭 너비가 같아 transform으로 옮긴다. */}
@@ -351,7 +382,12 @@ function MobileScheduleOverview({
                     isActive ? 'text-text-on-floating' : 'text-text-alternative',
                   )}
                 >
-                  {label} {chipCounts[key]}
+                  {label} {/* 두 탭의 개수 모두 일반 일정 조회 응답에 포함 */}
+                  <ScheduleCount
+                    count={chipCounts[key]}
+                    isPending={isEventLoading}
+                    isError={isEventError}
+                  />
                 </button>
               );
             })}
@@ -385,12 +421,15 @@ function MobileScheduleOverview({
               </p>
             </div>
             {isSessionLoading ? (
-              <ScheduleListSkeleton />
+              <MobileSessionCardsSkeleton role="status" aria-label="세션을 불러오는 중" />
             ) : isSessionError ? (
               <ListError message="세션을 불러오지 못했습니다." onRetry={onRetrySessions} />
             ) : (
               <MobileSessionCardList
+                emptyMessage={query ? NO_SEARCH_RESULT_MESSAGE : '아직 등록된 세션이 없어요'}
                 sessions={filteredSessions}
+                collapsedGroups={collapsedGroups}
+                onToggleGroup={onToggleGroup}
                 onEditGroup={onEditGroup}
                 onEditSession={onEditSession}
               />
@@ -405,21 +444,23 @@ function MobileScheduleOverview({
               hasSwitchedTab && TAB_CONTENT_MOTION,
             )}
           >
-            <div className="border-line bg-container-neutral flex min-h-0 flex-1 flex-col overflow-clip rounded-lg border">
+            <div className="border-line bg-container-neutral flex min-h-0 flex-col overflow-clip rounded-lg border">
               <div className="bg-container-neutral-interaction typo-sub3 text-text-alternative shrink-0 px-400 py-300">
                 일정 내용
               </div>
               <div
                 data-testid="event-list-scroller"
-                className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+                className="min-h-0 overflow-y-auto overscroll-contain"
                 onScroll={handleEventListScroll}
               >
                 {isEventLoading ? (
-                  <ScheduleListSkeleton />
+                  <MobileScheduleItemsSkeleton role="status" aria-label="일정을 불러오는 중" />
                 ) : isEventError ? (
                   <ListError message="일정을 불러오지 못했습니다." onRetry={onRetryEvents} />
                 ) : schedules.length === 0 ? (
-                  <EmptyMessage>아직 등록된 일정이 없어요</EmptyMessage>
+                  <EmptyMessage>
+                    {query ? NO_SEARCH_RESULT_MESSAGE : '아직 등록된 일정이 없어요'}
+                  </EmptyMessage>
                 ) : (
                   schedules.map((schedule, index) => (
                     <MobileScheduleItem

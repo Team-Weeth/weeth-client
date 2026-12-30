@@ -21,8 +21,15 @@ import { cn } from '@/lib/cn';
 import { AdminPageContainer } from '@/components/admin/AdminPageContainer';
 import { useMemberBulkActions } from './hooks/useMemberBulkActions';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { useAdminMemberSearch } from '@/hooks/queries/admin/useAdminMemberQueries';
-import { MEMBER_SORT_PARAM, sortMembers } from '@/utils/admin/memberPageUtils';
+import {
+  useAdminMemberSearch,
+  useLatestAdminMember,
+} from '@/hooks/queries/admin/useAdminMemberQueries';
+import {
+  getCommonPositionOption,
+  MEMBER_SORT_PARAM,
+  sortMembers,
+} from '@/utils/admin/memberPageUtils';
 import { useMemberListState } from './hooks/useMemberListState';
 import { useMemberSelection } from './hooks/useMemberSelection';
 
@@ -48,8 +55,7 @@ function MemberPageContent() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [detailMemberId, setDetailMemberId] = useState<string | null>(null);
-  const [cardinalModalMemberId, setCardinalModalMemberId] = useState<string | null>(null);
+  const [detailTarget, setDetailTarget] = useState<Member | null>(null);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const isMobile = useIsMobile();
   const viewModeParam = searchParams.get(MEMBER_VIEW_MODE_QUERY_KEY);
@@ -123,7 +129,6 @@ function MemberPageContent() {
   const isLead = myRole === 'LEAD';
   const {
     selectedIds,
-    selectedMemberById,
     selectedMembers,
     selectedCount,
     selectedClubMemberIds,
@@ -168,19 +173,13 @@ function MemberPageContent() {
     return () => window.clearTimeout(timeout);
   }, [isMobile]);
 
-  const detailMember = detailMemberId
-    ? (members.find((m) => m.id === detailMemberId) ??
-      selectedMemberById.get(detailMemberId) ??
-      null)
-    : null;
-  const cardinalModalMember = cardinalModalMemberId
-    ? (members.find((m) => m.id === cardinalModalMemberId) ??
-      selectedMemberById.get(cardinalModalMemberId) ??
-      null)
-    : null;
+  const listedDetailMember = members.find((m) => m.id === detailTarget?.id);
+  // 기수를 바꿔 현재 필터의 목록에서 빠져도 상세로 돌아올 수 있도록 목록 밖에서 조회
+  const unlistedDetailMember = useLatestAdminMember(detailTarget, !listedDetailMember);
+  const detailMember = listedDetailMember ?? unlistedDetailMember;
 
   const handleMemberAction = (m: Member) => {
-    setDetailMemberId(m.id);
+    setDetailTarget(m);
   };
 
   // 센티널은 스크롤 주체 안에 있어야 한다. 표 뷰는 표 래퍼, 카드 뷰는 바깥 컨테이너가 스크롤한다.
@@ -340,6 +339,7 @@ function MemberPageContent() {
         onOpenChange={setIsPositionOpen}
         memberCount={selectedCount}
         memberName={selectedMembers[0]?.name}
+        currentOption={getCommonPositionOption(selectedMembers)}
         options={positionOptions}
         onSubmit={(option) => {
           // 실패하면 낙관적 갱신이 되돌아가므로, 선택도 성공했을 때만 푼다.
@@ -354,15 +354,9 @@ function MemberPageContent() {
 
       <MemberPageModals
         detailMember={detailMember}
-        cardinalModalMember={cardinalModalMember}
         forceConfirm={forceConfirm}
         isLead={isLead}
-        onCloseDetail={() => setDetailMemberId(null)}
-        onOpenCardinalModalFromDetail={(memberId) => {
-          setCardinalModalMemberId(memberId);
-          setDetailMemberId(null);
-        }}
-        onCloseCardinalModal={() => setCardinalModalMemberId(null)}
+        onCloseDetail={() => setDetailTarget(null)}
         onCloseForceConfirm={() => setForceConfirm(null)}
         onConfirmForceChange={handleForceConfirm}
         onBan={submitBan}

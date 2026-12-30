@@ -66,7 +66,8 @@ function AttendancePageContent() {
     if (!sessions.some((s) => s.id === targetSessionId)) return;
     if (!targetCardRef.current) return;
 
-    targetCardRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // 펼친 카드는 화면보다 길 수 있어 가운데 대신 카드 제목이 보이는 위쪽 기준으로 정렬
+    targetCardRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     hasScrolledRef.current = true;
   }, [sessions, targetSessionId]);
 
@@ -90,16 +91,25 @@ function AttendancePageContent() {
       ) : sessions.length > 0 ? (
         <Card className="tablet:px-600 tablet:pt-600 mt-400 gap-400 px-400 pt-400 pb-[64px]">
           <div className="flex w-full flex-col gap-400">
-            {sessions.map((session) => (
-              <AttendanceSessionCard
-                key={session.id}
-                sessionId={session.id}
-                date={formatKoreanDate(new Date(session.start))}
-                title={session.title}
-                isCurrentWeek={session.isCurrentWeek}
-                onDirtyChange={handleDirtyChange}
-              />
-            ))}
+            {sessions.map((session) => {
+              const isTarget = session.id === targetSessionId;
+              return (
+                <div
+                  key={session.id}
+                  ref={isTarget ? targetCardRef : undefined}
+                  className="scroll-mt-400"
+                >
+                  <AttendanceSessionCard
+                    sessionId={session.id}
+                    date={formatKoreanDate(new Date(session.start))}
+                    title={session.title}
+                    isCurrentWeek={session.isCurrentWeek}
+                    defaultExpanded={isTarget}
+                    onDirtyChange={handleDirtyChange}
+                  />
+                </div>
+              );
+            })}
           </div>
         </Card>
       ) : (

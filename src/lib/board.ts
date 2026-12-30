@@ -34,10 +34,15 @@ function isImageFileByType(contentType: string): boolean {
   return contentType.startsWith('image/');
 }
 
-/** UUID_원본파일명 형식에서 UUID 접두사 제거 */
+/**
+ * 저장 키 형식(`{uuid}_원본파일명`)의 UUID 접두사를 제거한다.
+ * 원본 파일명에 든 언더바(`Sample(1)A_2주차.pdf`)나 날짜·hex처럼 보이는 접두사(`20240315_회의록.pdf`)는
+ * 보존해야 하므로 정식 UUID 형태만 제거한다.
+ */
+const UUID_PREFIX_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_/i;
+
 function stripUuidPrefix(fileName: string): string {
-  const idx = fileName.indexOf('_');
-  return idx !== -1 ? fileName.slice(idx + 1) : fileName;
+  return fileName.replace(UUID_PREFIX_PATTERN, '');
 }
 
 const DELETED_COMMENT_CONTENT = '삭제된 댓글입니다.';

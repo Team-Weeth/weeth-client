@@ -8,24 +8,39 @@ import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { AdminPageContainer } from '@/components/admin/AdminPageContainer';
 import { AdminSearchInput } from '@/components/admin/AdminSearchInput';
+import { CardinalDropdown } from '@/components/admin/CardinalDropdown';
 import { MonthNavigator } from '@/components/admin/schedule/general/MonthNavigator';
 import { ScheduleList } from '@/components/admin/schedule/general/ScheduleList';
+import { ScheduleCount } from '@/components/admin/schedule/general/ScheduleCount';
 import { ScheduleListSkeleton } from '@/components/admin/schedule/general/SchedulePageSkeleton';
+import { MobileScheduleCreatePage } from '@/components/admin/schedule/general/MobileScheduleCreatePage';
 import { MobileScheduleOverview } from '@/components/admin/schedule/general/MobileScheduleOverview';
 import AdminBackIcon from '@/assets/icons/admin/ic_admin_back.svg';
 import AdminPlusIcon from '@/assets/icons/admin/ic_admin_plus.svg';
 import InfoCircleIcon from '@/assets/icons/info_circle.svg';
 import { isRepeating } from '@/utils/admin/sessionScheduleListUtils';
-import { formatShortYearMonth, matchesScheduleQuery } from '@/utils/admin/scheduleUtils';
+import {
+  formatShortYearMonth,
+  matchesScheduleQuery,
+  parseYearMonthParams,
+} from '@/utils/admin/scheduleUtils';
+import { toDisplayEndDateStr } from '@/utils/shared/calendar';
+import { useCollapsedSessionGroups } from '@/hooks/admin/useCollapsedSessionGroups';
 import { useMonthNavigator } from '@/hooks/useMonthNavigator';
 import { useCardinalSelector } from '@/hooks/useCardinalSelector';
-import { useIsTablet } from '@/hooks/useIsTablet';
+import {
+  createScheduleFormDraftStore,
+  ScheduleFormDraftContext,
+} from '@/hooks/admin/useScheduleFormDraft';
+import { useIsScheduleFormInPage } from '@/hooks/admin/useScheduleFormPresentation';
 import { useSessionMutations } from '@/hooks/admin/useSessionMutations';
 import {
   useAdminMonthlySchedules,
   useAdminMonthlySessionList,
   useDeleteSchedule,
 } from '@/hooks/queries/admin/useAdminScheduleQueries';
+import { tourTarget } from '@/tours/target';
+import { ADMIN_SCHEDULE_OVERVIEW_TARGETS } from '@/tours/definitions/admin-schedule-overview';
 import type { Schedule, ScheduleType } from '@/types/admin/schedule';
 import type { AdminSession, AdminSessionGroup } from '@/types/admin/session';
 
@@ -62,21 +77,21 @@ const FILTER_CHIPS: { key: ScheduleType; label: string }[] = [
 
 function ScheduleOverviewContent() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const { activeCardinal, latestCardinal } = useCardinalSelector();
+  const initialYearMonth = parseYearMonthParams(useSearchParams());
+  const { cardinals, activeCardinal, setSelectedCardinalId } = useCardinalSelector();
 
   const {
     year: currentYear,
     month: currentMonth,
     prev: handlePrevMonth,
     next: handleNextMonth,
-  } = useMonthNavigator(
-    searchParams.get('year') ? Number(searchParams.get('year')) : undefined,
-    searchParams.get('month') ? Number(searchParams.get('month')) : undefined,
-  );
+  } = useMonthNavigator(initialYearMonth?.year, initialYearMonth?.month);
 
   const [searchValue, setSearchValue] = useState('');
-  const isTablet = useIsTablet();
+  const { collapsedGroups, toggleGroup } = useCollapsedSessionGroups();
+  // 폭이 바뀌면 페이지와 모달을 서로 바꾸고, 입력값은 보관소로 이어감
+  const isFormInPage = useIsScheduleFormInPage();
+  const [formDraft] = useState(createScheduleFormDraftStore);
   const [activeFilter, setActiveFilter] = useState<ScheduleType>('EVENT');
   // 첫 렌더에는 페이드를 걸지 않고, 사용자가 탭을 바꾼 뒤부터 건다.
   const [hasSwitchedTab, setHasSwitchedTab] = useState(false);
@@ -90,33 +105,41 @@ function ScheduleOverviewContent() {
   const chipRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const chipContainerRef = useRef<HTMLDivElement>(null);
   const [chipIndicator, setChipIndicator] = useState({ left: 0, width: 0, visible: false });
-  const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [createModalTab, setCreateModalTab] = useState<ScheduleType>('EVENT');
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [createType, setCreateType] = useState<ScheduleType>('EVENT');
   const [editTarget, setEditTarget] = useState<Schedule | null>(null);
   const [editSessionTarget, setEditSessionTarget] = useState<{
     target: AdminSession | AdminSessionGroup;
     parentGroup?: AdminSessionGroup;
   } | null>(null);
-  // 수정을 시작한 폭의 방식(모바일 페이지 / 모달)으로 고정. 편집 중 폭에 따라 바꾸면 편집기가 다시 마운트되어 입력값 유실
-  const [isEditingInPage, setIsEditingInPage] = useState(false);
 
   const {
     data: monthly,
     isLoading: isEventLoading,
-    isError: isEventError,
+    isError: isEventFetchError,
     refetch: refetchEvents,
   } = useAdminMonthlySchedules(currentYear, currentMonth, activeCardinal?.cardinalNumber);
   const {
     data: sessionData,
     isLoading: isSessionLoading,
-    isError: isSessionError,
+    isError: isSessionFetchError,
     refetch: refetchSessions,
   } = useAdminMonthlySessionList(currentYear, currentMonth, activeCardinal?.cardinalNumber);
-  const schedules = monthly?.schedules ?? [];
+  // 재조회만 실패하면 이미 받은 목록 유지
+  const isEventError = isEventFetchError && !monthly;
+  const isSessionError = isSessionFetchError && !sessionData;
+  const monthlySchedules = monthly?.schedules ?? [];
+  // 서버는 이 달 1일 00:00에 끝나는 전달 일정도 응답하므로 달력과 같은 기준으로 제외
+  const monthStart = `${currentYear}-${String(currentMonth).padStart(2, '0')}-01`;
+  const schedules = monthlySchedules.filter(
+    (s) => s.type === 'EVENT' && toDisplayEndDateStr(s) >= monthStart,
+  );
+  const excludedEventCount =
+    monthlySchedules.filter((s) => s.type === 'EVENT').length - schedules.length;
   const sessionGroups = sessionData?.sessions ?? [];
 
   const { mutate: deleteSchedule } = useDeleteSchedule();
-  const { submitCreate, forceConfirmDialog } = useSessionMutations();
+  const { forceConfirmDialog } = useSessionMutations();
 
   // 탭을 바꿀 때뿐 아니라 탭 영역 크기가 바뀔 때도 다시 잰다. 모바일 폭에서는 이 화면이 display:none이라
   // 너비가 0으로 재지므로, PC 폭으로 넓어지거나 탭 숫자가 바뀌어 칩 너비가 달라지면 다시 맞춰야 한다.
@@ -138,13 +161,11 @@ function ScheduleOverviewContent() {
   }, [activeFilter]);
 
   const chipCounts: Record<ScheduleType, number> = {
-    EVENT: monthly?.eventCount ?? 0,
+    EVENT: (monthly?.eventCount ?? 0) - excludedEventCount,
     SESSION: monthly?.sessionGroupCount ?? 0,
   };
 
-  const eventFiltered = schedules.filter(
-    (s) => s.type === 'EVENT' && matchesScheduleQuery(s, searchValue),
-  );
+  const eventFiltered = schedules.filter((s) => matchesScheduleQuery(s, searchValue));
 
   const sortedSchedules = [...eventFiltered].sort(
     (a, b) => new Date(a.start).getTime() - new Date(b.start).getTime(),
@@ -157,40 +178,48 @@ function ScheduleOverviewContent() {
   };
 
   const handleEditSchedule = (schedule: Schedule) => {
-    setIsEditingInPage(!isTablet);
+    formDraft.clear();
     setEditTarget(schedule);
   };
 
   const handleEditGroup = (group: AdminSessionGroup) => {
     const firstSession = group.sessions[0];
     if (!firstSession) return;
-    setIsEditingInPage(!isTablet);
+    formDraft.clear();
     setEditSessionTarget({ target: isRepeating(group) ? group : firstSession });
   };
 
   const handleEditSession = (session: AdminSession) => {
     const parentGroup = sessionGroups.find((g) => g.sessions.some((s) => s.id === session.id));
-    setIsEditingInPage(!isTablet);
+    formDraft.clear();
     setEditSessionTarget({ target: session, parentGroup });
   };
 
-  const openCreateModal = (tab: ScheduleType) => {
-    setCreateModalTab(tab);
-    setCreateModalOpen(true);
+  const openCreate = (tab: ScheduleType) => {
+    setCreateType(tab);
+    formDraft.clear();
+    setIsCreateOpen(true);
   };
 
-  const pageEditSchedule = isEditingInPage && editTarget?.type === 'EVENT' ? editTarget : null;
-  const pageEditSession = isEditingInPage ? editSessionTarget : null;
-  const isEditPageOpen = pageEditSchedule !== null || pageEditSession !== null;
+  const pageEditSchedule = isFormInPage && editTarget?.type === 'EVENT' ? editTarget : null;
+  const pageEditSession = isFormInPage ? editSessionTarget : null;
+  const isCreatePageOpen = isCreateOpen && isFormInPage;
+  const isFormPageOpen = isCreatePageOpen || pageEditSchedule !== null || pageEditSession !== null;
+  // '전체'면 null로 두고 생성 폼에서 직접 선택
+  const createCardinalNumber = activeCardinal?.cardinalNumber ?? null;
 
   return (
-    <>
+    <ScheduleFormDraftContext value={formDraft}>
       <MobileScheduleOverview
         className="tablet:hidden"
         year={currentYear}
         month={currentMonth}
         onPrevMonth={handlePrevMonth}
         onNextMonth={handleNextMonth}
+        cardinals={cardinals}
+        activeCardinal={activeCardinal}
+        onCardinalSelect={setSelectedCardinalId}
+        onCardinalSelectAll={() => setSelectedCardinalId(null)}
         activeFilter={activeFilter}
         onFilterChange={handleFilterChange}
         chipCounts={chipCounts}
@@ -204,12 +233,23 @@ function ScheduleOverviewContent() {
         isSessionLoading={isSessionLoading}
         isSessionError={isSessionError}
         onRetrySessions={() => refetchSessions()}
+        collapsedGroups={collapsedGroups}
+        onToggleGroup={toggleGroup}
         onEditSchedule={handleEditSchedule}
         onDeleteSchedule={handleDelete}
         onEditGroup={handleEditGroup}
         onEditSession={handleEditSession}
-        onCreate={openCreateModal}
-        // 모바일에서 시작한 수정은 화면 안 페이지, 태블릿 이상에서 시작한 수정은 아래 모달
+        onCreate={openCreate}
+        createPage={
+          isCreatePageOpen ? (
+            <MobileScheduleCreatePage
+              type={createType}
+              cardinalNumber={createCardinalNumber}
+              onClose={() => setIsCreateOpen(false)}
+            />
+          ) : null
+        }
+        // 모바일의 수정은 화면 안 페이지, 태블릿 이상은 아래 모달
         editSchedule={pageEditSchedule}
         editSession={pageEditSession}
         onCloseEdit={() => {
@@ -218,8 +258,8 @@ function ScheduleOverviewContent() {
         }}
       />
 
-      {/* 수정 페이지를 연 채 폭이 넓어지면 페이지가 이 자리를 대신하므로 숨김 */}
-      <AdminPageContainer className={cn('hidden h-full', !isEditPageOpen && 'tablet:flex')}>
+      {/* 저장이 끝나기를 기다리는 동안에는 폭이 넓어져도 페이지가 이 자리를 대신하므로 숨김 */}
+      <AdminPageContainer className={cn('hidden h-full', !isFormPageOpen && 'tablet:flex')}>
         <div className="flex min-h-0 flex-1 flex-col">
           {/* Header */}
           <div className="flex shrink-0 flex-col items-start gap-300 p-700">
@@ -231,7 +271,18 @@ function ScheduleOverviewContent() {
             >
               <Icon src={AdminBackIcon} size={24} className="text-icon-normal" />
             </Button>
-            <h1 className="typo-h2 text-text-strong">일정 모아보기</h1>
+            {/* TODO: [디자인] 모아보기 기수 선택 위치 확정 필요 */}
+            {/* 기수는 탭 개수까지 함께 바꾸므로 목록 카드가 아닌 페이지 제목 줄에 배치 */}
+            <div className="flex w-full items-center justify-between gap-400">
+              <h1 className="typo-h2 text-text-strong">일정 모아보기</h1>
+              <CardinalDropdown
+                cardinals={cardinals}
+                activeCardinal={activeCardinal}
+                onSelect={setSelectedCardinalId}
+                onSelectAll={() => setSelectedCardinalId(null)}
+                withCard={false}
+              />
+            </div>
           </div>
 
           {/* Content */}
@@ -239,6 +290,7 @@ function ScheduleOverviewContent() {
             {/* Filter chips */}
             <div
               ref={chipContainerRef}
+              {...tourTarget(ADMIN_SCHEDULE_OVERVIEW_TARGETS.typeTabs)}
               className="bg-background relative flex h-12 w-fit shrink-0 items-center gap-[5px] overflow-hidden rounded-md px-[6px]"
             >
               {/* Sliding indicator */}
@@ -267,7 +319,12 @@ function ScheduleOverviewContent() {
                       isActive ? 'text-text-inverse' : 'text-text-alternative',
                     )}
                   >
-                    {label} {chipCounts[key]}
+                    {label}{' '}
+                    <ScheduleCount
+                      count={chipCounts[key]}
+                      isPending={isEventLoading}
+                      isError={isEventError}
+                    />
                   </button>
                 );
               })}
@@ -307,6 +364,7 @@ function ScheduleOverviewContent() {
                     value={searchValue}
                     onValueChange={setSearchValue}
                     iconSize={24}
+                    {...tourTarget(ADMIN_SCHEDULE_OVERVIEW_TARGETS.search)}
                     // Figma 16084:100404 — 회색 카드 위의 흰 검색바 (492×48, radius 8, padding 12/16).
                     // 태블릿 폭에서는 생성 버튼이 잘리지 않도록 남은 폭만큼 줄어든다.
                     className="bg-container-neutral w-[492px] min-w-0 shrink"
@@ -315,7 +373,7 @@ function ScheduleOverviewContent() {
                     variant="primary"
                     size="lg"
                     className="shrink-0"
-                    onClick={() => openCreateModal(activeFilter)}
+                    onClick={() => openCreate(activeFilter)}
                   >
                     <Icon src={AdminPlusIcon} size={20} className="text-text-inverse mr-100" />
                     {activeFilter === 'SESSION' ? '세션 생성' : '일정 생성'}
@@ -343,6 +401,8 @@ function ScheduleOverviewContent() {
                       <SessionScheduleList
                         className={sessionGroups.length > 0 ? 'min-h-0 flex-1' : undefined}
                         sessions={sessionGroups}
+                        collapsedGroups={collapsedGroups}
+                        onToggleGroup={toggleGroup}
                         searchValue={searchValue}
                         onEditGroup={handleEditGroup}
                         onEditSession={handleEditSession}
@@ -363,6 +423,7 @@ function ScheduleOverviewContent() {
                     <ScheduleList
                       className={sortedSchedules.length > 0 ? 'min-h-0 flex-1' : undefined}
                       schedules={sortedSchedules}
+                      searchValue={searchValue}
                       onEdit={handleEditSchedule}
                       onDelete={handleDelete}
                     />
@@ -373,15 +434,16 @@ function ScheduleOverviewContent() {
           </div>
         </div>
 
-        <CreateScheduleModal
-          open={createModalOpen}
-          onOpenChange={setCreateModalOpen}
-          cardinalNumber={activeCardinal?.cardinalNumber ?? latestCardinal?.cardinalNumber ?? null}
-          activeTab={createModalTab}
-          onCreateSession={(body) => submitCreate(body)}
-        />
+        {!isFormInPage && (
+          <CreateScheduleModal
+            open={isCreateOpen}
+            onOpenChange={setIsCreateOpen}
+            cardinalNumber={createCardinalNumber}
+            activeTab={createType}
+          />
+        )}
 
-        {!isEditingInPage && editTarget?.type === 'EVENT' && (
+        {!isFormInPage && editTarget?.type === 'EVENT' && (
           <EditScheduleModal
             key={editTarget.id}
             open
@@ -393,7 +455,7 @@ function ScheduleOverviewContent() {
           />
         )}
 
-        {!isEditingInPage &&
+        {!isFormInPage &&
           editSessionTarget !== null &&
           (() => {
             const t = editSessionTarget.target;
@@ -413,7 +475,7 @@ function ScheduleOverviewContent() {
       </AdminPageContainer>
 
       {forceConfirmDialog}
-    </>
+    </ScheduleFormDraftContext>
   );
 }
 

@@ -5,6 +5,7 @@ import { Icon } from '@/components/ui/Icon';
 import ArrowLeftIcon from '@/assets/icons/arrow_left.svg';
 import ArrowRightIcon from '@/assets/icons/arrow_right.svg';
 import { DAY_META, DAY_HEADER_COLOR } from '@/constants/shared/date';
+import { CONTENT_FADE_IN_CLASS } from '@/constants/admin/motion.constants';
 import { buildCalendarCells, getCalendarCellColors } from '@/utils/shared/calendar';
 
 interface CalendarMiniProps {
@@ -16,6 +17,9 @@ interface CalendarMiniProps {
   onPrevMonth: () => void;
   onNextMonth: () => void;
   onToggleDate: (dateStr: string) => void;
+  onCrossMonthDateClick: (dateStr: string, year: number, month: number) => void;
+  /** 월이 바뀔 때 날짜 영역을 페이드로 표시할지 여부. 첫 렌더에는 false로 전달 */
+  fadeOnMonthChange?: boolean;
   className?: string;
 }
 
@@ -27,6 +31,8 @@ function CalendarMini({
   onPrevMonth,
   onNextMonth,
   onToggleDate,
+  onCrossMonthDateClick,
+  fadeOnMonthChange = false,
   className,
 }: CalendarMiniProps) {
   const cells = buildCalendarCells(year, month);
@@ -90,7 +96,13 @@ function CalendarMini({
       </div>
 
       {/* Date grid */}
-      <div className="grid w-full auto-rows-[35px] grid-cols-7">
+      <div
+        key={`${year}-${month}`}
+        className={cn(
+          'grid w-full auto-rows-[35px] grid-cols-7',
+          fadeOnMonthChange && CONTENT_FADE_IN_CLASS,
+        )}
+      >
         {cells.map((cell) => {
           const isSelected = cell.isCurrentMonth && selectedDate === cell.dateStr;
           const isTodayHighlighted = cell.isToday && !selectedDate;
@@ -108,14 +120,16 @@ function CalendarMini({
               type="button"
               aria-label={`${cell.dateStr}${cell.isToday ? ' (오늘)' : ''}`}
               aria-pressed={isSelected}
-              disabled={!cell.isCurrentMonth}
-              onClick={() => cell.isCurrentMonth && onToggleDate(cell.dateStr)}
+              onClick={() =>
+                cell.isCurrentMonth
+                  ? onToggleDate(cell.dateStr)
+                  : onCrossMonthDateClick(cell.dateStr, cell.year, cell.month)
+              }
               className={cn(
                 'typo-body1 relative grid cursor-pointer grid-cols-[32px] grid-rows-[35px] place-items-center self-stretch justify-self-stretch rounded-[4px] text-center transition-colors',
                 cellBg,
                 textColor,
-                !cellBg && cell.isCurrentMonth && 'hover:bg-container-neutral-alternative',
-                !cell.isCurrentMonth && 'cursor-default',
+                !cellBg && 'hover:bg-container-neutral-alternative',
               )}
             >
               {cell.day}

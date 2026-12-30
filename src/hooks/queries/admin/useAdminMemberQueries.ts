@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { queryOptions, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
 import { adminMemberApi, type ClubMemberSort } from '@/lib/apis/adminMember';
 import type { Member } from '@/types/admin/member';
@@ -105,15 +105,35 @@ export function useAdminMembersInfinite(
 
 export { EMPTY_MEMBER_PAGE };
 
-export function useAdminMemberSearch(keyword: string, cardinalNumber?: number, enabled = true) {
-  const clubId = useClubId();
-
-  return useQuery({
+export function adminMemberSearchQueryOptions(
+  clubId: string | null,
+  keyword: string,
+  cardinalNumber?: number,
+) {
+  return queryOptions({
     queryKey: [...adminQueryKeys.members(clubId), 'search', keyword, cardinalNumber],
     queryFn: async ({ signal }) => {
       const res = await adminMemberApi.searchMembers(clubId!, keyword, cardinalNumber, signal);
       return res.data.data.map(toMember);
     },
+  });
+}
+
+/**
+ * 상세를 열어 둔 멤버의 최신 정보. 권한·포지션·기수를 바꾸면 함께 갱신되고, 조회 전에는 받은 값을 그대로 반환.
+ * 멤버 단건 조회 API가 없어 이름 검색 결과에서 id로 찾음
+ */
+export function useLatestAdminMember(member: Member | null, enabled = true) {
+  const { data } = useAdminMemberSearch(member?.name ?? '', undefined, member !== null && enabled);
+
+  return data?.find(({ clubMemberId }) => clubMemberId === member?.clubMemberId) ?? member;
+}
+
+export function useAdminMemberSearch(keyword: string, cardinalNumber?: number, enabled = true) {
+  const clubId = useClubId();
+
+  return useQuery({
+    ...adminMemberSearchQueryOptions(clubId, keyword, cardinalNumber),
     enabled: !!clubId && !!keyword && enabled,
   });
 }

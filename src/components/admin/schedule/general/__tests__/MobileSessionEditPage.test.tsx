@@ -5,6 +5,7 @@ import {
   type MobileSessionEditPageProps,
 } from '@/components/admin/schedule/general/MobileSessionEditPage';
 import { useEditSessionForm } from '@/hooks/admin/useEditSessionForm';
+import { createQueryClient, createWrapper } from '@/test-utils/query';
 
 // 저장·삭제 로직은 PC 모달과 같은 훅이 맡는다(EditSessionModalContent.test.tsx).
 // 여기서는 페이지가 훅의 값을 올바르게 보여주고, 조작을 훅으로 넘기는지만 본다.
@@ -83,6 +84,7 @@ function renderPage(
       onClose={jest.fn()}
       {...props}
     />,
+    { wrapper: createWrapper(createQueryClient()) },
   );
   return state;
 }
@@ -120,7 +122,7 @@ describe('MobileSessionEditPage', () => {
       const user = userEvent.setup();
       const state = renderPage();
 
-      await user.click(screen.getByRole('button', { name: '7기' }));
+      await user.click(screen.getByRole('button', { name: '기수 7기' }));
       await user.click(await screen.findByRole('menuitem', { name: '8기' }));
 
       expect(state.updateSessionOptions).toHaveBeenCalledWith({ cardinal: 8 });
@@ -130,7 +132,7 @@ describe('MobileSessionEditPage', () => {
       const user = userEvent.setup();
       const state = renderPage();
 
-      await user.click(screen.getByRole('button', { name: '매주' }));
+      await user.click(screen.getByRole('button', { name: '반복 설정 매주' }));
       await user.click(await screen.findByRole('menuitem', { name: '매월' }));
 
       expect(state.updateSessionOptions).toHaveBeenCalledWith({ recurrenceType: 'MONTHLY' });
@@ -140,7 +142,7 @@ describe('MobileSessionEditPage', () => {
       const user = userEvent.setup();
       renderPage({}, { canChangeRecurrenceType: false });
 
-      await user.click(screen.getByRole('button', { name: '매주' }));
+      await user.click(screen.getByRole('button', { name: '반복 설정 매주' }));
 
       expect(await screen.findByRole('menuitem', { name: '매월' })).toHaveAttribute(
         'aria-disabled',

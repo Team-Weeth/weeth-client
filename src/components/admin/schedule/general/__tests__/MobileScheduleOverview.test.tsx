@@ -4,6 +4,8 @@ import {
   MobileScheduleOverview,
   type MobileScheduleOverviewProps,
 } from '@/components/admin/schedule/general/MobileScheduleOverview';
+import { useCollapsedSessionGroups } from '@/hooks/admin/useCollapsedSessionGroups';
+import type { Cardinal } from '@/types/admin/cardinal';
 import type { Schedule } from '@/types/admin/schedule';
 import type { AdminSessionGroup } from '@/types/admin/session';
 
@@ -37,6 +39,10 @@ jest.mock('@/components/admin/schedule/general/MobileSessionEditPage', () => ({
     <section aria-label="세션 수정">{JSON.stringify(props)}</section>
   ),
 }));
+
+function createCardinal(id: number, cardinalNumber: number): Cardinal {
+  return { id, cardinalNumber } as Cardinal;
+}
 
 function createSchedule(overrides: Partial<Schedule> = {}): Schedule {
   return {
@@ -85,12 +91,28 @@ function createSessionGroup(overrides: Partial<AdminSessionGroup> = {}): AdminSe
   };
 }
 
+/** 접힘 상태를 가진 화면 대역 */
+function StatefulOverview(props: MobileScheduleOverviewProps) {
+  const { collapsedGroups, toggleGroup } = useCollapsedSessionGroups();
+  return (
+    <MobileScheduleOverview
+      {...props}
+      collapsedGroups={collapsedGroups}
+      onToggleGroup={toggleGroup}
+    />
+  );
+}
+
 function renderMobile(overrides: Partial<MobileScheduleOverviewProps> = {}) {
   const props: MobileScheduleOverviewProps = {
     year: 2026,
     month: 6,
     onPrevMonth: jest.fn(),
     onNextMonth: jest.fn(),
+    cardinals: [createCardinal(1, 7), createCardinal(2, 8)],
+    activeCardinal: createCardinal(1, 7),
+    onCardinalSelect: jest.fn(),
+    onCardinalSelectAll: jest.fn(),
     activeFilter: 'EVENT',
     onFilterChange: jest.fn(),
     chipCounts: { EVENT: 1, SESSION: 1 },
@@ -104,6 +126,8 @@ function renderMobile(overrides: Partial<MobileScheduleOverviewProps> = {}) {
     isSessionLoading: false,
     isSessionError: false,
     onRetrySessions: jest.fn(),
+    collapsedGroups: new Set(),
+    onToggleGroup: jest.fn(),
     onEditSchedule: jest.fn(),
     onDeleteSchedule: jest.fn(),
     onEditGroup: jest.fn(),
@@ -114,16 +138,59 @@ function renderMobile(overrides: Partial<MobileScheduleOverviewProps> = {}) {
     onCloseEdit: jest.fn(),
     ...overrides,
   };
-  const { rerender } = render(<MobileScheduleOverview {...props} />);
+  const { rerender } = render(<StatefulOverview {...props} />);
   return Object.assign(props, {
     rerender: (next: Partial<MobileScheduleOverviewProps>) =>
-      rerender(<MobileScheduleOverview {...props} {...next} />),
+      rerender(<StatefulOverview {...props} {...next} />),
   });
 }
 
 describe('MobileScheduleOverview', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it('일반 일정 조회 중에는 스켈레톤을 표시하고 탭 개수와 빈 상태를 숨긴다', () => {
+    renderMobile({ isEventLoading: true, schedules: [], chipCounts: { EVENT: 0, SESSION: 0 } });
+
+    expect(screen.getByRole('status', { name: '일정을 불러오는 중' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: '일반 일정' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: '세션' })).toBeInTheDocument();
+    expect(screen.queryByText('아직 등록된 일정이 없어요')).not.toBeInTheDocument();
+  });
+
+  it('세션 조회 중에는 카드 목록 자리에 스켈레톤을 표시한다', () => {
+    renderMobile({ activeFilter: 'SESSION', isSessionLoading: true, sessionGroups: [] });
+
+    expect(screen.getByRole('status', { name: '세션을 불러오는 중' })).toBeInTheDocument();
+    expect(screen.queryByText('아직 등록된 세션이 없어요')).not.toBeInTheDocument();
+  });
+
+  it('적용된 기수를 보여주고 다른 기수나 전체로 바꿀 수 있다', async () => {
+    const user = userEvent.setup();
+    const props = renderMobile();
+
+    const trigger = screen.getByRole('button', { name: '기수 선택' });
+    expect(trigger).toHaveTextContent('7기');
+
+    await user.click(trigger);
+    await user.click(await screen.findByRole('menuitem', { name: '8기' }));
+    expect(props.onCardinalSelect).toHaveBeenCalledWith(2);
+
+    await user.click(trigger);
+    await user.click(await screen.findByRole('menuitem', { name: '전체' }));
+    expect(props.onCardinalSelectAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('검색을 취소하면 기수 선택이 다시 보인다', async () => {
+    const user = userEvent.setup();
+    renderMobile();
+
+    await user.click(screen.getByRole('button', { name: '검색' }));
+    expect(screen.queryByRole('button', { name: '기수 선택' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '취소' }));
+    expect(screen.getByRole('button', { name: '기수 선택' })).toHaveTextContent('7기');
   });
 
   it('제목과 유형 탭, 일반 일정 목록을 보여준다', () => {
@@ -352,7 +419,7 @@ describe('MobileScheduleOverview', () => {
       expect(props.onEditSession).toHaveBeenCalledWith(group.sessions[0]);
     });
 
-    it('단일 세션은 단일로 표시하고 출석 관리 링크를 보여준다', () => {
+    it('단일 세션은 단일로 표시하고 해당 세션의 출석 관리 링크를 보여준다', () => {
       renderMobile({
         activeFilter: 'SESSION',
         sessionGroups: [
@@ -369,14 +436,61 @@ describe('MobileScheduleOverview', () => {
       expect(screen.getByText('단일')).toBeInTheDocument();
       expect(screen.getByRole('link', { name: '출석 관리' })).toHaveAttribute(
         'href',
-        '/club-1/admin/attendance',
+        `/club-1/admin/attendance?sessionId=${createSessionGroup().sessions[0].id}`,
       );
     });
 
     it('검색어와 일치하는 세션만 보여준다', () => {
-      renderMobile({ activeFilter: 'SESSION', searchValue: '없는 세션' });
+      renderMobile({
+        activeFilter: 'SESSION',
+        searchValue: '정기',
+        sessionGroups: [createSessionGroup(), createSessionGroup({ groupId: 2, title: '특강' })],
+      });
 
-      expect(screen.getByText('아직 등록된 세션이 없어요')).toBeInTheDocument();
+      expect(screen.getByText('정기 세션')).toBeInTheDocument();
+      expect(screen.queryByText('특강')).not.toBeInTheDocument();
+    });
+  });
+
+  it.each(['EVENT', 'SESSION'] as const)(
+    '%s 탭: 검색 결과가 없으면 검색 전용 문구를 표시한다',
+    (tab) => {
+      renderMobile({ activeFilter: tab, searchValue: '없는 검색어', schedules: [] });
+      expect(screen.getByText('검색 결과가 없어요')).toBeInTheDocument();
+    },
+  );
+
+  describe('당일 세션의 출석 관리', () => {
+    beforeEach(() => jest.useFakeTimers({ now: new Date('2026-06-05T10:00:00+09:00') }));
+    afterEach(() => jest.useRealTimers());
+
+    it.each([
+      ['당일이면 시작 전에도 표시한다', '2026-06-05', 1],
+      ['다음 날부터는 표시하지 않는다', '2026-06-06', 0],
+    ])('%s', (_, date, count) => {
+      renderMobile({
+        activeFilter: 'SESSION',
+        sessionGroups: [
+          createSessionGroup({
+            groupId: null,
+            recurrenceType: null,
+            startDate: date,
+            endDate: null,
+            sessions: [
+              {
+                id: 10,
+                cardinal: 7,
+                title: '단일',
+                start: `${date}T20:00:00`,
+                end: `${date}T21:00:00`,
+                status: 'OPEN',
+              },
+            ],
+          }),
+        ],
+      });
+      expect(screen.getByText('예정')).toBeInTheDocument();
+      expect(screen.queryAllByRole('link', { name: '출석 관리' })).toHaveLength(count);
     });
   });
 });

@@ -62,7 +62,7 @@ function CalendarDayPopup({
         >
           {schedules.map((schedule) => (
             <button
-              key={schedule.id}
+              key={`${schedule.type}-${schedule.id}`}
               type="button"
               onClick={() => onScheduleClick?.(schedule)}
               className="hover:bg-container-neutral-interaction flex w-full cursor-pointer items-center justify-between rounded-[7px] p-200"

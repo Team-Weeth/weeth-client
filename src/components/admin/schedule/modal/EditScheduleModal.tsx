@@ -12,6 +12,7 @@ import {
 import AdminCloseIcon from '@/assets/icons/admin/ic_admin_close.svg';
 import AdminMeatballIcon from '@/assets/icons/admin/ic_admin_meatball.svg';
 import { ModalIconButton } from '@/components/admin/modal/ModalIconButton';
+import { CardinalReadOnlyField } from '@/components/admin/schedule/general/SessionOptionFields';
 import { ScheduleDeleteAlertDialog } from '@/components/admin/schedule/modal/ScheduleDeleteAlertDialog';
 import type { Schedule } from '@/types/admin/schedule';
 import { useEditScheduleForm } from '@/hooks/admin/useEditScheduleForm';
@@ -38,6 +39,8 @@ function EditScheduleModal({ open, onOpenChange, schedule, onDelete }: EditSched
     <EditModalShell
       open={open}
       onOpenChange={onOpenChange}
+      scheduleId={schedule.id}
+      scheduleType="EVENT"
       hasChangesRef={hasChangesRef}
       requestCloseRef={requestCloseRef}
       fallback={<EditScheduleModalLoading onClose={handleClose} />}
@@ -103,6 +106,7 @@ function EditScheduleModalContent({
   requestCloseRef,
 }: EditScheduleModalContentProps) {
   const {
+    detail,
     hasChanges,
     form,
     updateForm,
@@ -169,6 +173,7 @@ function EditScheduleModalContent({
           onFormChange={updateForm}
           titleLabel="일정 제목"
           titlePlaceholder="예 : 중간고사 기간"
+          afterTitle={<CardinalReadOnlyField value={detail.cardinal} />}
         />
       </div>
 

@@ -13,10 +13,8 @@ import { CustomAlertDialog } from '@/components/alert';
 import AdminCloseIcon from '@/assets/icons/admin/ic_admin_close.svg';
 import AdminMeatballIcon from '@/assets/icons/admin/ic_admin_meatball.svg';
 import { ModalIconButton } from '@/components/admin/modal/ModalIconButton';
-import {
-  SessionCardinalField,
-  SessionRecurrenceFields,
-} from '@/components/admin/schedule/general/SessionOptionFields';
+import { CardinalSelectField } from '@/components/admin/schedule/general/CardinalSelectField';
+import { SessionRecurrenceFields } from '@/components/admin/schedule/general/SessionOptionFields';
 import { SESSION_OPTION_EDIT_ENABLED } from '@/constants/admin/session.constants';
 import { useEditSessionForm } from '@/hooks/admin/useEditSessionForm';
 import { SCHEDULE_MODAL_FOOTER_CLASS } from './constants';
@@ -59,6 +57,7 @@ function EditSessionModalContent({
     sessionOptions,
     updateSessionOptions,
     isRecurrenceEndValid,
+    dateRangeError,
     isValid,
     isPending,
     submit: handleSubmit,
@@ -132,12 +131,13 @@ function EditSessionModalContent({
           titlePlaceholder="예 : 7기 정기 모임"
           afterTitle={
             SESSION_OPTION_EDIT_ENABLED && (
-              <SessionCardinalField
+              <CardinalSelectField
                 value={sessionOptions.cardinal}
                 onChange={(cardinal) => updateSessionOptions({ cardinal })}
               />
             )
           }
+          dateRangeError={dateRangeError}
           afterDateRange={
             SESSION_OPTION_EDIT_ENABLED && (
               <SessionRecurrenceFields

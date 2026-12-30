@@ -7,7 +7,9 @@ import { SessionStatusTag } from '@/components/admin/schedule/session/SessionSta
 import EditIcon from '@/assets/icons/edit.svg';
 import SubdirectoryArrowRightIcon from '@/assets/icons/admin/ic_subdirectory_arrow_right.svg';
 import SmArrowRightIcon from '@/assets/icons/admin/ic_admin_sm_arrow_right.svg';
-import { deriveChildSessionStatus } from '@/utils/admin/sessionUtils';
+import { useCurrentMinute } from '@/hooks/useCurrentMinute';
+import { buildAdminAttendancePath } from '@/utils/admin/attendancePath';
+import { deriveSessionStatus } from '@/utils/admin/sessionUtils';
 import { formatSessionDate, formatTimeRange } from '@/utils/admin/sessionScheduleListUtils';
 import { useClubId } from '@/stores';
 import type { AdminSession } from '@/types/admin/session';
@@ -21,7 +23,8 @@ interface SessionChildRowProps {
 function SessionChildRow({ session, isLast, onEdit }: SessionChildRowProps) {
   const router = useRouter();
   const clubId = useClubId();
-  const derivedStatus = deriveChildSessionStatus(session.status, session.start);
+  const now = useCurrentMinute();
+  const derivedStatus = deriveSessionStatus(session.status, session.start, session.end, true, now);
   const isOpen = derivedStatus === 'OPEN';
 
   return (
@@ -62,11 +65,10 @@ function SessionChildRow({ session, isLast, onEdit }: SessionChildRowProps) {
       </div>
 
       {/* 출석 관리 */}
-      {/* TODO: 연결된 세션의 출석 관리 탭으로 바로 이동하도록 수정 필요 (예: /${clubId}/admin/attendance?sessionId=${session.id}) */}
       <div className="flex h-full max-w-[200px] min-w-[160px] flex-1 items-center py-[13px] pr-600 pl-400">
         <button
           type="button"
-          onClick={() => router.push(`/${clubId}/admin/attendance`)}
+          onClick={() => router.push(buildAdminAttendancePath(clubId, session.id))}
           className={cn(
             'typo-sub3 group flex cursor-pointer items-center gap-100',
             isOpen

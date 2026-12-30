@@ -23,10 +23,12 @@ function renderView(props: Partial<AdminMobileScheduleViewProps> = {}) {
     onGoToToday: jest.fn(),
     onOpenMonthPicker: jest.fn(),
     onDateClick: jest.fn(),
+    onCrossMonthDateClick: jest.fn(),
     onCardinalSelect: jest.fn(),
     onCardinalSelectAll: jest.fn(),
     onSearchClick: jest.fn(),
     onScheduleClick: jest.fn(),
+    onRetry: jest.fn(),
   };
   render(
     <AdminMobileScheduleView
@@ -86,6 +88,14 @@ describe('AdminMobileScheduleView', () => {
     expect(screen.getByText('일정 0개')).toBeInTheDocument();
   });
 
+  it('조회에 실패하면 다시 시도할 수 있다', async () => {
+    const { user, onRetry } = renderView({ isError: true });
+
+    await user.click(screen.getByRole('button', { name: '다시 시도' }));
+
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
   it('조회에 실패하면 에러 문구를 표시하고 목록을 숨긴다', () => {
     renderView({ isError: true });
 
@@ -96,6 +106,7 @@ describe('AdminMobileScheduleView', () => {
   it('로딩 중에는 날짜 헤더와 목록을 표시하지 않는다', () => {
     renderView({ isPending: true });
 
+    expect(screen.getByRole('status', { name: '일정을 불러오는 중' })).toBeInTheDocument();
     expect(screen.queryByText('6월 15일 (월)')).not.toBeInTheDocument();
     expect(screen.queryByText('등록된 일정이 없어요')).not.toBeInTheDocument();
   });

@@ -1,20 +1,22 @@
 'use client';
 
+import { useRef } from 'react';
+import { cn } from '@/lib/cn';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import AdminCloseIcon from '@/assets/icons/admin/ic_admin_close.svg';
-import { ModalIconButton } from '@/components/admin/modal/ModalIconButton';
 import { CreateGeneralScheduleForm } from '@/components/admin/schedule/modal/CreateGeneralScheduleForm';
 import { CreateSessionScheduleForm } from '@/components/admin/schedule/modal/CreateSessionScheduleForm';
-import { SCHEDULE_MODAL_CONTENT_CLASS } from '@/components/admin/schedule/modal/constants';
+import { useTourContext } from '@/hooks/tour/useTourContext';
+import {
+  SCHEDULE_MODAL_CONTENT_CLASS,
+  SCHEDULE_MODAL_MOTION_CLASS,
+} from '@/components/admin/schedule/modal/constants';
 import type { ScheduleType } from '@/types/admin/schedule';
-import type { CreateSessionBody } from '@/types/admin/session';
 
 interface CreateScheduleModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   cardinalNumber: number | null;
   activeTab: ScheduleType;
-  onCreateSession?: (body: CreateSessionBody) => void;
 }
 
 function CreateScheduleModal({
@@ -22,29 +24,45 @@ function CreateScheduleModal({
   onOpenChange,
   cardinalNumber,
   activeTab,
-  onCreateSession,
 }: CreateScheduleModalProps) {
+  const hasChangesRef = useRef(false);
+  const requestCloseRef = useRef<(() => void) | null>(null);
   const handleClose = () => onOpenChange(false);
+  useTourContext('session-create', open && activeTab === 'SESSION');
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (nextOpen) return;
+        if (requestCloseRef.current) requestCloseRef.current();
+        else handleClose();
+      }}
+    >
       <DialogContent
-        className={SCHEDULE_MODAL_CONTENT_CLASS}
+        className={cn(SCHEDULE_MODAL_CONTENT_CLASS, SCHEDULE_MODAL_MOTION_CLASS)}
+        overlayClassName={SCHEDULE_MODAL_MOTION_CLASS}
         showCloseButton={false}
         adminMobileFullscreen={false}
+        animateExit
+        onPointerDownOutside={(e) => {
+          if (hasChangesRef.current) e.preventDefault();
+        }}
       >
         <DialogTitle className="sr-only">일정 생성</DialogTitle>
-        <div className="bg-background flex h-[96px] shrink-0 items-center justify-between pr-[10px] pl-700">
-          <h2 className="typo-h3 text-text-normal m-0">
-            {activeTab === 'SESSION' ? '세션 생성' : '일반 일정 생성'}
-          </h2>
-          <ModalIconButton icon={AdminCloseIcon} label="닫기" onClick={handleClose} />
-        </div>
-
         {activeTab === 'SESSION' ? (
-          <CreateSessionScheduleForm onCreateSession={onCreateSession} onClose={handleClose} />
+          <CreateSessionScheduleForm
+            onClose={handleClose}
+            hasChangesRef={hasChangesRef}
+            requestCloseRef={requestCloseRef}
+          />
         ) : (
-          <CreateGeneralScheduleForm cardinalNumber={cardinalNumber} onClose={handleClose} />
+          <CreateGeneralScheduleForm
+            cardinalNumber={cardinalNumber}
+            onClose={handleClose}
+            hasChangesRef={hasChangesRef}
+            requestCloseRef={requestCloseRef}
+          />
         )}
       </DialogContent>
     </Dialog>

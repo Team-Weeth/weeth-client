@@ -7,7 +7,9 @@ import { SessionStatusTag } from '@/components/admin/schedule/session/SessionSta
 import EditIcon from '@/assets/icons/edit.svg';
 import ToggleOpenIcon from '@/assets/icons/admin/ic_admin_toggle_open.svg';
 import SmArrowRightIcon from '@/assets/icons/admin/ic_admin_sm_arrow_right.svg';
-import { deriveSessionStatus } from '@/utils/admin/sessionUtils';
+import { useCurrentMinute } from '@/hooks/useCurrentMinute';
+import { buildAdminAttendancePath } from '@/utils/admin/attendancePath';
+import { deriveSessionGroupStatus } from '@/utils/admin/sessionUtils';
 import {
   formatGroupDateRange,
   formatRecurrenceCycle,
@@ -41,11 +43,8 @@ function SessionGroupRow({ group, expanded, onToggle, onEdit }: SessionGroupRowP
   const clubId = useClubId();
   const repeating = isRepeating(group);
   const firstSession = group.sessions[0];
-  const derivedStatus = deriveSessionStatus(
-    group.status,
-    group.startDate,
-    group.endDate ?? group.startDate,
-  );
+  const now = useCurrentMinute();
+  const derivedStatus = deriveSessionGroupStatus(group, now);
   const showProgress = derivedStatus !== 'COMPLETED' && group.totalCount > 0;
   const isOpen = derivedStatus === 'OPEN';
 
@@ -146,10 +145,9 @@ function SessionGroupRow({ group, expanded, onToggle, onEdit }: SessionGroupRowP
         )}
       >
         {!repeating && (
-          // TODO: 연결된 세션의 출석 관리 탭으로 바로 이동하도록 수정 필요 (예: /${clubId}/admin/attendance?sessionId=${group.sessions[0]?.id})
           <button
             type="button"
-            onClick={() => router.push(`/${clubId}/admin/attendance`)}
+            onClick={() => router.push(buildAdminAttendancePath(clubId, firstSession?.id))}
             className={cn(
               'typo-sub3 group flex cursor-pointer items-center gap-100',
               isOpen

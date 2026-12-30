@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui';
+import { DropdownMenu as DropdownMenuPrimitive, Slot } from 'radix-ui';
 import { cn } from '@/lib/cn';
 import { AdminScopeBoundary } from '@/providers';
 
@@ -38,13 +38,29 @@ function DropdownMenuTrigger({
   );
 }
 
+// Radix Portal은 직계 자식의 ref로 닫힘 애니메이션 유무를 판단하므로,
+// 래퍼(`AdminScopeBoundary`)가 아닌 Content에 ref를 연결해야 닫힘 애니메이션이 재생됨
+function DropdownMenuPortalScope({
+  children,
+  ref,
+}: {
+  children?: React.ReactNode;
+  ref?: React.Ref<HTMLElement>;
+}) {
+  return (
+    <AdminScopeBoundary>
+      <Slot.Root ref={ref}>{children}</Slot.Root>
+    </AdminScopeBoundary>
+  );
+}
+
 function DropdownMenuPortal({
   children,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Portal>) {
   return (
     <DropdownMenuPrimitive.Portal data-slot="dropdown-menu-portal" {...props}>
-      <AdminScopeBoundary>{children}</AdminScopeBoundary>
+      <DropdownMenuPortalScope>{children}</DropdownMenuPortalScope>
     </DropdownMenuPrimitive.Portal>
   );
 }
@@ -77,6 +93,7 @@ function DropdownMenuContent({
           'scrollbar-custom bg-container-neutral z-90 flex max-h-[min(var(--radix-dropdown-menu-content-available-height),320px)] min-w-[144px] touch-pan-y flex-col items-center overflow-y-auto overscroll-contain rounded-md shadow-[0px_4px_14px_0px_rgba(0,0,0,0.25)] [-webkit-overflow-scrolling:touch]',
           'data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
           'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95',
+          'motion-reduce:data-[state=closed]:animate-none motion-reduce:data-[state=open]:animate-none',
           type === 'position' &&
             'divide-line w-[var(--radix-dropdown-menu-trigger-width)] min-w-0 divide-y',
           className,

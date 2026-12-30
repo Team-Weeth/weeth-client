@@ -1,4 +1,11 @@
 import { DAY_META } from '@/constants/shared/date';
+import {
+  toCalendarGridRange,
+  toKSTDateStr,
+  toKSTTimestamp,
+  toSameDaySession,
+} from '@/utils/shared/calendar';
+import { matchesSearch } from '@/utils/shared/matchesSearch';
 import type { Schedule } from '@/types/admin/schedule';
 import type { ScheduleDetail } from '@/types/calendar';
 
@@ -75,6 +82,17 @@ export function formatScheduleDateTime(dateString: string): string {
   return `${month}월 ${day}일 ${period} ${displayHours}:${displayMinutes}`;
 }
 
+/**
+ * 일정 기간. 하루 일정은 날짜를 한 번만 표시.
+ * 예: "12월 22일 오후 2:00 ~ 오후 4:00", "12월 24일 오전 10:00 ~ 12월 29일 오후 6:00"
+ */
+export function formatScheduleDateTimeRange(start: string, end: string): string {
+  const startText = formatScheduleDateTime(start);
+  const endText = formatScheduleDateTime(end);
+  if (start.slice(0, 10) !== end.slice(0, 10)) return `${startText} ~ ${endText}`;
+  return `${startText} ~ ${endText.split(' ').slice(2).join(' ')}`;
+}
+
 export function formatYearMonth(year: number, month: number): string {
   return `${year}.${String(month).padStart(2, '0')}`;
 }
@@ -98,7 +116,7 @@ export function toCalendarScheduleDetail(s: Schedule): ScheduleDetail {
 
 /**
  * 어드민 월간 달력에 그릴 일정으로 변환.
- * 정기모임은 사용자 캘린더와 같이 회차 시작일 하루에만 표시하고, 이전 달에 시작한 회차는 제외.
+ * 정기모임은 사용자 캘린더와 같이 회차 시작일 하루에만 표시하고, 그리드 첫 칸보다 먼저 시작한 회차는 제외.
  * 일반 일정은 시작~종료 기간 그대로 표시
  */
 // TODO: [기획] 반복 정기모임의 종료 일자가 회차마다 몇 주 뒤로 저장되는 문제 — 생성 폼의 종료 일자 제한 여부 확인 (WTH-75)
@@ -107,32 +125,34 @@ export function toMonthlyCalendarSchedules(
   year: number,
   month: number,
 ): Schedule[] {
-  const monthStart = `${year}-${String(month).padStart(2, '0')}-01`;
+  const gridStart = toCalendarGridRange(year, month).start.slice(0, 10);
 
-  return schedules.flatMap((schedule) => {
-    if (schedule.type !== 'SESSION') return [schedule];
-
-    const startDate = schedule.start.slice(0, 10);
-    if (startDate < monthStart) return [];
-    if (schedule.end.slice(0, 10) === startDate) return [schedule];
-
-    const sameDayEnd = `${startDate}T${schedule.end.slice(11, 19)}`;
-    // 자정을 넘기는 모임은 종료 시각이 시작보다 앞서므로 시작일의 끝으로 보정
-    return [
-      { ...schedule, end: sameDayEnd > schedule.start ? sameDayEnd : `${startDate}T23:59:59` },
-    ];
-  });
+  return schedules
+    .filter((schedule) => schedule.type !== 'SESSION' || toKSTDateStr(schedule.start) >= gridStart)
+    .map(toSameDaySession);
 }
 
-/** 일정 검색: 제목 또는 장소에 검색어가 포함되면 일치. 검색어는 앞뒤 공백·대소문자를 무시하고, 빈 검색어는 모두 일치. */
+/** 아직 끝나지 않은 일정만 남김. 정기모임은 달력과 같이 회차 시작일에 끝나는 것으로 판정 */
+export function filterUpcomingSchedules(schedules: Schedule[], now: Date): Schedule[] {
+  return schedules
+    .map(toSameDaySession)
+    .filter((schedule) => toKSTTimestamp(schedule.end) > now.getTime());
+}
+
+/** 주소의 `year`·`month`로 처음 보여줄 달. 하나라도 없거나 올바르지 않으면 undefined (이번 달 표시) */
+export function parseYearMonthParams(
+  searchParams: Pick<URLSearchParams, 'get'>,
+): { year: number; month: number } | undefined {
+  const year = searchParams.get('year') ?? '';
+  const month = searchParams.get('month') ?? '';
+  if (!/^[1-9]\d{3}$/.test(year) || !/^(0?[1-9]|1[0-2])$/.test(month)) return undefined;
+  return { year: Number(year), month: Number(month) };
+}
+
+/** 일정 검색: 제목 또는 장소가 검색어와 맞으면 일치 */
 export function matchesScheduleQuery(
   schedule: { title: string; location?: string | null },
   query: string,
 ): boolean {
-  const normalized = query.trim().toLowerCase();
-  if (!normalized) return true;
-  return (
-    schedule.title.toLowerCase().includes(normalized) ||
-    (schedule.location?.toLowerCase().includes(normalized) ?? false)
-  );
+  return matchesSearch(schedule.title, query) || matchesSearch(schedule.location, query);
 }

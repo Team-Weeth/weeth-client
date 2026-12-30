@@ -1,19 +1,18 @@
 'use client';
 
-import { Suspense } from 'react';
 import { CustomAlertDialog } from '@/components/alert';
 import {
+  MobileEditPageError,
   MobileEditPageLayout,
   MobileEditPageLoading,
   MobileEditSaveButton,
 } from '@/components/admin/schedule/general/MobileEditPageLayout';
 import { ScheduleDateRangeFields } from '@/components/admin/schedule/general/ScheduleDateRangeFields';
-import {
-  SessionCardinalField,
-  SessionRecurrenceFields,
-} from '@/components/admin/schedule/general/SessionOptionFields';
+import { CardinalSelectField } from '@/components/admin/schedule/general/CardinalSelectField';
+import { SessionRecurrenceFields } from '@/components/admin/schedule/general/SessionOptionFields';
 import { ScheduleTextField } from '@/components/admin/schedule/general/ScheduleTextField';
 import { ScheduleTextareaField } from '@/components/admin/schedule/general/ScheduleTextareaField';
+import { ScheduleEditBoundary } from '@/components/admin/schedule/modal/ScheduleEditBoundary';
 import { SESSION_OPTION_EDIT_ENABLED } from '@/constants/admin/session.constants';
 import { useEditSessionForm } from '@/hooks/admin/useEditSessionForm';
 import { SCHEDULE_FIELD_LIMITS } from '@/utils/admin/scheduleFormUtils';
@@ -34,9 +33,18 @@ interface MobileSessionEditPageProps {
 /** 모바일 세션 수정 페이지 (Figma 16149:104092). PC는 같은 로직의 EditSessionModal을 쓴다. */
 function MobileSessionEditPage({ onClose, ...props }: MobileSessionEditPageProps) {
   return (
-    <Suspense fallback={<MobileEditPageLoading title={TITLE} onBack={onClose} />}>
+    <ScheduleEditBoundary
+      scheduleId={props.sessionId}
+      scheduleType="SESSION"
+      fallback={<MobileEditPageLoading title={TITLE} onBack={onClose} />}
+      renderError={(notice) => (
+        <MobileEditPageError title={TITLE} onBack={onClose}>
+          {notice}
+        </MobileEditPageError>
+      )}
+    >
       <MobileSessionEditPageContent onClose={onClose} {...props} />
-    </Suspense>
+    </ScheduleEditBoundary>
   );
 }
 
@@ -60,6 +68,7 @@ function MobileSessionEditPageContent({
     sessionOptions,
     updateSessionOptions,
     isRecurrenceEndValid,
+    dateRangeError,
     isValid,
     isPending,
     submit,
@@ -123,12 +132,17 @@ function MobileSessionEditPageContent({
             variant="page"
           />
           {SESSION_OPTION_EDIT_ENABLED && (
-            <SessionCardinalField
+            <CardinalSelectField
               value={sessionOptions.cardinal}
               onChange={(cardinal) => updateSessionOptions({ cardinal })}
             />
           )}
-          <ScheduleDateRangeFields form={form} onFormChange={updateForm} variant="page" />
+          <ScheduleDateRangeFields
+            form={form}
+            onFormChange={updateForm}
+            errorMessage={dateRangeError}
+            variant="page"
+          />
           {SESSION_OPTION_EDIT_ENABLED && (
             <SessionRecurrenceFields
               form={form}

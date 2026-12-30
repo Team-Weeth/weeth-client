@@ -2,6 +2,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MobileScheduleEditPage } from '@/components/admin/schedule/general/MobileScheduleEditPage';
 import { useEditScheduleForm } from '@/hooks/admin/useEditScheduleForm';
+import { useTourStore } from '@/stores/useTourStore';
+import { createQueryClient, createWrapper } from '@/test-utils/query';
 import type { Schedule } from '@/types/admin/schedule';
 
 // 저장·삭제 로직은 PC 모달과 같은 훅이 맡는다. 여기서는 페이지가 훅의 값을 보여주고 조작을 넘기는지만 본다.
@@ -52,7 +54,9 @@ function renderPage(hookOverrides: Partial<ReturnType<typeof useEditScheduleForm
   mockUseEditScheduleForm.mockReturnValue(state);
   const onClose = jest.fn();
   const onDelete = jest.fn();
-  render(<MobileScheduleEditPage schedule={SCHEDULE} onClose={onClose} onDelete={onDelete} />);
+  render(<MobileScheduleEditPage schedule={SCHEDULE} onClose={onClose} onDelete={onDelete} />, {
+    wrapper: createWrapper(createQueryClient()),
+  });
   return { state, onClose, onDelete };
 }
 
@@ -67,6 +71,12 @@ describe('MobileScheduleEditPage', () => {
     expect(screen.getByRole('heading', { name: '일반 일정 수정' })).toBeInTheDocument();
     expect(screen.getByDisplayValue('중간고사 기간')).toBeInTheDocument();
     expect(screen.getByDisplayValue('가천관 123호')).toBeInTheDocument();
+    expect(screen.getByText('7기')).toBeInTheDocument();
+  });
+
+  it('열려 있는 동안 페이지 투어를 보류한다', () => {
+    renderPage();
+    expect(useTourStore.getState().openModals).toHaveLength(1);
   });
 
   it('훅에 수정할 일정과 닫기·삭제 콜백을 넘긴다', () => {

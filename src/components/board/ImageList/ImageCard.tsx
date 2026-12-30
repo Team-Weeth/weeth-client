@@ -44,6 +44,8 @@ interface ImageCardProps {
   sizes?: string;
   /** Set true for the LCP image to add fetchpriority="high" and disable lazy loading */
   priority?: boolean;
+  /** onClick 버튼의 접근성 이름. 이미지 alt가 비어 있을 때(본문 인라인 이미지) 버튼 목적을 알린다 */
+  buttonLabel?: string;
 }
 
 function ImageCard({
@@ -55,6 +57,7 @@ function ImageCard({
   onClick,
   sizes = '100vw',
   priority = false,
+  buttonLabel,
 }: ImageCardProps) {
   const isLocal = item.uploaded === false;
 
@@ -102,6 +105,7 @@ function ImageCard({
       <button
         type="button"
         onClick={onClick}
+        aria-label={buttonLabel}
         className={cn(
           'relative cursor-pointer overflow-hidden rounded-sm border-0 bg-transparent p-0',
           className,

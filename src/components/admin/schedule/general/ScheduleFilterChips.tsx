@@ -1,6 +1,7 @@
 'use client';
 
 import { cn } from '@/lib/cn';
+import { ScheduleCount } from '@/components/admin/schedule/general/ScheduleCount';
 import type { ScheduleType } from '@/types/admin/schedule';
 
 type ScheduleFilter = 'all' | ScheduleType;
@@ -9,6 +10,8 @@ interface ScheduleFilterChipsProps {
   totalCount: number;
   eventCount: number;
   sessionCount: number;
+  isPending?: boolean;
+  isError?: boolean;
   activeFilter: ScheduleFilter;
   onFilterChange: (filter: ScheduleFilter) => void;
   className?: string;
@@ -28,6 +31,8 @@ function ScheduleFilterChips({
   totalCount,
   eventCount,
   sessionCount,
+  isPending = false,
+  isError = false,
   activeFilter,
   onFilterChange,
   className,
@@ -50,7 +55,8 @@ function ScheduleFilterChips({
                 : 'border-line text-text-normal hover:bg-container-neutral-interaction border',
             )}
           >
-            {label} {counts[countKey]}
+            {label}{' '}
+            <ScheduleCount count={counts[countKey]} isPending={isPending} isError={isError} />
           </button>
         );
       })}

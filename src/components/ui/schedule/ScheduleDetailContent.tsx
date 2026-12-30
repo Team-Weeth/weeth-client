@@ -1,6 +1,5 @@
 'use client';
 
-import { cn } from '@/lib/cn';
 import { Icon } from '@/components/ui/Icon';
 import { Tag } from '@/components/ui/tag';
 import {
@@ -11,16 +10,22 @@ import {
   AvatarGroupCount,
 } from '@/components/ui/avatar';
 const LABEL_CLASS = 'typo-button2 text-text-alternative w-[56px] shrink-0';
+import { ScheduleDetailRowsSkeleton } from '@/components/ui/schedule/ScheduleDetailRowsSkeleton';
+import { MemberProfileTrigger } from '@/components/ui/schedule/MemberProfileTrigger';
 import { useScheduleDetailDerived } from '@/hooks/useScheduleDetailDerived';
 import { formatScheduleTimeRange } from '@/utils/shared/date';
 import TimeIcon from '@/assets/icons/time.svg';
 import LocationIcon from '@/assets/icons/location.svg';
 import DeleteIcon from '@/assets/icons/delete.svg';
-import type { ScheduleDetail } from '@/types/calendar';
+import type { AttendeeInfo, ScheduleDetail } from '@/types/calendar';
 
 interface ScheduleDetailContentProps {
   schedule: ScheduleDetail;
+  /** 목록 데이터만 있고 주최·참석자·설명은 조회 중인 상태 */
+  isDetailLoading?: boolean;
   onViewAttendees: () => void;
+  /** 지정하면 주최자를 눌러 멤버 상세를 열 수 있음 */
+  onMemberClick?: (member: AttendeeInfo) => void;
   onClose?: () => void;
   footer?: React.ReactNode;
   children?: React.ReactNode;
@@ -28,7 +33,9 @@ interface ScheduleDetailContentProps {
 
 function ScheduleDetailContent({
   schedule,
+  isDetailLoading = false,
   onViewAttendees,
+  onMemberClick,
   onClose,
   footer,
   children,
@@ -70,7 +77,7 @@ function ScheduleDetailContent({
 
       {/* Body */}
       <div className="flex flex-col gap-500 px-700 pb-500">
-        {hasDetails && (
+        {(hasDetails || isDetailLoading) && (
           <div className="border-line flex flex-col gap-[14px] border-t pt-600">
             {schedule.location && (
               <div className="flex items-center gap-300">
@@ -84,7 +91,11 @@ function ScheduleDetailContent({
             {schedule.host && (
               <div className="flex items-center gap-300">
                 <span className={LABEL_CLASS}>주최</span>
-                <div className="flex items-center gap-200">
+                <MemberProfileTrigger
+                  member={schedule.host}
+                  onClick={onMemberClick}
+                  className="gap-200"
+                >
                   <Avatar size={28} type="round" colorScheme="white">
                     {schedule.host.imageUrl ? (
                       <AvatarImage src={schedule.host.imageUrl} alt={schedule.host.name} />
@@ -92,7 +103,7 @@ function ScheduleDetailContent({
                     <AvatarFallback variant="person" />
                   </Avatar>
                   <span className="typo-body2 text-text-normal">{schedule.host.name}</span>
-                </div>
+                </MemberProfileTrigger>
               </div>
             )}
             {(visibleAttendees.length > 0 || (schedule.attendeeCount ?? 0) > 0) && (
@@ -100,6 +111,7 @@ function ScheduleDetailContent({
                 <span className={LABEL_CLASS}>참석자</span>
                 <button
                   type="button"
+                  aria-label={`참석자 ${schedule.attendeeCount ?? visibleAttendees.length}명 목록 보기`}
                   className="flex cursor-pointer items-center gap-200 rounded-sm transition-opacity hover:opacity-75"
                   onClick={onViewAttendees}
                 >
@@ -118,12 +130,16 @@ function ScheduleDetailContent({
               </div>
             )}
             {schedule.description && (
-              <div className="flex items-start gap-300">
-                <span className={cn(LABEL_CLASS, 'pt-[2px]')}>설명</span>
+              // 설명이 여러 줄이어도 제목이 첫 줄과 나란히 놓이도록 가운데 대신 글자 기준선으로 정렬
+              <div className="flex items-baseline gap-300">
+                <span className={LABEL_CLASS}>설명</span>
                 <span className="typo-body2 text-text-normal flex-1 whitespace-pre-wrap">
                   {schedule.description}
                 </span>
               </div>
+            )}
+            {isDetailLoading && (
+              <ScheduleDetailRowsSkeleton role="status" aria-label="상세 정보를 불러오는 중" />
             )}
           </div>
         )}

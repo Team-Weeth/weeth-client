@@ -5,6 +5,7 @@ import { Dialog as DialogPrimitive } from 'radix-ui';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/cn';
 import { AdminScopeBoundary } from '@/providers';
+import { TourModalHold } from '@/components/tour/TourModalHold';
 
 const ANIMATION_CLASSES =
   'duration-300 ease-[cubic-bezier(0.15,0.89,1,1)] data-[state=open]:animate-in data-[state=closed]:animate-out';
@@ -88,6 +89,7 @@ function SheetContent({
         {...props}
       >
         <DialogPrimitive.Title className="sr-only">메뉴</DialogPrimitive.Title>
+        <TourModalHold />
         {children}
       </DialogPrimitive.Content>
     </SheetPortal>

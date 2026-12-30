@@ -10,18 +10,21 @@ import {
   AvatarGroup,
   AvatarGroupCount,
 } from '@/components/ui/avatar';
+import { MemberProfileTrigger } from '@/components/ui/schedule/MemberProfileTrigger';
 import { CalendarScheduleAttendanceCard } from '@/components/calendar/CalendarScheduleAttendanceCard';
 import { LABEL_CLASS } from '@/components/calendar/calendarScheduleDetailConstants';
 import { useScheduleDetailDerived } from '@/hooks/useScheduleDetailDerived';
 import { formatScheduleTimeRange } from '@/utils/shared/date';
 import CalendarIcon from '@/assets/icons/calendar.svg';
 import LocationIcon from '@/assets/icons/location.svg';
-import type { ScheduleDetail } from '@/types/calendar';
+import type { AttendeeInfo, ScheduleDetail } from '@/types/calendar';
 
 interface CalendarMobileScheduleDetailContentProps {
   schedule: ScheduleDetail;
   clubId?: string | null;
   onViewAttendees: () => void;
+  /** 지정하면 주최자를 눌러 멤버 상세를 열 수 있음 */
+  onMemberClick?: (member: AttendeeInfo) => void;
   /**
    * 장소·주최자·설명 값의 타이포. 기본값은 typo-body2.
    * 어드민 영역([data-admin])에서는 typo-body2가 13px로 줄어들어, default Body2가 필요하면 지정한다.
@@ -33,6 +36,7 @@ function CalendarMobileScheduleDetailContent({
   schedule,
   clubId,
   onViewAttendees,
+  onMemberClick,
   valueTypography = 'typo-body2',
 }: CalendarMobileScheduleDetailContentProps) {
   const {
@@ -96,7 +100,12 @@ function CalendarMobileScheduleDetailContent({
           {schedule.host && (
             <div className="flex items-center gap-300">
               <span className={LABEL_CLASS}>주최</span>
-              <div className="flex items-center gap-200">
+              <MemberProfileTrigger
+                member={schedule.host}
+                onClick={onMemberClick}
+                // 사진 높이(28px)를 유지한 채 터치 영역만 44px로 확장
+                className="gap-200 after:absolute after:inset-x-0 after:-inset-y-200"
+              >
                 <Avatar size={28} type="round" colorScheme="white">
                   {schedule.host.imageUrl ? (
                     <AvatarImage src={schedule.host.imageUrl} alt={schedule.host.name} />
@@ -106,7 +115,7 @@ function CalendarMobileScheduleDetailContent({
                 <span className={cn(valueTypography, 'text-text-normal')}>
                   {schedule.host.name}
                 </span>
-              </div>
+              </MemberProfileTrigger>
             </div>
           )}
           {(visibleAttendees.length > 0 || (schedule.attendeeCount ?? 0) > 0) && (

@@ -2,6 +2,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { useAdminScheduleDetailQuery } from '@/hooks/queries/admin/useAdminScheduleDetailQuery';
+import { adminQueryKeys } from '@/hooks/queries/admin/adminQueryKeys';
 import { useClubId } from '@/stores';
 import { createQueryClient, createWrapper } from '@/test-utils/query';
 import type { Schedule } from '@/types/admin/schedule';
@@ -114,5 +115,55 @@ describe('useAdminScheduleDetailQuery', () => {
 
     expect(result.current.isLoading).toBe(false);
     expect(result.current.detail.title).toBe('목록 제목');
+  });
+});
+
+describe('캐시된 상세가 있을 때', () => {
+  const CACHED = {
+    id: 3,
+    title: '예전 제목',
+    start: '2026-06-01T10:00:00',
+    end: '2026-06-01T12:00:00',
+    location: '예전 장소',
+    creatorName: '홍길동',
+  };
+
+  /** 응답 시점을 직접 정하기 위해 `respond`를 부를 때까지 응답 보류 */
+  function mockPendingDetail() {
+    let respond = () => {};
+    const gate = new Promise<void>((resolve) => {
+      respond = resolve;
+    });
+    server.use(
+      http.get(DETAIL_URL, async () => {
+        await gate;
+        return HttpResponse.json({
+          code: 200,
+          message: '성공',
+          data: { ...CACHED, title: '최신 제목', location: '최신 장소' },
+        });
+      }),
+    );
+    return () => respond();
+  }
+
+  beforeEach(() => {
+    jest.mocked(useClubId).mockReturnValue('club-1');
+  });
+
+  it('상세 화면은 캐시된 내용을 먼저 보여주고 최신 값으로 바꾼다', async () => {
+    const respond = mockPendingDetail();
+    const queryClient = createQueryClient();
+    queryClient.setQueryData(adminQueryKeys.scheduleDetail('club-1', 'EVENT', 3), CACHED);
+
+    const { result } = renderHook(() => useAdminScheduleDetailQuery(createSchedule()), {
+      wrapper: createWrapper(queryClient),
+    });
+
+    expect(result.current.detail.title).toBe('예전 제목');
+    expect(result.current.isFetching).toBe(true);
+
+    respond();
+    await waitFor(() => expect(result.current.detail.title).toBe('최신 제목'));
   });
 });

@@ -32,6 +32,7 @@ const {{ID}}_TOUR: TourDefinition<'{{TOUR_ID}}'> = {
   match: (pathname) => pathname.endsWith('{{/route/path}}'),
   roles: [{{'ADMIN', 'LEAD' | omit for everyone}}],
   requiresFeature: {{'warningEnabled' | omit if not flag-gated}},
+  expiresAt: {{'YYYY-MM-DD' (release + 6 weeks) | omit for evergreen tours}},
   startDelayMs: 600,
   steps: {{ID}}_STEPS,
 };
