@@ -46,6 +46,8 @@ Repository-specific agreements above take precedence over generic vendored advic
 - Documentation-only changes: check changed Markdown and referenced paths/commands.
 - Runtime changes: `pnpm typecheck`, `pnpm lint`, and affected Jest tests
   (`pnpm exec jest --runInBand --runTestsByPath <test-path>`).
+- UI built without a Figma frame: measure the rendered typography and report it for designer
+  confirmation (`.claude/rules/design-tokens.md`, "Screens without a Figma frame").
 - Before handing off build/configuration changes: also run `pnpm build` and relevant tests.
 - Full application checks: `pnpm format:check`, `pnpm typecheck`, `pnpm lint`, `pnpm test:ci`, `pnpm build`.
 - Do not run the entire application suite for every edit. Report checks not run and

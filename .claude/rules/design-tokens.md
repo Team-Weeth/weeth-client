@@ -1,52 +1,69 @@
 # Design Tokens
 
-All tokens are defined in `src/app/globals.css`. Hardcoding values is forbidden; always use token classes.
+`src/app/globals.css` is the only source for token values in code (Figma decides them, `globals.css` holds them).
+This document says **which token to use when**, never how big or what color it is.
+Do not copy px, weight or hex values here: a copied value goes stale the next time the CSS changes.
+
+Hardcoding values is forbidden; always use token classes.
+
+## Checking a value
+
+Look it up before choosing a token. Do not infer it from the token name or from a nearby component.
+
+```bash
+grep -nE -- '--sub3-|typo-sub3' src/app/globals.css   # typography
+grep -nE -- '--(spacing|margin|padding|radius)-' src/app/globals.css
+```
+
+A token can be defined more than once: `:root` is the default, `[data-admin]` overrides the
+typography scale for admin screens, and `.dark` overrides colors. Read the one that applies to your screen.
 
 ## Spacing
 
-`--spacing-N` → used as Tailwind's `p-N`, `m-N`, `gap-N`, `px-N`, `py-N`, etc.
+| Classes | Scale |
+|---------|-------|
+| `gap-N`, `w-N`, `h-N`, … | `--spacing-N` |
+| `p-N`, `px-N`, `py-N`, … | `--padding-N`, then `--spacing-N` |
+| `m-N`, `mx-N`, `mt-N`, … | `--margin-N`, then `--spacing-N` |
 
-| Token | Value | Tailwind Class Example |
-|-------|-------|------------------------|
-| 0 | 0px | `p-0`, `gap-0` |
-| 100 | 4px | `p-100`, `gap-100` |
-| 200 | 8px | `p-200`, `gap-200` |
-| 300 | 12px | `p-300`, `gap-300` |
-| 400 | 16px | `p-400`, `gap-400` |
-| 450 | 18px | `p-450`, `gap-450` |
-| 500 | 20px | `p-500`, `gap-500` |
-| 600 | 24px | `p-600`, `gap-600` |
-| 700 | 32px | `p-700`, `gap-700` |
-| 800 | 40px | `p-800`, `gap-800` |
+**The margin scale is not the padding/gap scale.** At `300`, `400`, `500` and `600`, `m-N` is larger than `p-N` and
+`gap-N` with the same number, so do not swap one for the other without checking.
 
 ## Border Radius
 
-| Token | Value | Tailwind Class |
-|-------|-------|----------------|
-| sm | 8px | `rounded-sm` |
-| md | 12px | `rounded-md` |
-| lg | 16px | `rounded-lg` |
+`rounded-xs`, `rounded-sm`, `rounded-md`, `rounded-lg` map to `--radius-*`. They are not Tailwind's default sizes.
 
 ## Typography
 
-Composite classes defined with `@utility`. Includes font-size + line-height + font-weight.
+Composite classes defined with `@utility`. Each one sets size, line height, weight and letter spacing together,
+so do not add `text-*`, `leading-*` or `font-*` on top to adjust it. Pick another token instead.
 
-| Class | Purpose | Default Size |
-|-------|---------|--------------|
-| `typo-h1` | Heading 1 | 40px / bold |
-| `typo-h2` | Heading 2 | 32px / bold |
-| `typo-h3` | Heading 3 | 24px / semibold |
-| `typo-sub1` | Subheading 1 | 16px / black |
-| `typo-sub2` | Subheading 2 | 18px / semibold |
-| `typo-sub3` | Subheading 3 | 16px / semibold |
-| `typo-body1` | Body text 1 | 16px / 470 |
-| `typo-body2` | Body text 2 | 14px / 450 |
-| `typo-caption1` | Caption 1 | 12px / semibold |
-| `typo-caption2` | Caption 2 | 12px / medium |
-| `typo-button1` | Button text 1 | 16px / semibold |
-| `typo-button2` | Button text 2 | 14px / semibold |
+| Class | Use for |
+|-------|---------|
+| `typo-h1` | Largest display text (e.g. attendance code) |
+| `typo-h2` | Page titles, key amounts |
+| `typo-h3` | Section and dialog titles, full-screen guide messages |
+| `typo-sub1` | Card, list and default dialog titles |
+| `typo-sub2` | Existing uses only. Do not use in new code; use `typo-sub3` (the two are planned to be merged) |
+| `typo-sub3` | Subheadings, table headers, form labels, names in a row |
+| `typo-body1` | Main body text, primary input text |
+| `typo-body2` | Secondary body text, descriptions, empty and loading states |
+| `typo-caption1` | Emphasized small text: badges, small labels |
+| `typo-caption2` | Plain small text: dates, counts, field errors |
+| `typo-button1` | Large and medium buttons |
+| `typo-button2` | Small buttons, tabs, text links |
 
-> In the `[data-admin]` context, the typography scale is one step smaller across all levels.
+Shared components already set their own typography (`Button`, `DialogHeader`, `TabsTrigger`). Do not repeat it.
+
+### Screens without a Figma frame
+
+`/figma-verify` needs a frame to compare against, so nothing catches a wrong token on a screen built without one.
+When you choose the typography yourself:
+
+1. Check the actual size and weight of each token in `globals.css` before using it.
+2. Measure the rendered text in a browser (`getComputedStyle`: `fontSize`, `lineHeight`, `fontWeight`).
+3. Report the result as a table (text, token, size / line height, weight) so a designer can confirm it.
+   Until then, describe the typography as unconfirmed, not as matching the design system.
 
 ## Color Tokens
 
@@ -92,10 +109,10 @@ Composite classes defined with `@utility`. Includes font-size + line-height + fo
 ### Brand
 | Class | Color |
 |-------|-------|
-| `text-brand-primary` / `bg-brand-primary` | Green (#00c8aa) |
-| `text-brand-secondary` / `bg-brand-secondary` | Blue (#508fff) |
-| `text-brand-purple` / `bg-brand-purple` | Purple (#7f5ae9) |
-| `text-brand-pink` / `bg-brand-pink` | Pink (#ed72e7) |
+| `text-brand-primary` / `bg-brand-primary` | Green |
+| `text-brand-secondary` / `bg-brand-secondary` | Blue |
+| `text-brand-purple` / `bg-brand-purple` | Purple |
+| `text-brand-pink` / `bg-brand-pink` | Pink |
 
 ### State
 | Class | Purpose |
