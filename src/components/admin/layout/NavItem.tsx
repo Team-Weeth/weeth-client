@@ -68,14 +68,14 @@ function NavItem({
     );
   } else if (external) {
     el = (
-      <Link href={path} className={cls} target="_blank" rel="noopener noreferrer">
+      <Link href={path} className={cls} target="_blank" rel="noopener noreferrer" onClick={onClick}>
         {iconEl}
         {labelEl}
       </Link>
     );
   } else {
     el = (
-      <Link href={path} className={cls}>
+      <Link href={path} className={cls} onClick={onClick}>
         {iconEl}
         {labelEl}
       </Link>

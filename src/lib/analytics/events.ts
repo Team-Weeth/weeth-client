@@ -1,6 +1,7 @@
 import type { AttendanceMethod } from '@/lib/analytics/attendanceEvents';
 import type { LoginMethod } from '@/lib/analytics/authEvents';
 import type { FeedbackVariant } from '@/lib/analytics/feedbackEvents';
+import type { AdminExitSource } from '@/lib/analytics/navigationEvents';
 import type { TourScope } from '@/tours/types';
 import type { BoardType } from '@/types/board';
 import type { FeedbackChannel } from '@/types/feedback';
@@ -40,6 +41,9 @@ export interface AnalyticsEventParams {
   attendance_check: AttendanceEventParams;
   attendance_fail: AttendanceEventParams & { error_code: number | null };
   profile_edit: { club_id: string };
+
+  // 네비게이션 (src/lib/analytics/navigationEvents.ts)
+  admin_exit_to_home: { club_id: string; source: AdminExitSource };
 }
 
 export type AnalyticsEventName = keyof AnalyticsEventParams;
