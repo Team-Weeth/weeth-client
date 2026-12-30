@@ -17,10 +17,10 @@ function createNote(overrides: Partial<ReleaseNoteSummary> = {}): ReleaseNoteSum
 }
 
 describe('ReleaseNoteCard', () => {
-  it('업데이트 일자 제목, 노트 제목, 요약을 렌더링한다', () => {
+  it('노트 제목을 heading으로, 요약을 함께 렌더링한다', () => {
     render(<ReleaseNoteCard note={createNote()} />);
 
-    expect(screen.getByRole('heading', { name: '2026.11.02 업데이트' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '게시판 이미지 표시 개선' })).toBeInTheDocument();
     expect(screen.getByText('이미지가 중복으로 보이지 않아요.')).toBeInTheDocument();
   });
 
@@ -30,9 +30,9 @@ describe('ReleaseNoteCard', () => {
     expect(screen.getByRole('link')).toHaveAttribute('href', '/release-notes/7');
   });
 
-  it('업데이트 일자가 없으면 발행일을 제목에 사용한다', () => {
-    render(<ReleaseNoteCard note={createNote({ releasedAt: null })} />);
+  it('업데이트 일자를 표시하지 않는다', () => {
+    render(<ReleaseNoteCard note={createNote()} />);
 
-    expect(screen.getByRole('heading', { name: '2026.11.01 업데이트' })).toBeInTheDocument();
+    expect(screen.queryByText(/업데이트$/)).not.toBeInTheDocument();
   });
 });
