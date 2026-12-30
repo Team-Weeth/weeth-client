@@ -44,7 +44,7 @@ export default async function ReleaseNoteDetailPage({ params }: ReleaseNoteDetai
     .slice(0, OTHER_NOTES_COUNT);
 
   return (
-    <main className="mx-auto flex w-full max-w-[1100px] flex-1 flex-col gap-[80px] px-450 pt-600 pb-[80px]">
+    <main className="mx-auto flex w-full max-w-[1100px] flex-1 flex-col gap-[80px] bg-white px-450 pt-600 pb-[80px]">
       <div
         className={cn(
           'grid gap-700',
