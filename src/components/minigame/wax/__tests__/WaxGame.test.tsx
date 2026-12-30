@@ -11,7 +11,7 @@ import {
 } from '@/lib/analytics/waxEvents';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
-import { toastError } from '@/stores/useToastStore';
+import { toastError, toastWarning } from '@/stores/useToastStore';
 import { mockMatchMedia, stubLayoutObservers } from '@/test-utils/browser';
 
 jest.mock('next/dynamic', () => () => () => null);
@@ -28,6 +28,7 @@ jest.mock('@/lib/minigame/waxAudio', () => ({
 jest.mock('@/stores/useToastStore', () => ({
   ...jest.requireActual('@/stores/useToastStore'),
   toastError: jest.fn(),
+  toastWarning: jest.fn(),
 }));
 jest.mock('@/hooks/useWaxConnection', () => ({ useWaxConnection: jest.fn() }));
 jest.mock('@/lib/analytics/waxEvents', () => ({
@@ -328,18 +329,37 @@ describe('WaxGame 자유 그룹', () => {
     expect(window.location.search).toBe('');
   });
 
-  it('랭킹 창을 보는 중에 확인이 끝나면 랭킹 창을 숨기고 물은 뒤 다시 보여준다', async () => {
+  it('랭킹 창을 보는 중에 확인이 끝나면 적던 팀 이름을 지우지 않고, 창을 닫은 뒤에 묻는다', async () => {
     const user = userEvent.setup();
     let release = () => {};
     openInvite(200, 200, new Promise<void>((resolve) => (release = resolve)));
     await user.click(await screen.findByRole('button', { name: '랭킹 보기' }));
     release();
+    // 두 팀의 조회가 모두 끝날 때까지 대기
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
 
-    await screen.findByRole('alertdialog');
-    expect(screen.queryByRole('dialog', { name: '왁뿌볼 랭킹', hidden: true })).toBeNull();
-    await user.click(screen.getByRole('button', { name: '팀 바꾸기' }));
-
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: '왁뿌볼 랭킹' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: '왁뿌볼 랭킹', hidden: true })).toBeNull();
+  });
+
+  it('확인이 끝나기 전에 입장했으면 묻지 않고, 지금 팀으로 기록된다고 안내한다', async () => {
+    const user = userEvent.setup();
+    let release = () => {};
+    openInvite(200, 200, new Promise<void>((resolve) => (release = resolve)));
+    await user.click(await screen.findByRole('button', { name: '소리 켜고 입장하기' }));
+    await user.click(screen.getByRole('button', { name: '팀으로 시작하기' }));
+    release();
+
+    await waitFor(() =>
+      expect(toastWarning).toHaveBeenCalledWith(expect.stringContaining('지금 팀으로 기록')),
+    );
+    expect(toastWarning).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(useWaxConnection).toHaveBeenLastCalledWith(GROUP_ID);
   });
 
   it('원래 팀이 사라졌으면 묻지 않고 링크의 팀을 쓴다', async () => {

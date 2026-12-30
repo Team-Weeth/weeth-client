@@ -23,6 +23,7 @@ import {
 } from '@/components/minigame/wax/WaxHud';
 import { useWaxConnection } from '@/hooks/useWaxConnection';
 import { useWaxGroup } from '@/hooks/useWaxGroup';
+import { toastWarning } from '@/stores/useToastStore';
 import {
   trackWaxGroupCreate,
   trackWaxJoin,
@@ -184,12 +185,15 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
   const [exitOpen, setExitOpen] = useState(false);
   /** 닉네임 결정 모달. 입장 버튼을 누르면 열리고, 이름을 고르거나 닫으면 닫힌다. 서버가 이름을 거절하면 다시 연다. */
   const [choosing, setChoosing] = useState(false);
-  /**
-   * 팀을 바꿀지 묻는 중. 한 판은 처음 정한 그룹에만 기록되므로 입장하기 전에만 확인
-   * 겹쳐 띄우면 터치에서 뒤의 창까지 닫히므로 그동안 닉네임·랭킹 창은 숨김
-   */
-  const askingSwitch = invite !== null && (!started || choosing);
   const [rankingOpen, setRankingOpen] = useState(false);
+  /** 한 판은 처음 정한 그룹에만 기록되므로 입장하기 전에만 팀 변경 가능 */
+  const canSwitch = !started || choosing;
+  /**
+   * 팀을 바꿀지 묻는 중. 겹쳐 띄우면 터치에서 뒤의 창까지 닫히므로 닉네임 창은 그동안 숨기고,
+   * 새 팀 이름을 적고 있을 수 있는 랭킹 창은 닫힌 뒤에 물음
+   */
+  const askingSwitch = invite !== null && canSwitch && !rankingOpen;
+  const missedInvite = invite !== null && !canSwitch;
   /** 닉네임 모달에서 방금 만든 그룹. 게임 화면에 공유 안내를 한 번 띄우는 데 사용 */
   const [justCreated, setJustCreated] = useState<WaxGroup | null>(null);
   /** 랭킹 창을 닫으면 포커스를 돌려보낼 버튼 */
@@ -469,6 +473,11 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
     }
     return null;
   }
+
+  // 초대받은 팀을 확인하기 전에 입장을 마친 경우. 묻지 않고 넘어가면 어느 팀에 기록되는지 알 수 없어 안내
+  useEffect(() => {
+    if (missedInvite) toastWarning('이번 판은 지금 팀으로 기록돼요.');
+  }, [missedInvite]);
 
   function enter(name: string) {
     setChoosing(false);
@@ -821,7 +830,7 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
         onKeep={() => answerInvite(false)}
       />
       <WaxRankingDialog
-        open={rankingOpen && !askingSwitch}
+        open={rankingOpen}
         tab={rankingTab}
         groupId={group?.id ?? null}
         canCreateAnotherGroup={!started}
