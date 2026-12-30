@@ -59,13 +59,6 @@ function NavItem({
         {labelEl}
       </button>
     );
-  } else if (onClick) {
-    el = (
-      <button type="button" className={cn(cls, 'cursor-pointer')} onClick={onClick}>
-        {iconEl}
-        {labelEl}
-      </button>
-    );
   } else if (external) {
     el = (
       <Link href={path} className={cls} target="_blank" rel="noopener noreferrer" onClick={onClick}>
