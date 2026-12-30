@@ -15,7 +15,8 @@ React Query, Zustand, Axios and Tiptap. Use pnpm.
   justifies it; investigate compiler/lint diagnostics before changing dependencies.
 - New React components use ref props. Migrate existing forwardRef only within task scope.
 - Use existing design tokens and `cn()`; propose new tokens before adding them.
-- 디자인 토큰의 값은 피그마 디자인 시스템과 `src/app/globals.css`를 함께 확인한다. 서로 다르면 임의로 고르지 말고 알린다.
+- 디자인 토큰의 값은 피그마 디자인 시스템과 `src/app/globals.css`를 함께 확인한다. 피그마가 원본이며,
+  서로 다르면 표로 알리고 확인받은 뒤 `globals.css`를 맞춘다.
 - 하네스 문서(`AGENTS.md`, `CLAUDE.md`, `.claude/`의 규칙·스킬·에이전트·커맨드)는 한글로 쓴다. 코드, 명령어, 파일 경로,
   도구 이름은 원문 그대로 둔다. 기존 영어 문서는 내용을 크게 고칠 때 한글로 바꾸고, 외부에서 가져온 스킬은 번역하지 않는다.
 - Keep server-only APIs out of client dependency graphs.

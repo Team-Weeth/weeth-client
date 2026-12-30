@@ -56,14 +56,32 @@
   --pink-700: #8e448a;
   --pink-900: #280526;
 
+  --green-100: #cef0d5;
+  --green-200: #85d395;
+  --green-500: #34b64e;
+  --green-700: #1f6d2f;
+  --green-900: #0b2811;
+
+  --orange-100: #fbe0d8;
+  --orange-200: #f5ac95;
+  --orange-500: #ef744f;
+  --orange-700: #8f462f;
+  --orange-900: #32170f;
+
+  --brown-100: #e9d8d5;
+  --brown-200: #c89d95;
+  --brown-500: #a46255;
+  --brown-700: #623b33;
+  --brown-900: #291713;
+
   --opacity-60: #ffffff99;
   --opacity-100: #00c8aa1f;
   --opacity-200: #00c8aa4d;
 
-  --static-floating-surface: #2a2c2e;
+  --static-floating-surface: #1e2021;
   --static-on-floating: #ffffff;
-  --static-floating-border: #ffffff1a;
-  --static-floating-divider: #ffffff33;
+  --static-floating-border: #ffffff33;
+  --static-floating-divider: #ffffff4d;
   --static-overlay-dim: rgba(0, 0, 0, 0.6);
 
   --background: var(--neutral-200);
@@ -122,6 +140,9 @@
   --brand-secondary: var(--secondary-500);
   --brand-purple: var(--purple-500);
   --brand-pink: var(--pink-500);
+  --brand-green: var(--green-500);
+  --brand-orange: var(--orange-500);
+  --brand-brown: var(--brown-500);
 
   --state-success: #2370f9;
   --state-caution: #ffb202;
@@ -135,6 +156,7 @@
   --safe-area-inset-bottom: env(safe-area-inset-bottom, 0px);
   --safe-area-inset-left: env(safe-area-inset-left, 0px);
 
+  --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
@@ -152,22 +174,24 @@
   --sub1-weight: var(--font-weight-semibold);
   --sub2-size: 16px;
   --sub2-line-height: 20px;
-  --sub2-weight: var(--font-weight-black);
+  --sub2-weight: var(--font-weight-semibold);
   --sub3-size: 16px;
   --sub3-line-height: 20px;
   --sub3-weight: var(--font-weight-semibold);
   --body1-size: 16px;
   --body1-line-height: 24px;
-  --body1-weight: 470;
+  --body1-weight: var(--font-weight-regular);
   --body2-size: 14px;
   --body2-line-height: 20px;
-  --body2-weight: 450;
+  --body2-weight: var(--font-weight-regular);
   --caption1-size: 12px;
   --caption1-line-height: 16px;
   --caption2-size: 12px;
   --caption2-line-height: 16px;
+  --caption2-weight: var(--font-weight-regular);
   --button1-size: 16px;
   --button1-line-height: 24px;
+  --button1-weight: var(--font-weight-semibold);
   --button2-size: 14px;
   --button2-line-height: 20px;
 
@@ -253,18 +277,20 @@
   --sub3-line-height: 18px;
   --body1-size: 14px;
   --body1-line-height: 22px;
-  --body1-weight: 500;
+  --body1-weight: 470;
   --body2-size: 13px;
   --body2-line-height: 18px;
-  --body2-weight: 500;
+  --body2-weight: 450;
   --caption1-size: 12px;
   --caption1-line-height: 16px;
   --caption2-size: 12px;
   --caption2-line-height: 16px;
+  --caption2-weight: 470;
   --button1-size: 14px;
   --button1-line-height: 24px;
-  --button2-size: 14px;
-  --button2-line-height: 20px;
+  --button1-weight: 650;
+  --button2-size: 13px;
+  --button2-line-height: 16px;
 }
 
 .dark {
@@ -304,8 +330,8 @@
 
   --purple-100: #15083c;
   --purple-200: #32245d;
-  --purple-500: #7f5ae9;
-  --purple-700: #af98f1;
+  --purple-500: #b095ff;
+  --purple-700: #c8b6fc;
   --purple-900: #e0d7f9;
 
   --pink-100: #280526;
@@ -314,14 +340,32 @@
   --pink-700: #f3a7f0;
   --pink-900: #faddf9;
 
+  --green-100: #0b280c;
+  --green-200: #286f2b;
+  --green-500: #43ef49;
+  --green-700: #8af590;
+  --green-900: #d2fcd4;
+
+  --orange-100: #32170f;
+  --orange-200: #8f462f;
+  --orange-500: #ef744f;
+  --orange-700: #f5ac95;
+  --orange-900: #fbe0d8;
+
+  --brown-100: #291713;
+  --brown-200: #754d44;
+  --brown-500: #eb9989;
+  --brown-700: #f3bfb4;
+  --brown-900: #fbe5e0;
+
   --opacity-60: #1e202199;
   --opacity-100: #355d5a80;
   --opacity-200: #00c8aa66;
 
   --static-floating-surface: #2a2c2e;
   --static-on-floating: #ffffff;
-  --static-floating-border: #ffffff33;
-  --static-floating-divider: #ffffff4d;
+  --static-floating-border: #ffffff1a;
+  --static-floating-divider: #ffffff33;
   --static-overlay-dim: rgba(0, 0, 0, 0.6);
 
   --button-primary-subtle: var(--opacity-100);
@@ -421,6 +465,9 @@
   --color-brand-secondary: var(--brand-secondary);
   --color-brand-purple: var(--brand-purple);
   --color-brand-pink: var(--brand-pink);
+  --color-brand-green: var(--brand-green);
+  --color-brand-orange: var(--brand-orange);
+  --color-brand-brown: var(--brand-brown);
 
   --color-state-success: var(--state-success);
   --color-state-caution: var(--state-caution);
@@ -461,6 +508,24 @@
   --color-pink-500: var(--pink-500);
   --color-pink-700: var(--pink-700);
   --color-pink-900: var(--pink-900);
+
+  --color-green-100: var(--green-100);
+  --color-green-200: var(--green-200);
+  --color-green-500: var(--green-500);
+  --color-green-700: var(--green-700);
+  --color-green-900: var(--green-900);
+
+  --color-orange-100: var(--orange-100);
+  --color-orange-200: var(--orange-200);
+  --color-orange-500: var(--orange-500);
+  --color-orange-700: var(--orange-700);
+  --color-orange-900: var(--orange-900);
+
+  --color-brown-100: var(--brown-100);
+  --color-brown-200: var(--brown-200);
+  --color-brown-500: var(--brown-500);
+  --color-brown-700: var(--brown-700);
+  --color-brown-900: var(--brown-900);
 
   --spacing-0: 0px;
   --spacing-100: 4px;
@@ -635,14 +700,14 @@ select:focus {
 @utility typo-caption2 {
   font-size: var(--caption2-size);
   line-height: var(--caption2-line-height);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--caption2-weight);
   letter-spacing: var(--letter-spacing);
 }
 
 @utility typo-button1 {
   font-size: var(--button1-size);
   line-height: var(--button1-line-height);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--button1-weight);
   letter-spacing: var(--letter-spacing);
 }
 

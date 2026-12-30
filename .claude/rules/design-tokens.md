@@ -19,7 +19,7 @@
 2. **코드:** `globals.css`에서 같은 이름의 값을 찾는다.
 
    ```bash
-   grep -nE -- '--sub3-|typo-sub3' src/app/globals.css
+   grep -nE -- '--sub2-|typo-sub2' src/app/globals.css
    grep -nE -- '--(spacing|margin|padding|radius)-' src/app/globals.css
    ```
 
@@ -28,12 +28,13 @@
 
 ### 두 값이 다르면
 
-`globals.css`가 최신이 아닐 수도 있고, 코드에서 일부러 다르게 정했을 수도 있다. 임의로 한쪽을 고르지 않는다.
+**피그마가 원본이다.** `globals.css`를 피그마에 맞춘다.
 
-1. 토큰 이름, 피그마 값, 코드 값을 표로 정리해 사용자에게 알린다.
-2. 어느 쪽이 맞는지 디자이너가 정한다.
-3. `globals.css`를 고쳐야 하면 그 토큰을 쓰는 모든 화면이 바뀌므로 별도 이슈로 진행한다.
-4. 그동안 컴포넌트에서 `font-*`이나 임의 값으로 차이를 메우지 않는다.
+1. 화면에 남은 옛 사본이 아니라 디자인 시스템 라이브러리의 최신 정의가 맞는지 확인한다.
+2. 토큰 이름, 피그마 값, 코드 값을 표로 정리해 사용자에게 알린다. 그 토큰을 쓰는 모든 화면이 바뀌기 때문이다.
+3. 확인받은 뒤 `globals.css`를 고친다. 컴포넌트에서 `font-*`이나 임의 값으로 차이를 메우지 않는다.
+
+반응형 기준 너비는 예외로 `.claude/rules/responsive.md`를 따른다.
 
 피그마를 볼 수 없으면 `globals.css`만 확인했다고 밝히고, 디자인 시스템과 일치한다고 말하지 않는다.
 
@@ -72,8 +73,8 @@
 | `typo-h2` | 페이지 제목, 주요 금액 |
 | `typo-h3` | 섹션·모달 제목, 전체 화면 안내 문구 |
 | `typo-sub1` | 카드·목록 제목, 기본 다이얼로그 제목 |
-| `typo-sub2` | 새 코드에는 쓰지 않고 `typo-sub3`을 쓴다 (둘을 합칠 예정) |
-| `typo-sub3` | 소제목, 표 머리글, 입력칸 이름, 목록의 이름 |
+| `typo-sub2` | 소제목, 표 머리글, 입력칸 이름, 목록의 이름 |
+| `typo-sub3` | `typo-sub2`의 옛 이름. 새 코드에는 쓰지 않는다 (`typo-sub2`로 합칠 예정) |
 | `typo-body1` | 본문, 주요 입력칸 |
 | `typo-body2` | 보조 본문, 설명, 빈 화면·로딩 문구 |
 | `typo-caption1` | 강조하는 작은 글자 (배지, 작은 라벨) |
@@ -127,10 +128,13 @@
 ### 브랜드
 | 클래스 | 색상 |
 |-------|-------|
-| `text-brand-primary` / `bg-brand-primary` | 초록 |
+| `text-brand-primary` / `bg-brand-primary` | 청록 (Weeth 대표색) |
 | `text-brand-secondary` / `bg-brand-secondary` | 파랑 |
 | `text-brand-purple` / `bg-brand-purple` | 보라 |
 | `text-brand-pink` / `bg-brand-pink` | 분홍 |
+| `text-brand-green` / `bg-brand-green` | 녹색 |
+| `text-brand-orange` / `bg-brand-orange` | 주황 |
+| `text-brand-brown` / `bg-brand-brown` | 갈색 |
 
 ### 상태
 | 클래스 | 용도 |
