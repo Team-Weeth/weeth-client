@@ -63,7 +63,7 @@ export default async function ReleaseNoteDetailPage({ params }: ReleaseNoteDetai
               </BreadcrumbItem>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
-                <BreadcrumbPage>{heading}</BreadcrumbPage>
+                <BreadcrumbPage>{note.title}</BreadcrumbPage>
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
@@ -77,8 +77,8 @@ export default async function ReleaseNoteDetailPage({ params }: ReleaseNoteDetai
           />
 
           <header className="flex flex-col gap-200">
-            <h1 className="typo-h2 text-text-strong">{heading}</h1>
-            <p className="typo-sub2 text-text-alternative">{note.title}</p>
+            <h1 className="typo-h2 text-text-strong">{note.title}</h1>
+            <p className="typo-sub3 text-text-alternative">{heading}</p>
           </header>
 
           <Divider />
