@@ -38,6 +38,7 @@ describe('getClubFeatures', () => {
       warningEnabled: false,
       feedbackFabEnabled: true,
       waxEventEnabled: true,
+      releaseNotesEnabled: false,
     });
     expect(mockGetFeatureFlags).toHaveBeenCalledWith(
       expect.arrayContaining(['club_warning_enabled', 'wax_enabled']),
@@ -59,6 +60,7 @@ describe('getClubFeatures', () => {
       warningEnabled: true,
       feedbackFabEnabled: false,
       waxEventEnabled: false,
+      releaseNotesEnabled: false,
     });
     // 유저 플래그 조회는 호출하지 않는다
     expect(mockGetFeatureFlags).toHaveBeenCalledTimes(1);
