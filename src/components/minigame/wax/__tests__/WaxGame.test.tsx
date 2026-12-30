@@ -1,9 +1,17 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { WaxExitDialog } from '@/components/minigame/wax/WaxExitDialog';
 import { WaxGame } from '@/components/minigame/wax/WaxGame';
 import { useWaxConnection } from '@/hooks/useWaxConnection';
-import { trackWaxJoin, trackWaxWeethClick } from '@/lib/analytics/waxEvents';
+import {
+  trackWaxGroupCreate,
+  trackWaxJoin,
+  trackWaxRankingView,
+  trackWaxWeethClick,
+} from '@/lib/analytics/waxEvents';
+import { http, HttpResponse } from 'msw';
+import { server } from '@/mocks/server';
+import { toastError } from '@/stores/useToastStore';
 import { mockMatchMedia, stubLayoutObservers } from '@/test-utils/browser';
 
 jest.mock('next/dynamic', () => () => () => null);
@@ -17,13 +25,20 @@ jest.mock('@/lib/minigame/waxAudio', () => ({
     resume = () => undefined;
   },
 }));
+jest.mock('@/stores/useToastStore', () => ({
+  ...jest.requireActual('@/stores/useToastStore'),
+  toastError: jest.fn(),
+}));
 jest.mock('@/hooks/useWaxConnection', () => ({ useWaxConnection: jest.fn() }));
 jest.mock('@/lib/analytics/waxEvents', () => ({
+  trackWaxGroupCreate: jest.fn(),
+  trackWaxGroupShare: jest.fn(),
   trackWaxJoin: jest.fn(),
+  trackWaxRankingView: jest.fn(),
   trackWaxWeethClick: jest.fn(),
 }));
 
-function mockConnection(myId: string | null) {
+function mockConnection(myId: string | null, enter = jest.fn()) {
   jest.mocked(useWaxConnection).mockReturnValue({
     state: null,
     latest: { current: null },
@@ -41,7 +56,7 @@ function mockConnection(myId: string | null) {
     nameError: '',
     join: jest.fn(),
     prepare: jest.fn(),
-    enter: jest.fn(),
+    enter,
     cancelNaming: jest.fn(),
     sendMove: jest.fn(),
     sit: jest.fn(),
@@ -55,6 +70,8 @@ function mockConnection(myId: string | null) {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  window.localStorage.clear();
+  window.history.replaceState(null, '', '/play/wax');
   mockMatchMedia(false);
   stubLayoutObservers();
 });
@@ -75,7 +92,194 @@ describe('WaxGame 입장 이벤트', () => {
     }
 
     expect(trackWaxJoin).toHaveBeenCalledTimes(1);
-    expect(trackWaxJoin).toHaveBeenCalledWith({ entry });
+    expect(trackWaxJoin).toHaveBeenCalledWith({ entry, group: 'none' });
+  });
+});
+
+describe('WaxGame 자유 그룹', () => {
+  const GROUP_ID = 'a1b2c3d4e5f6';
+  const RANKING_URL = '/api/proxy/minigame/wax/groups/members/rankings';
+
+  function useGroupRanking() {
+    server.use(
+      http.get('/api/proxy/minigame/wax/groups/rankings', () =>
+        HttpResponse.json({
+          code: 11603,
+          message: 'ok',
+          data: {
+            startDate: '2026-12-28',
+            resetAt: '2027-01-04T00:00:00',
+            rankings: [],
+            mine: null,
+          },
+        }),
+      ),
+      http.get(RANKING_URL, ({ request }) =>
+        HttpResponse.json({
+          code: 11602,
+          message: 'ok',
+          data: {
+            group: { id: new URL(request.url).searchParams.get('groupId'), name: '컴공 24학번' },
+            startDate: '2026-12-28',
+            resetAt: '2027-01-04T00:00:00',
+            memberCount: 1,
+            rankings: [{ rank: 1, name: '복학생', brokenWaxes: 42 }],
+            me: null,
+          },
+        }),
+      ),
+    );
+  }
+
+  it('그룹 링크로 들어오면 그 그룹으로 연결하고, 다음 방문을 위해 저장한다', async () => {
+    useGroupRanking();
+    window.history.replaceState(null, '', `/play/wax?group=${GROUP_ID}`);
+    mockConnection('me');
+    render(<WaxGame />);
+
+    expect(await screen.findByRole('button', { name: '컴공 24학번 랭킹' })).toBeInTheDocument();
+    expect(useWaxConnection).toHaveBeenLastCalledWith(GROUP_ID);
+    expect(window.localStorage.getItem('wax:group')).toBe(GROUP_ID);
+  });
+
+  it('없는 그룹이면 안내하고 저장된 그룹을 지운다', async () => {
+    server.use(
+      http.get(RANKING_URL, () =>
+        HttpResponse.json({ code: 21600, message: '없음', data: null }, { status: 404 }),
+      ),
+    );
+    window.localStorage.setItem('wax:group', GROUP_ID);
+    mockConnection(null);
+    render(<WaxGame />);
+
+    await waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith(expect.stringContaining('없거나 사라진 팀')),
+    );
+    expect(useWaxConnection).toHaveBeenLastCalledWith(null);
+    expect(window.localStorage.getItem('wax:group')).toBeNull();
+  });
+
+  it('서버 오류로 확인하지 못하면 그룹을 유지한다', async () => {
+    const requested = jest.fn();
+    server.use(
+      http.get(RANKING_URL, () => {
+        requested();
+        return HttpResponse.json({ code: 1, message: '오류', data: null }, { status: 500 });
+      }),
+    );
+    window.localStorage.setItem('wax:group', GROUP_ID);
+    mockConnection(null);
+    render(<WaxGame />);
+    await waitFor(() => expect(requested).toHaveBeenCalled());
+
+    expect(await screen.findByRole('button', { name: '우리 팀 랭킹' })).toBeInTheDocument();
+    expect(window.localStorage.getItem('wax:group')).toBe(GROUP_ID);
+  });
+
+  it('다른 그룹 링크로 들어와 새 그룹을 만들면 새로고침해도 새 그룹을 쓴다', async () => {
+    const created = 'ffffffffffff';
+    useGroupRanking();
+    server.use(
+      http.post('/api/proxy/minigame/wax/groups', () =>
+        HttpResponse.json({ code: 11601, message: 'ok', data: { id: created, name: '새 팀' } }),
+      ),
+    );
+    window.history.replaceState(null, '', `/play/wax?group=${GROUP_ID}`);
+    const user = userEvent.setup();
+    mockConnection(null);
+    const { unmount } = render(<WaxGame />);
+    await user.click(await screen.findByRole('button', { name: '컴공 24학번 랭킹' }));
+    await user.click(await screen.findByRole('button', { name: '다른 팀 만들기' }));
+    await user.type(screen.getByRole('textbox', { name: '팀 이름' }), '새 팀');
+    await user.click(screen.getByRole('button', { name: '우리만의 랭킹 만들기' }));
+    await waitFor(() => expect(useWaxConnection).toHaveBeenLastCalledWith(created));
+
+    unmount();
+    const { rerender } = render(<WaxGame />);
+    await waitFor(() => expect(useWaxConnection).toHaveBeenLastCalledWith(created));
+    mockConnection('me');
+    rerender(<WaxGame />);
+
+    expect(trackWaxJoin).toHaveBeenCalledWith({ entry: 'public', group: 'saved' });
+    expect(window.localStorage.getItem('wax:group')).toBe(created);
+  });
+
+  it('잘못된 그룹 링크를 눌러도 저장된 원래 그룹은 남긴다', async () => {
+    server.use(
+      http.get(RANKING_URL, () =>
+        HttpResponse.json({ code: 21600, message: '없음', data: null }, { status: 404 }),
+      ),
+    );
+    window.localStorage.setItem('wax:group', GROUP_ID);
+    window.history.replaceState(null, '', '/play/wax?group=zzzzzzzzzzzz');
+    mockConnection(null);
+    render(<WaxGame />);
+
+    await waitFor(() => expect(toastError).toHaveBeenCalled());
+    expect(window.localStorage.getItem('wax:group')).toBe(GROUP_ID);
+  });
+
+  function useGroupCreation(delay?: Promise<void>) {
+    server.use(
+      http.post('/api/proxy/minigame/wax/groups', async () => {
+        await delay;
+        return HttpResponse.json({
+          code: 11601,
+          message: 'ok',
+          data: { id: GROUP_ID, name: '컴공 24학번' },
+        });
+      }),
+    );
+  }
+
+  it('닉네임 모달에서 그룹을 만들고 시작하면 그 그룹으로 바로 입장한다', async () => {
+    useGroupRanking();
+    useGroupCreation();
+    const enter = jest.fn();
+    const user = userEvent.setup();
+    mockConnection(null, enter);
+    render(<WaxGame />);
+    await user.click(await screen.findByRole('button', { name: '소리 켜고 입장하기' }));
+    await user.type(await screen.findByRole('textbox', { name: '닉네임' }), '새내기');
+    await user.type(screen.getByRole('textbox', { name: '팀 이름' }), '컴공 24학번');
+    await user.click(screen.getByRole('button', { name: '팀 만들고 시작하기' }));
+
+    await waitFor(() => expect(enter).toHaveBeenCalledWith('새내기', GROUP_ID));
+    expect(useWaxConnection).toHaveBeenLastCalledWith(GROUP_ID);
+    expect(window.localStorage.getItem('wax:group')).toBe(GROUP_ID);
+    expect(trackWaxGroupCreate).toHaveBeenCalledWith({ entry: 'public' });
+  });
+
+  it('그룹을 만드는 사이 모달을 닫으면 입장시키지 않는다', async () => {
+    let finish = () => undefined as void;
+    useGroupRanking();
+    useGroupCreation(new Promise<void>((resolve) => (finish = resolve)));
+    const enter = jest.fn();
+    const user = userEvent.setup();
+    mockConnection(null, enter);
+    render(<WaxGame />);
+    await user.click(await screen.findByRole('button', { name: '소리 켜고 입장하기' }));
+    await user.type(await screen.findByRole('textbox', { name: '팀 이름' }), '컴공');
+    await user.click(screen.getByRole('button', { name: '팀 만들고 시작하기' }));
+    await user.click(screen.getByRole('button', { name: '닫기' }));
+    finish();
+
+    await waitFor(() => expect(trackWaxGroupCreate).toHaveBeenCalled());
+    expect(enter).not.toHaveBeenCalled();
+  });
+
+  it('랭킹 창을 열 때 보인 탭과 직접 누른 탭을 구분해 알린다', async () => {
+    useGroupRanking();
+    const user = userEvent.setup();
+    mockConnection(null);
+    render(<WaxGame />);
+    await user.click(await screen.findByRole('button', { name: '랭킹 보기' }));
+    await user.click(await screen.findByRole('tab', { name: '팀' }));
+
+    expect(jest.mocked(trackWaxRankingView).mock.calls).toEqual([
+      [{ view: 'daily', trigger: 'open' }],
+      [{ view: 'group', trigger: 'tab' }],
+    ]);
   });
 });
 
@@ -96,7 +300,7 @@ describe('WaxGame Weeth 링크', () => {
     render(<WaxGame />);
     await user.click(await screen.findByRole('button', { name: /입장/ }));
 
-    await user.click(await screen.findByRole('button', { name: '출석하기' }));
+    await user.click(await screen.findByRole('button', { name: '혼자 시작하기' }));
 
     const badge = await screen.findByRole('link', { name: 'Weeth 알아보기' });
     expect(badge).toHaveAttribute('href', expect.stringContaining('utm_content=badge'));

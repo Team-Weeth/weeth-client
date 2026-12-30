@@ -1,16 +1,17 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { hasWaxRankCrown, WaxRankCrown } from '@/components/minigame/wax/WaxRankCrown';
+import { Button } from '@/components/ui/Button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Icon } from '@/components/ui/Icon';
+import { trackWaxRankingView } from '@/lib/analytics/waxEvents';
 import { waxRankingApi } from '@/lib/apis/waxRanking';
 import { waxDeviceToken } from '@/lib/minigame/waxIdentity';
 import { cn } from '@/lib/cn';
 import ArrowDownIcon from '@/assets/icons/arrow_down.svg';
 import DeleteIcon from '@/assets/icons/delete.svg';
 import MedalIcon from '@/assets/icons/minigame/wax/icon_medal.svg';
-import RankCrown1Icon from '@/assets/icons/minigame/wax/rank_crown_1.svg';
-import RankCrown2Icon from '@/assets/icons/minigame/wax/rank_crown_2.svg';
-import RankCrown3Icon from '@/assets/icons/minigame/wax/rank_crown_3.svg';
 import type { StaticImageData } from 'next/image';
 import type { WaxRanking, WaxRankingEntry } from '@/types/wax';
 
@@ -19,13 +20,6 @@ const REFRESH_MS = 30_000;
 /** 내가 깬 직후에는 서버가 기록을 쓸 틈을 두고 다시 받는다. */
 const AFTER_BREAK_MS = 800;
 const TOP = 3;
-
-/** 1등은 크게(34px), 2·3등은 작게(26px) 그린다. */
-const CROWNS: Record<number, { src: StaticImageData; size: number }> = {
-  1: { src: RankCrown1Icon, size: 34 },
-  2: { src: RankCrown2Icon, size: 26 },
-  3: { src: RankCrown3Icon, size: 26 },
-};
 
 function Img({ src, size, className }: { src: StaticImageData; size: number; className?: string }) {
   return (
@@ -43,7 +37,6 @@ function Img({ src, size, className }: { src: StaticImageData; size: number; cla
 
 function Row({ entry }: { entry: WaxRankingEntry }) {
   const first = entry.rank === 1;
-  const crown = CROWNS[entry.rank];
   return (
     <li
       className={cn(
@@ -52,8 +45,8 @@ function Row({ entry }: { entry: WaxRankingEntry }) {
       )}
     >
       <span className="grid size-[35px] shrink-0 place-items-center">
-        {crown ? (
-          <Img src={crown.src} size={crown.size} />
+        {hasWaxRankCrown(entry.rank) ? (
+          <WaxRankCrown rank={entry.rank} firstSize={34} size={26} />
         ) : (
           <span className="typo-button2 text-text-alternative">{entry.rank}</span>
         )}
@@ -79,7 +72,18 @@ function Row({ entry }: { entry: WaxRankingEntry }) {
  * 게임 중 왼쪽 위 교실 배지 아래 랭킹 배지. 아래 화살표를 누르면 오늘 랭킹 모달을 연다.
  * 랭킹은 모달이 열려 있는 동안만 불러온다(열 때, 30초마다, 내가 깰 때마다).
  */
-export function WaxRankingHud({ brokenNow, className }: { brokenNow: number; className?: string }) {
+export function WaxRankingHud({
+  brokenNow,
+  className,
+  hasGroup = false,
+  onGroupRanking,
+}: {
+  brokenNow: number;
+  className?: string;
+  /** 내 그룹이 있으면 버튼 문구를 우리 그룹으로 표시 */
+  hasGroup?: boolean;
+  onGroupRanking: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const [ranking, setRanking] = useState<WaxRanking | null>(null);
   const [failed, setFailed] = useState(false);
@@ -151,6 +155,7 @@ export function WaxRankingHud({ brokenNow, className }: { brokenNow: number; cla
             // 1인칭 시점에서는 포인터가 잠겨 있으니 모달을 누를 수 있게 풀어 준다.
             if (document.pointerLockElement) document.exitPointerLock();
             setOpen(true);
+            trackWaxRankingView({ view: 'daily', trigger: 'hud' });
           }}
         >
           <Img src={ArrowDownIcon} size={24} />
@@ -177,7 +182,7 @@ export function WaxRankingHud({ brokenNow, className }: { brokenNow: number; cla
               className="grid size-[40px] cursor-pointer place-items-center"
               onClick={() => setOpen(false)}
             >
-              <Img src={DeleteIcon} size={24} />
+              <Icon src={DeleteIcon} size={24} className="text-icon-normal" />
             </button>
           </div>
 
@@ -212,6 +217,17 @@ export function WaxRankingHud({ brokenNow, className }: { brokenNow: number; cla
               {brokenNow} <small className="text-[14px] leading-[22px] font-[470]">개</small>
             </span>
           </p>
+          <Button
+            variant="primarySoft"
+            size="lg"
+            className="mt-300 w-full"
+            onClick={() => {
+              setOpen(false);
+              onGroupRanking();
+            }}
+          >
+            {hasGroup ? '우리 팀 랭킹 보기' : '친구들과 팀 랭킹 겨루기'}
+          </Button>
         </DialogContent>
       </Dialog>
     </>

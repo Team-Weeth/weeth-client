@@ -39,7 +39,8 @@ function normalize(state: WaxState): WaxState {
   };
 }
 
-export function useWaxConnection() {
+/** @param groupId 깬 왁스를 함께 기록할 자유 그룹. 없으면 전체 랭킹에만 기록 */
+export function useWaxConnection(groupId: string | null = null) {
   const [state, setState] = useState<WaxState | null>(null);
   const [welcome, setWelcome] = useState<WaxWelcome | null>(null);
   const [status, setStatus] = useState<ConnectionStatus>('idle');
@@ -62,6 +63,15 @@ export function useWaxConnection() {
   const naming = useRef(false);
   /** 모달에서 이름을 골라 입장(join)을 보냈고 아직 welcome을 받지 못했다. 이때는 모달이 닫혀 있다. */
   const submitted = useRef(false);
+
+  /** 재접속 타이머처럼 예전 렌더의 함수가 보내는 join에도 지금 그룹이 담기도록 ref로 보관 */
+  const group = useRef(groupId);
+  useEffect(() => {
+    group.current = groupId;
+    // 게임 도중 만든 그룹도 이번 판부터 기록. 입장 전이면 join에 담김
+    if (groupId && entered.current && socket.current?.readyState === WebSocket.OPEN)
+      socket.current.send(JSON.stringify({ type: 'group', groupId } satisfies WaxCommand));
+  }, [groupId]);
 
   /** 3D 장면은 매 프레임 이 ref를 읽는다. React 상태는 HUD용이다. */
   const latest = useRef<WaxState | null>(null);
@@ -145,6 +155,7 @@ export function useWaxConnection() {
       ...(name.current ? { name: name.current } : {}),
       // 랭킹에서 같은 기기를 같은 사람으로 본다. 서버는 해시만 저장한다.
       token: waxDeviceToken(),
+      ...(group.current ? { groupId: group.current } : {}),
     };
   }
 
@@ -176,8 +187,10 @@ export function useWaxConnection() {
   }
 
   /** 닉네임 모달에서 이름을 골랐을 때. 모달에 오래 머물러 연결이 끊겼으면 다시 연결해 바로 입장한다. */
-  function enter(chosen: string) {
+  function enter(chosen: string, createdGroupId?: string) {
     name.current = chosen;
+    // 방금 만든 그룹은 아직 렌더에 반영되기 전이라 직접 전달받음
+    if (createdGroupId) group.current = createdGroupId;
     submitted.current = true;
     setNameError('');
     const ws = socket.current;

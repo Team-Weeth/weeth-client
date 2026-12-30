@@ -38,3 +38,8 @@ export function trackSignUpComplete(context: SignUpEventContext) {
 export function trackLogin({ method }: { method: LoginMethod }) {
   trackGA('login', { method });
 }
+
+/** 동아리 생성 성공 */
+export function trackClubCreate(clubId: string) {
+  trackGA('club_create', { club_id: clubId });
+}

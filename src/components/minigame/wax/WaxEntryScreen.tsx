@@ -84,6 +84,8 @@ export function WaxEntryScreen({
   actionLabel,
   onAction,
   onRanking,
+  onGroup,
+  groupLabel,
   error,
 }: {
   loading: boolean;
@@ -91,6 +93,9 @@ export function WaxEntryScreen({
   onAction: () => void;
   /** 있으면 CTA 아래에 랭킹 보기 링크를 둔다. */
   onRanking?: () => void;
+  /** 있으면 랭킹 보기 옆에 그룹 랭킹 링크 표시 */
+  onGroup?: () => void;
+  groupLabel?: string;
   error?: string;
 }) {
   return (
@@ -180,14 +185,27 @@ export function WaxEntryScreen({
               actionLabel
             )}
           </Button>
-          {onRanking && (
-            <button
-              type="button"
-              className="typo-button2 -mt-[4px] text-[#aaa] underline-offset-2 hover:underline"
-              onClick={onRanking}
-            >
-              랭킹 보기
-            </button>
+          {(onRanking || onGroup) && (
+            <div className="typo-button2 -mt-[4px] flex max-w-full items-center gap-400 text-[#aaa]">
+              {onRanking && (
+                <button
+                  type="button"
+                  className="shrink-0 cursor-pointer underline-offset-2 hover:underline"
+                  onClick={onRanking}
+                >
+                  랭킹 보기
+                </button>
+              )}
+              {onGroup && (
+                <button
+                  type="button"
+                  className="min-w-0 cursor-pointer truncate text-[#00fac8] underline-offset-2 hover:underline"
+                  onClick={onGroup}
+                >
+                  {groupLabel}
+                </button>
+              )}
+            </div>
           )}
         </div>
       </div>
