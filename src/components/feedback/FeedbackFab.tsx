@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
 import LogoInitialIcon from '@/assets/icons/logo/logo_initial_Origin.svg';
 import {
@@ -38,6 +39,7 @@ function FeedbackFab({ className }: FeedbackFabProps) {
 }
 
 function FeedbackFabMenu({ className }: FeedbackFabProps) {
+  const { releaseNotesEnabled } = useClubFeatures();
   const { clubId } = useParams<{ clubId: string }>();
   const pathname = usePathname();
   const isMobile = useIsMobile();
@@ -86,6 +88,11 @@ function FeedbackFabMenu({ className }: FeedbackFabProps) {
           <DropdownMenuContent side="top" align="end" sideOffset={8}>
             <DropdownMenuItem onSelect={handleServiceGuideSelect}>서비스 안내</DropdownMenuItem>
             <DropdownMenuItem onSelect={handleFeedbackSelect}>서비스 피드백</DropdownMenuItem>
+            {releaseNotesEnabled && (
+              <DropdownMenuItem asChild>
+                <Link href="/release-notes">업데이트 노트</Link>
+              </DropdownMenuItem>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       )}
