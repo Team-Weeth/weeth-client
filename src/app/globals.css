@@ -680,6 +680,20 @@ select:focus {
   line-height: 24px;
 }
 
+/* ── Release Note Thumbnail Typography ──────────────────*/
+
+@utility typo-release-date {
+  font-size: calc(50 / 1650 * 100cqw);
+  line-height: 1.4;
+  font-weight: var(--font-weight-semibold);
+}
+
+@utility typo-release-title {
+  font-size: calc(92 / 1650 * 100cqw);
+  line-height: 1.4;
+  font-weight: var(--font-weight-semibold);
+}
+
 /* ── Markdown / Editor Typography ─────────────────────── */
 
 @utility typo-md-title {
