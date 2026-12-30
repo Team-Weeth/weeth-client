@@ -123,6 +123,7 @@ describe('WaxGame 자유 그룹', () => {
             startDate: '2026-12-28',
             resetAt: '2027-01-04T00:00:00',
             memberCount: 1,
+            totalBrokenWaxes: 42,
             rankings: [{ rank: 1, name: '복학생', brokenWaxes: 42 }],
             me: null,
           },

@@ -64,7 +64,7 @@ export function WaxGroupRankingPanel({
     );
   }
 
-  const { group, me, rankings } = ranking;
+  const { group, me, rankings, totalBrokenWaxes } = ranking;
   const meInTop = me && rankings.some((entry) => entry.rank === me.rank);
 
   return (
@@ -99,6 +99,11 @@ export function WaxGroupRankingPanel({
           </PopoverContent>
         </Popover>
       </div>
+      {totalBrokenWaxes > 0 && (
+        <p className="typo-caption1 text-text-alternative -mt-200 text-center">
+          지금까지 모두 {totalBrokenWaxes.toLocaleString()}개 깼어요
+        </p>
+      )}
       <div className="flex flex-col gap-200">
         <Button
           size="lg"

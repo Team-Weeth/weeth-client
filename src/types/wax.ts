@@ -166,6 +166,8 @@ export interface WaxGroupRanking {
   startDate: string;
   resetAt: string;
   memberCount: number;
+  /** 팀이 지금까지 깬 전체 개수. 매주 초기화되지 않음 */
+  totalBrokenWaxes: number;
   rankings: WaxRankingEntry[];
   me: WaxRankingEntry | null;
 }

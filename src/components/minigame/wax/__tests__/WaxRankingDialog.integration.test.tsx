@@ -39,12 +39,17 @@ function mockGroupsRanking(
   return requested;
 }
 
-function mockGroupRanking(rankings: WaxRankingEntry[], me: WaxRankingEntry | null = null) {
+function mockGroupRanking(
+  rankings: WaxRankingEntry[],
+  me: WaxRankingEntry | null = null,
+  totalBrokenWaxes = 0,
+) {
   const data: WaxGroupRanking = {
     group: { id: GROUP_ID, name: '컴공 24학번' },
     startDate: '2026-12-28',
     resetAt: '2027-01-04T00:00:00',
     memberCount: 31,
+    totalBrokenWaxes,
     rankings,
     me,
   };
@@ -136,6 +141,23 @@ describe('WaxRankingDialog 그룹 탭 (integration)', () => {
     ]);
     expect(rows[0]).toHaveTextContent(/^1팀1/);
     expect(rows[3]).toHaveTextContent(/^4팀4/);
+  });
+
+  it('이번 주 기록이 없어도 우리 팀이 지금까지 깬 전체 개수를 보여준다', async () => {
+    mockGroupsRanking([]);
+    mockGroupRanking([], null, 1280);
+    renderGroupTab({ groupId: GROUP_ID });
+
+    expect(await screen.findByText('지금까지 모두 1,280개 깼어요')).toBeInTheDocument();
+  });
+
+  it('아직 깬 왁스가 없으면 전체 개수를 표시하지 않는다', async () => {
+    mockGroupsRanking([]);
+    mockGroupRanking([]);
+    renderGroupTab({ groupId: GROUP_ID });
+
+    expect(await screen.findByText('컴공 24학번')).toBeInTheDocument();
+    expect(screen.queryByText(/지금까지 모두/)).not.toBeInTheDocument();
   });
 
   it('랭킹에 오르는 조건은 안내 아이콘을 눌러야 보여준다', async () => {
