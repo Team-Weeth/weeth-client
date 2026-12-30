@@ -269,6 +269,82 @@ describe('WaxGame 자유 그룹', () => {
     expect(enter).not.toHaveBeenCalled();
   });
 
+  it('만들다가 돌아간 팀은 늦게 만들어져도 원래 팀을 바꾸지 않는다', async () => {
+    let finish = () => undefined as void;
+    useGroupRanking();
+    server.use(
+      http.post('/api/proxy/minigame/wax/groups', async () => {
+        await new Promise<void>((resolve) => (finish = resolve));
+        return HttpResponse.json({
+          code: 11601,
+          message: 'ok',
+          data: { id: 'ffffffffffff', name: '늦은 팀' },
+        });
+      }),
+    );
+    window.localStorage.setItem('wax:group', GROUP_ID);
+    const user = userEvent.setup();
+    mockConnection(null);
+    render(<WaxGame />);
+    await user.click(await screen.findByRole('button', { name: '컴공 24학번 랭킹' }));
+    await user.click(await screen.findByRole('button', { name: '다른 팀 만들기' }));
+    await user.type(screen.getByRole('textbox', { name: '팀 이름' }), '늦은 팀');
+    await user.click(screen.getByRole('button', { name: '우리만의 랭킹 만들기' }));
+    await user.click(screen.getByRole('button', { name: '돌아가기' }));
+    finish();
+
+    await waitFor(() => expect(trackWaxGroupCreate).toHaveBeenCalled());
+    expect(useWaxConnection).toHaveBeenLastCalledWith(GROUP_ID);
+    expect(window.localStorage.getItem('wax:group')).toBe(GROUP_ID);
+  });
+
+  it('닉네임 모달에서 만들던 팀이 늦게 만들어져도, 그 뒤에 만든 팀을 유지한다', async () => {
+    const newer = 'ffffffffffff';
+    let finishFirst = () => undefined as void;
+    useGroupRanking();
+    server.use(
+      http.post('/api/proxy/minigame/wax/groups', async ({ request }) => {
+        const { name } = (await request.json()) as { name: string };
+        if (name === '먼저') await new Promise<void>((resolve) => (finishFirst = resolve));
+        return HttpResponse.json({
+          code: 11601,
+          message: 'ok',
+          data: { id: name === '먼저' ? GROUP_ID : newer, name },
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    mockConnection(null);
+    render(<WaxGame />);
+    await user.click(await screen.findByRole('button', { name: '소리 켜고 입장하기' }));
+    await user.type(await screen.findByRole('textbox', { name: '팀 이름' }), '먼저');
+    await user.click(screen.getByRole('button', { name: '팀 만들고 시작하기' }));
+    await user.click(screen.getByRole('button', { name: '닫기' }));
+
+    await user.click(await screen.findByRole('button', { name: '랭킹 보기' }));
+    await user.click(await screen.findByRole('tab', { name: '팀' }));
+    await user.type(await screen.findByRole('textbox', { name: '팀 이름' }), '나중');
+    await user.click(screen.getByRole('button', { name: '우리만의 랭킹 만들기' }));
+    await waitFor(() => expect(useWaxConnection).toHaveBeenLastCalledWith(newer));
+    finishFirst();
+
+    await waitFor(() => expect(trackWaxGroupCreate).toHaveBeenCalledTimes(2));
+    expect(useWaxConnection).toHaveBeenLastCalledWith(newer);
+    expect(window.localStorage.getItem('wax:group')).toBe(newer);
+  });
+
+  it('랭킹 창을 닫으면 열었던 버튼으로 포커스가 돌아온다', async () => {
+    const user = userEvent.setup();
+    mockConnection(null);
+    render(<WaxGame />);
+    const open = await screen.findByRole('button', { name: '랭킹 보기' });
+    await user.click(open);
+    await screen.findByRole('dialog');
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(open).toHaveFocus());
+  });
+
   it('랭킹 창을 열 때 보인 탭과 직접 누른 탭을 구분해 알린다', async () => {
     useGroupRanking();
     const user = userEvent.setup();

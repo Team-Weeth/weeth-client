@@ -140,6 +140,10 @@ describe('WaxRankingHud (integration)', () => {
     await user.click(screen.getByRole('button', { name: '우리 팀 랭킹 보기' }));
 
     expect(onGroupRanking).toHaveBeenCalledTimes(1);
+    // 팀 랭킹을 닫을 때 포커스를 돌려받을 버튼
+    expect(onGroupRanking).toHaveBeenCalledWith(
+      screen.getByRole('button', { name: '오늘 랭킹 열기' }),
+    );
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 

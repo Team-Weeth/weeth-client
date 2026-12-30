@@ -3,15 +3,14 @@
 import { useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { createWaxGroup } from '@/lib/apis/waxGroup';
 import { WAX_GROUP_NAME_MAX, waxGroupNameError } from '@/lib/minigame/waxGroup';
-import type { WaxGroup } from '@/types/wax';
 
 export function WaxGroupCreateForm({
-  onCreated,
+  onCreate,
   onCancel,
 }: {
-  onCreated: (group: WaxGroup) => void;
+  /** 만들지 못하면 이유 반환. 기다리는 사이 돌아가면 isCancelled가 true */
+  onCreate: (name: string, isCancelled: () => boolean) => Promise<string | null>;
   /** 이미 그룹이 있을 때 그 그룹 랭킹으로 돌아가는 동작 */
   onCancel?: () => void;
 }) {
@@ -20,6 +19,7 @@ export function WaxGroupCreateForm({
   const [pending, setPending] = useState(false);
   const errorId = useId();
   const input = useRef<HTMLInputElement>(null);
+  const cancelled = useRef(false);
 
   async function submit() {
     if (pending) return;
@@ -31,10 +31,9 @@ export function WaxGroupCreateForm({
       return;
     }
     setPending(true);
-    const { group, error: failure } = await createWaxGroup(chosen);
+    const failure = await onCreate(chosen, () => cancelled.current);
     setPending(false);
-    if (group) onCreated(group);
-    else setError(failure);
+    setError(failure);
   }
 
   return (
@@ -78,7 +77,14 @@ export function WaxGroupCreateForm({
         {pending ? '만드는 중…' : '우리만의 랭킹 만들기'}
       </Button>
       {onCancel && (
-        <Button variant="tertiary" size="sm" onClick={onCancel}>
+        <Button
+          variant="tertiary"
+          size="sm"
+          onClick={() => {
+            cancelled.current = true;
+            onCancel();
+          }}
+        >
           돌아가기
         </Button>
       )}

@@ -66,6 +66,8 @@ export function useWaxConnection(groupId: string | null = null) {
 
   /** 재접속 타이머처럼 예전 렌더의 함수가 보내는 join에도 지금 그룹이 담기도록 ref로 보관 */
   const group = useRef(groupId);
+  /** 마지막 join에 담아 보낸 그룹. welcome을 기다리는 사이 바뀌었는지 확인하는 용도 */
+  const joinedGroup = useRef<string | null>(null);
   useEffect(() => {
     group.current = groupId;
     // 게임 도중 만든 그룹도 이번 판부터 기록. 입장 전이면 join에 담김
@@ -149,6 +151,7 @@ export function useWaxConnection(groupId: string | null = null) {
   }
 
   function joinCommand(worldId: string | null): WaxCommand {
+    joinedGroup.current = group.current;
     return {
       type: 'join',
       ...(worldId ? { worldId } : {}),
@@ -271,6 +274,8 @@ export function useWaxConnection(groupId: string | null = null) {
             saveWaxNickname(name.current);
           lastActiveAt.current = Date.now();
           setWelcome(next);
+          if (group.current && group.current !== joinedGroup.current)
+            send({ type: 'group', groupId: group.current });
           // 이후 연결이 끊기면 같은 교실로 다시 들어간다. 서버는 닫힌 교실도 같은 id로 다시 연다.
           reconnect.current = { worldId: next.worldId, attempt: 0 };
         } else if (message.type === 'state') {

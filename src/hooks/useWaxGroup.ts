@@ -31,6 +31,10 @@ export function useWaxGroup() {
   /** 확인 응답이 늦게 와도 그사이 만든 그룹의 저장값을 덮어쓰지 않기 위한 현재 그룹 id */
   const selected = useRef<string | null>(null);
 
+  /** 마지막으로 시작한 생성 요청과, 그중 지금 그룹으로 반영한 요청의 번호 */
+  const lastRequest = useRef(0);
+  const appliedRequest = useRef(0);
+
   useEffect(() => {
     // 서버 렌더링 결과와 어긋나지 않도록 마운트 뒤에 주소와 저장소 확인
     const initial = initialWaxGroup();
@@ -65,12 +69,22 @@ export function useWaxGroup() {
     };
   }, []);
 
-  function selectCreated(created: WaxGroup) {
+  /** 생성 요청을 보내기 직전에 호출. 반환한 번호를 selectCreated에 전달 */
+  function startCreation() {
+    lastRequest.current += 1;
+    return lastRequest.current;
+  }
+
+  /** 만든 그룹 선택. 더 나중에 시작한 요청이 이미 반영됐으면 늦게 온 응답은 무시하고 false 반환 */
+  function selectCreated(created: WaxGroup, request: number) {
+    if (request < appliedRequest.current) return false;
+    appliedRequest.current = request;
     selected.current = created.id;
     removeLinkedWaxGroup();
     saveWaxGroupId(created.id);
     setGroup({ ...created, source: 'saved' });
+    return true;
   }
 
-  return { group, selectCreated };
+  return { group, startCreation, selectCreated };
 }

@@ -193,6 +193,32 @@ describe('useWaxConnection', () => {
     unmount();
   });
 
+  it('join을 보내고 입장을 기다리는 사이 그룹을 만들면 입장하자마자 알리고, 그대로면 다시 보내지 않는다', () => {
+    const { result, rerender, unmount } = renderHook(
+      ({ group }: { group: string | null }) => useWaxConnection(group),
+      { initialProps: { group: null as string | null } },
+    );
+    act(() => result.current.join());
+    const first = FakeSocket.instances[0];
+    act(() => first.open());
+    rerender({ group: 'a1b2c3d4e5f6' });
+    expect(first.send).toHaveBeenCalledTimes(1);
+    act(() => first.receive(welcome('w1')));
+    expect(first.send).toHaveBeenLastCalledWith(
+      JSON.stringify({ type: 'group', groupId: 'a1b2c3d4e5f6' }),
+    );
+
+    act(() => first.close());
+    act(() => jest.advanceTimersByTime(800));
+    const second = FakeSocket.instances[1];
+    act(() => {
+      second.open();
+      second.receive(welcome('w1'));
+    });
+    expect(second.send).toHaveBeenCalledTimes(1);
+    unmount();
+  });
+
   it('입장한 뒤 예기치 않게 끊기면 백오프 후 같은 교실로 다시 입장한다', () => {
     const { result, unmount } = renderHook(() => useWaxConnection());
     act(() => result.current.join());

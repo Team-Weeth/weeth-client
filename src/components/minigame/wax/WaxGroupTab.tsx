@@ -5,7 +5,7 @@ import { WaxGroupCreateForm } from '@/components/minigame/wax/WaxGroupCreateForm
 import { WaxGroupRankingPanel } from '@/components/minigame/wax/WaxGroupRankingPanel';
 import { WaxRankingRow } from '@/components/minigame/wax/WaxRankingRow';
 import { waxGroupApi } from '@/lib/apis/waxGroup';
-import type { WaxGroup, WaxGroupsRanking, WaxGroupsRankingEntry } from '@/types/wax';
+import type { WaxGroupsRanking, WaxGroupsRankingEntry } from '@/types/wax';
 
 /** 어느 그룹 기준으로 불러온 결과인지 함께 보관. 실패면 ranking이 null */
 type Loaded = { groupId: string | null; ranking: WaxGroupsRanking | null };
@@ -28,12 +28,12 @@ const PANEL_TOP_GAP = 12;
 export function WaxGroupTab({
   groupId,
   canCreateAnother,
-  onGroupCreated,
+  onCreateGroup,
 }: {
   groupId: string | null;
   /** 한 판은 한 그룹에만 기록되므로 그룹이 있으면 입장 전에만 새로 만들기 허용 */
   canCreateAnother: boolean;
-  onGroupCreated: (group: WaxGroup) => void;
+  onCreateGroup: (name: string, isCancelled: () => boolean) => Promise<string | null>;
 }) {
   const [creating, setCreating] = useState(false);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -138,9 +138,10 @@ export function WaxGroupTab({
         </div>
       ) : (
         <WaxGroupCreateForm
-          onCreated={(group) => {
-            setCreating(false);
-            onGroupCreated(group);
+          onCreate={async (name, isCancelled) => {
+            const error = await onCreateGroup(name, isCancelled);
+            if (!error && !isCancelled()) setCreating(false);
+            return error;
           }}
           onCancel={groupId ? () => setCreating(false) : undefined}
         />

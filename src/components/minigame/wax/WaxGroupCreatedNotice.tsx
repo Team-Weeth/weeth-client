@@ -5,7 +5,7 @@ import { shareWaxGroup } from '@/lib/minigame/shareWaxGroup';
 import { cn } from '@/lib/cn';
 import type { WaxGroup } from '@/types/wax';
 
-/** 그룹을 만들고 입장한 직후 한 번 띄우는 공유 안내. 공유하거나 닫을 때까지 유지 */
+/** 그룹을 만들고 입장한 직후 한 번 띄우는 공유 안내. 공유에 성공하거나 닫을 때까지 유지 */
 export function WaxGroupCreatedNotice({
   group,
   className,
@@ -42,9 +42,8 @@ export function WaxGroupCreatedNotice({
       <Button
         size="md"
         className="w-full"
-        onClick={() => {
-          void shareWaxGroup(group.id, group.name);
-          onClose();
+        onClick={async () => {
+          if (await shareWaxGroup(group.id, group.name)) onClose();
         }}
       >
         팀 링크 공유하기

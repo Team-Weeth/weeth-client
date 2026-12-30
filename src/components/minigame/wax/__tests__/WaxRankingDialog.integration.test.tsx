@@ -7,6 +7,7 @@ import {
   trackWaxRankingView,
   trackWaxWeethClick,
 } from '@/lib/analytics/waxEvents';
+import { createWaxGroup } from '@/lib/apis/waxGroup';
 import { server } from '@/mocks/server';
 import { mockMatchMedia } from '@/test-utils/browser';
 import type { WaxGroupRanking, WaxGroupsRankingEntry, WaxRankingEntry } from '@/types/wax';
@@ -72,7 +73,11 @@ function renderGroupTab(
       groupId={props.groupId ?? null}
       canCreateAnotherGroup={!props.inGame}
       onTabChange={jest.fn()}
-      onGroupCreated={props.onGroupCreated ?? jest.fn()}
+      onCreateGroup={async (name) => {
+        const { group, error } = await createWaxGroup(name);
+        if (group) props.onGroupCreated?.(group);
+        return error;
+      }}
       onClose={jest.fn()}
     />,
   );

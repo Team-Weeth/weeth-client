@@ -165,7 +165,7 @@ const NOISE_BAR_BALL_HEIGHT: CSSProperties = {
 
 export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
   const [notice, setNotice] = useState('');
-  const { group, selectCreated } = useWaxGroup();
+  const { group, startCreation, selectCreated } = useWaxGroup();
   const game = useWaxConnection(group?.id ?? null);
   const { state, layout, myId, status, pressing } = game;
   const [started, setStarted] = useState(false);
@@ -186,6 +186,8 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
   const [rankingOpen, setRankingOpen] = useState(false);
   /** 닉네임 모달에서 방금 만든 그룹. 게임 화면에 공유 안내를 한 번 띄우는 데 사용 */
   const [justCreated, setJustCreated] = useState<WaxGroup | null>(null);
+  /** 랭킹 창을 닫으면 포커스를 돌려보낼 버튼 */
+  const rankingTrigger = useRef<HTMLElement | null>(null);
   const [rankingTab, setRankingTab] = useState<WaxRankingTab>('DAILY');
   const leaving = useRef(false);
   const joinTracked = useRef(false);
@@ -427,7 +429,8 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
     game.prepare();
   }
 
-  function openRanking(tab: WaxRankingTab) {
+  function openRanking(tab: WaxRankingTab, trigger: HTMLElement | null) {
+    rankingTrigger.current = trigger;
     setRankingTab(tab);
     setRankingOpen(true);
     trackWaxRankingView({ view: RANKING_VIEW[tab], trigger: 'open' });
@@ -438,16 +441,21 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
     trackWaxRankingView({ view: RANKING_VIEW[tab], trigger: 'tab' });
   }
 
-  function applyCreatedGroup(created: WaxGroup) {
-    selectCreated(created);
-    trackWaxGroupCreate({ entry: embedded ? 'club' : 'public' });
+  /** 그룹을 만들어 선택. 기다리는 사이 취소했거나 더 나중에 만든 그룹이 있으면 지금 그룹 유지 */
+  async function createGroup(groupName: string, isCancelled = () => false) {
+    const request = startCreation();
+    const result = await createWaxGroup(groupName);
+    if (result.group) {
+      trackWaxGroupCreate({ entry: embedded ? 'club' : 'public' });
+      if (!isCancelled()) selectCreated(result.group, request);
+    }
+    return result;
   }
 
   async function createGroupAndEnter(name: string, groupName: string) {
     const attempt = namingAttempt.current;
-    const { group: created, error } = await createWaxGroup(groupName);
+    const { group: created, error } = await createGroup(groupName);
     if (!created) return error;
-    applyCreatedGroup(created);
     if (attempt === namingAttempt.current) {
       setJustCreated(created);
       setChoosing(false);
@@ -552,7 +560,7 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
                 brokenNow={you.bigCracks}
                 className={cn(topNotice && 'max-[1023px]:hidden')}
                 hasGroup={Boolean(group)}
-                onGroupRanking={() => openRanking('GROUP')}
+                onGroupRanking={(trigger) => openRanking('GROUP', trigger)}
               />
             )}
           </div>
@@ -748,8 +756,8 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
             loading={!assetsReady || starting || (started && !sceneReady)}
             actionLabel="소리 켜고 입장하기"
             onAction={() => void start()}
-            onRanking={started ? undefined : () => openRanking('DAILY')}
-            onGroup={started || !group ? undefined : () => openRanking('GROUP')}
+            onRanking={started ? undefined : (trigger) => openRanking('DAILY', trigger)}
+            onGroup={started || !group ? undefined : (trigger) => openRanking('GROUP', trigger)}
             groupLabel={`${group?.name ?? '우리 팀'} 랭킹`}
             error={game.error || undefined}
           />
@@ -805,7 +813,8 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
         groupId={group?.id ?? null}
         canCreateAnotherGroup={!started}
         onTabChange={changeRankingTab}
-        onGroupCreated={applyCreatedGroup}
+        onCreateGroup={async (name, isCancelled) => (await createGroup(name, isCancelled)).error}
+        returnFocusRef={rankingTrigger}
         onClose={() => setRankingOpen(false)}
       />
       <WaxHelpDialog

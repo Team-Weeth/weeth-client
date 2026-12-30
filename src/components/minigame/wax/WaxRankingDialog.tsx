@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { WaxGroupTab } from '@/components/minigame/wax/WaxGroupTab';
 import { WaxRankingRow } from '@/components/minigame/wax/WaxRankingRow';
 import { Dialog, DialogContent, DialogHeader } from '@/components/ui/dialog';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { waxRankingApi } from '@/lib/apis/waxRanking';
 import { waxDeviceToken } from '@/lib/minigame/waxIdentity';
-import type { WaxGroup, WaxRanking, WaxRankingPeriod } from '@/types/wax';
+import type { WaxRanking, WaxRankingPeriod } from '@/types/wax';
 
 export type WaxRankingTab = WaxRankingPeriod | 'GROUP';
 
@@ -80,7 +80,8 @@ export function WaxRankingDialog({
   groupId,
   canCreateAnotherGroup,
   onTabChange,
-  onGroupCreated,
+  onCreateGroup,
+  returnFocusRef,
   onClose,
 }: {
   open: boolean;
@@ -88,13 +89,21 @@ export function WaxRankingDialog({
   groupId: string | null;
   canCreateAnotherGroup: boolean;
   onTabChange: (tab: WaxRankingTab) => void;
-  onGroupCreated: (group: WaxGroup) => void;
+  /** 만들지 못하면 화면에 보여줄 이유 반환 */
+  onCreateGroup: (name: string, isCancelled: () => boolean) => Promise<string | null>;
+  /** 여는 버튼이 Dialog 밖에 있어 닫을 때 포커스를 직접 돌려보낼 곳 */
+  returnFocusRef?: RefObject<HTMLElement | null>;
   onClose: () => void;
 }) {
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent
         showCloseButton={false}
+        onCloseAutoFocus={(event) => {
+          if (!returnFocusRef?.current) return;
+          event.preventDefault();
+          returnFocusRef.current.focus();
+        }}
         className="flex max-h-[calc(100dvh-32px)] w-[min(calc(100vw-32px),343px)] flex-col overflow-y-auto"
       >
         <DialogHeader title="왁뿌볼 랭킹" showClose onClose={onClose} />
@@ -115,7 +124,7 @@ export function WaxRankingDialog({
           <WaxGroupTab
             groupId={groupId}
             canCreateAnother={canCreateAnotherGroup}
-            onGroupCreated={onGroupCreated}
+            onCreateGroup={onCreateGroup}
           />
         ) : (
           <PeriodRanking period={tab} />

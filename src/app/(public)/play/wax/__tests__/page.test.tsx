@@ -8,6 +8,8 @@ import { isWaxEnabled } from '@/flags/wax/server';
 jest.mock('@/flags/wax/server', () => ({ isWaxEnabled: jest.fn() }));
 jest.mock('@/components/minigame/wax/WaxGame', () => ({ WaxGame: () => null }));
 
+const DEFAULT_PREVIEW_TITLE = '교수님 몰래 왁뿌볼';
+
 describe('/play/wax 운영 스위치', () => {
   it('wax_enabled가 꺼져 있으면 게임 대신 쉬는 시간 화면을 보여준다', async () => {
     jest.mocked(isWaxEnabled).mockResolvedValue(false);
@@ -37,6 +39,8 @@ describe('/play/wax 링크 미리보기', () => {
     for (const group of [undefined, '../users']) {
       const result = await metadata(group);
       expect(result.title).toBe('교수님 몰래 왁뿌볼');
+      expect(result.openGraph?.title).toBe(DEFAULT_PREVIEW_TITLE);
+      expect(result.twitter?.title).toBe(DEFAULT_PREVIEW_TITLE);
       expect(result.openGraph?.images).toEqual([
         expect.objectContaining({ url: '/assets/og/wax-og-image.png' }),
       ]);
@@ -59,6 +63,9 @@ describe('/play/wax 링크 미리보기', () => {
 
   it('그룹 조회에 실패하면 게임 제목을 쓴다', async () => {
     fetchMock.mockRejectedValue(new Error('down'));
-    expect((await metadata('a1b2c3d4e5f6')).title).toBe('교수님 몰래 왁뿌볼');
+    const result = await metadata('a1b2c3d4e5f6');
+    expect(result.title).toBe('교수님 몰래 왁뿌볼');
+    expect(result.openGraph?.title).toBe(DEFAULT_PREVIEW_TITLE);
+    expect(result.twitter?.title).toBe(DEFAULT_PREVIEW_TITLE);
   });
 });

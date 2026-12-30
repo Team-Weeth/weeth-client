@@ -92,9 +92,9 @@ export function WaxEntryScreen({
   actionLabel: string;
   onAction: () => void;
   /** 있으면 CTA 아래에 랭킹 보기 링크를 둔다. */
-  onRanking?: () => void;
+  onRanking?: (trigger: HTMLElement) => void;
   /** 있으면 랭킹 보기 옆에 그룹 랭킹 링크 표시 */
-  onGroup?: () => void;
+  onGroup?: (trigger: HTMLElement) => void;
   groupLabel?: string;
   error?: string;
 }) {
@@ -191,7 +191,7 @@ export function WaxEntryScreen({
                 <button
                   type="button"
                   className="shrink-0 cursor-pointer underline-offset-2 hover:underline"
-                  onClick={onRanking}
+                  onClick={(event) => onRanking(event.currentTarget)}
                 >
                   랭킹 보기
                 </button>
@@ -200,7 +200,7 @@ export function WaxEntryScreen({
                 <button
                   type="button"
                   className="min-w-0 cursor-pointer truncate text-[#00fac8] underline-offset-2 hover:underline"
-                  onClick={onGroup}
+                  onClick={(event) => onGroup(event.currentTarget)}
                 >
                   {groupLabel}
                 </button>

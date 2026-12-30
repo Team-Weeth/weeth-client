@@ -82,7 +82,8 @@ export function WaxRankingHud({
   className?: string;
   /** 내 그룹이 있으면 버튼 문구를 우리 그룹으로 표시 */
   hasGroup?: boolean;
-  onGroupRanking: () => void;
+  /** 닫을 때 포커스를 돌려받을 배지 버튼을 함께 전달 */
+  onGroupRanking: (trigger: HTMLElement | null) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [ranking, setRanking] = useState<WaxRanking | null>(null);
@@ -223,7 +224,7 @@ export function WaxRankingHud({
             className="mt-300 w-full"
             onClick={() => {
               setOpen(false);
-              onGroupRanking();
+              onGroupRanking(trigger.current);
             }}
           >
             {hasGroup ? '우리 팀 랭킹 보기' : '친구들과 팀 랭킹 겨루기'}
