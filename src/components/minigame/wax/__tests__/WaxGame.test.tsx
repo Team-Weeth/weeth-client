@@ -177,31 +177,19 @@ describe('WaxGame 자유 그룹', () => {
     expect(window.localStorage.getItem('wax:group')).toBe(GROUP_ID);
   });
 
-  it.each([
-    ['저장된 그룹이 있으면 그대로 두고', GROUP_ID, GROUP_ID],
-    ['저장된 그룹이 없으면 다음 방문을 위해 저장하고', null, 'ffffffffffff'],
-  ])(
-    '링크의 그룹을 확인하지 못했을 때 %s, 이번 방문에는 링크의 그룹을 쓴다',
-    async (_, saved, expected) => {
-      const requested = jest.fn();
-      server.use(
-        http.get(RANKING_URL, () => {
-          requested();
-          return HttpResponse.json({ code: 1, message: '오류', data: null }, { status: 500 });
-        }),
-      );
-      if (saved) window.localStorage.setItem('wax:group', saved);
-      window.history.replaceState(null, '', '/play/wax?group=ffffffffffff');
-      mockConnection(null);
-      render(<WaxGame />);
-      await waitFor(() => expect(requested).toHaveBeenCalled());
-      // 실패 응답까지 처리된 뒤 확인
-      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  it('저장된 팀이 없으면 링크의 팀을 확인하지 못해도 다음 방문을 위해 저장한다', async () => {
+    server.use(
+      http.get(RANKING_URL, () =>
+        HttpResponse.json({ code: 1, message: '오류', data: null }, { status: 500 }),
+      ),
+    );
+    window.history.replaceState(null, '', '/play/wax?group=ffffffffffff');
+    mockConnection(null);
+    render(<WaxGame />);
 
-      expect(window.localStorage.getItem('wax:group')).toBe(expected);
-      expect(useWaxConnection).toHaveBeenLastCalledWith('ffffffffffff');
-    },
-  );
+    await waitFor(() => expect(window.localStorage.getItem('wax:group')).toBe('ffffffffffff'));
+    expect(useWaxConnection).toHaveBeenLastCalledWith('ffffffffffff');
+  });
 
   it('다른 그룹 링크로 들어와 새 그룹을 만들면 새로고침해도 새 그룹을 쓴다', async () => {
     const created = 'ffffffffffff';
@@ -231,19 +219,136 @@ describe('WaxGame 자유 그룹', () => {
     expect(window.localStorage.getItem('wax:group')).toBe(created);
   });
 
-  it('잘못된 그룹 링크를 눌러도 저장된 원래 그룹은 남긴다', async () => {
+  const INVITED_ID = 'ffffffffffff';
+
+  /** 저장된 그룹이 있는 채로 다른 그룹 링크를 연 상황. status로 링크 그룹의 조회 결과 지정 */
+  function openInvite(status = 200, savedStatus = 200, ready = Promise.resolve()) {
     server.use(
-      http.get(RANKING_URL, () =>
-        HttpResponse.json({ code: 21600, message: '없음', data: null }, { status: 404 }),
-      ),
+      http.get(RANKING_URL, async ({ request }) => {
+        await ready;
+        const id = new URL(request.url).searchParams.get('groupId');
+        const code = id === INVITED_ID ? status : savedStatus;
+        if (code !== 200)
+          return HttpResponse.json({ code: 1, message: '오류', data: null }, { status: code });
+        return HttpResponse.json({
+          code: 11602,
+          message: 'ok',
+          data: {
+            group: { id, name: id === INVITED_ID ? '새내기네 팀' : '컴공 24학번' },
+            startDate: '2026-12-28',
+            resetAt: '2027-01-04T00:00:00',
+            memberCount: 1,
+            totalBrokenWaxes: 0,
+            rankings: [],
+            me: null,
+          },
+        });
+      }),
     );
     window.localStorage.setItem('wax:group', GROUP_ID);
-    window.history.replaceState(null, '', '/play/wax?group=zzzzzzzzzzzz');
+    window.history.replaceState(null, '', `/play/wax?group=${INVITED_ID}`);
     mockConnection(null);
-    render(<WaxGame />);
+    return render(<WaxGame />);
+  }
 
-    await waitFor(() => expect(toastError).toHaveBeenCalled());
+  it('이미 팀이 있으면 다른 팀 링크로 바로 바꾸지 않고, 바꾸기를 눌러야 바꾼다', async () => {
+    const user = userEvent.setup();
+    openInvite();
+    const dialog = await screen.findByRole('alertdialog', { name: '초대받은 팀으로 바꿀까요?' });
+    expect(dialog).toHaveTextContent('지금 팀: 컴공 24학번');
+    expect(dialog).toHaveTextContent('초대받은 팀: 새내기네 팀');
+    expect(useWaxConnection).toHaveBeenLastCalledWith(GROUP_ID);
     expect(window.localStorage.getItem('wax:group')).toBe(GROUP_ID);
+
+    await user.click(screen.getByRole('button', { name: '팀 바꾸기' }));
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(useWaxConnection).toHaveBeenLastCalledWith(INVITED_ID);
+    expect(window.localStorage.getItem('wax:group')).toBe(INVITED_ID);
+  });
+
+  it.each(['지금 팀 유지하기', 'ESC'])(
+    '%s로 닫으면 원래 팀을 쓰고 다시 묻지 않는다',
+    async (how) => {
+      const user = userEvent.setup();
+      openInvite();
+      await screen.findByRole('alertdialog');
+      if (how === 'ESC') await user.keyboard('{Escape}');
+      else await user.click(screen.getByRole('button', { name: how }));
+
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+      expect(useWaxConnection).toHaveBeenLastCalledWith(GROUP_ID);
+      expect(window.localStorage.getItem('wax:group')).toBe(GROUP_ID);
+      expect(window.location.search).toBe('');
+    },
+  );
+
+  it.each([
+    [404, '없거나 사라진 팀'],
+    [500, '초대받은 팀을 확인하지 못했어요'],
+  ])('링크의 팀 조회가 %s이면 묻지 않고 안내한 뒤 원래 팀을 쓴다', async (status, message) => {
+    openInvite(status);
+
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith(expect.stringContaining(message)));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(useWaxConnection).toHaveBeenLastCalledWith(GROUP_ID);
+    expect(window.localStorage.getItem('wax:group')).toBe(GROUP_ID);
+  });
+
+  it('닉네임을 정하는 중에 확인이 끝나면 닉네임 창을 숨기고 물은 뒤, 적던 닉네임 그대로 돌아온다', async () => {
+    const user = userEvent.setup();
+    let release = () => {};
+    openInvite(200, 200, new Promise<void>((resolve) => (release = resolve)));
+    await user.click(await screen.findByRole('button', { name: '소리 켜고 입장하기' }));
+    await user.clear(screen.getByRole('textbox', { name: '닉네임' }));
+    await user.type(screen.getByRole('textbox', { name: '닉네임' }), '왁뿌왕');
+    release();
+
+    await screen.findByRole('alertdialog');
+    expect(screen.queryByRole('dialog', { name: '닉네임 정하기', hidden: true })).toBeNull();
+    await user.click(screen.getByRole('button', { name: '팀 바꾸기' }));
+
+    expect(screen.getByRole('textbox', { name: '닉네임' })).toHaveValue('왁뿌왕');
+    expect(screen.getByRole('dialog')).toHaveTextContent('새내기네 팀');
+  });
+
+  it('닉네임을 정하는 중에 유지하기로 답하면, 창을 닫아 이전 기록으로 돌아가도 링크가 되살아나지 않는다', async () => {
+    const user = userEvent.setup();
+    let release = () => {};
+    openInvite(200, 200, new Promise<void>((resolve) => (release = resolve)));
+    await user.click(await screen.findByRole('button', { name: '소리 켜고 입장하기' }));
+    release();
+    await user.click(await screen.findByRole('button', { name: '지금 팀 유지하기' }));
+    const wentBack = new Promise((resolve) =>
+      window.addEventListener('popstate', resolve, { once: true }),
+    );
+    await user.click(screen.getByRole('button', { name: '닫기' }));
+    await act(async () => void (await wentBack));
+
+    expect(window.location.search).toBe('');
+  });
+
+  it('랭킹 창을 보는 중에 확인이 끝나면 랭킹 창을 숨기고 물은 뒤 다시 보여준다', async () => {
+    const user = userEvent.setup();
+    let release = () => {};
+    openInvite(200, 200, new Promise<void>((resolve) => (release = resolve)));
+    await user.click(await screen.findByRole('button', { name: '랭킹 보기' }));
+    release();
+
+    await screen.findByRole('alertdialog');
+    expect(screen.queryByRole('dialog', { name: '왁뿌볼 랭킹', hidden: true })).toBeNull();
+    await user.click(screen.getByRole('button', { name: '팀 바꾸기' }));
+
+    expect(screen.getByRole('dialog', { name: '왁뿌볼 랭킹' })).toBeInTheDocument();
+  });
+
+  it('원래 팀이 사라졌으면 묻지 않고 링크의 팀을 쓴다', async () => {
+    openInvite(200, 404);
+
+    await waitFor(() => expect(useWaxConnection).toHaveBeenLastCalledWith(INVITED_ID));
+    expect(window.localStorage.getItem('wax:group')).toBe(INVITED_ID);
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(toastError).not.toHaveBeenCalled();
   });
 
   function useGroupCreation(delay?: Promise<void>) {

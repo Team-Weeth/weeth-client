@@ -44,15 +44,13 @@ export function clearWaxGroupId(id: string) {
   }
 }
 
-/** 이번 방문에서 쓸 그룹. 공유 링크가 저장된 그룹보다 우선 */
-export function initialWaxGroup(): { id: string; source: WaxGroupSource } | null {
+/** 공유 링크로 받은 그룹과 저장된 그룹. 없거나 형식이 틀리면 null */
+export function initialWaxGroups() {
   const linked = parseWaxGroupId(new URLSearchParams(window.location.search).get('group'));
-  if (linked) return { id: linked, source: 'link' };
   try {
-    const saved = parseWaxGroupId(window.localStorage.getItem(GROUP_KEY));
-    return saved ? { id: saved, source: 'saved' } : null;
+    return { linked, saved: parseWaxGroupId(window.localStorage.getItem(GROUP_KEY)) };
   } catch {
-    return null;
+    return { linked, saved: null };
   }
 }
 

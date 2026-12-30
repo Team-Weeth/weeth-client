@@ -6,6 +6,7 @@ import { preloadWaxCharacters } from '@/components/minigame/wax/WaxCharacter';
 import { WaxEntryScreen } from '@/components/minigame/wax/WaxEntryScreen';
 import { WaxExitDialog } from '@/components/minigame/wax/WaxExitDialog';
 import { WaxGroupCreatedNotice } from '@/components/minigame/wax/WaxGroupCreatedNotice';
+import { WaxGroupSwitchDialog } from '@/components/minigame/wax/WaxGroupSwitchDialog';
 import { WaxHelpDialog } from '@/components/minigame/wax/WaxHelpDialog';
 import { WaxNicknameDialog } from '@/components/minigame/wax/WaxNicknameDialog';
 import { WaxRankingDialog } from '@/components/minigame/wax/WaxRankingDialog';
@@ -165,7 +166,7 @@ const NOISE_BAR_BALL_HEIGHT: CSSProperties = {
 
 export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
   const [notice, setNotice] = useState('');
-  const { group, startCreation, selectCreated } = useWaxGroup();
+  const { group, invite, answerInvite, startCreation, selectCreated } = useWaxGroup();
   const game = useWaxConnection(group?.id ?? null);
   const { state, layout, myId, status, pressing } = game;
   const [started, setStarted] = useState(false);
@@ -183,6 +184,11 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
   const [exitOpen, setExitOpen] = useState(false);
   /** 닉네임 결정 모달. 입장 버튼을 누르면 열리고, 이름을 고르거나 닫으면 닫힌다. 서버가 이름을 거절하면 다시 연다. */
   const [choosing, setChoosing] = useState(false);
+  /**
+   * 팀을 바꿀지 묻는 중. 한 판은 처음 정한 그룹에만 기록되므로 입장하기 전에만 확인
+   * 겹쳐 띄우면 터치에서 뒤의 창까지 닫히므로 그동안 닉네임·랭킹 창은 숨김
+   */
+  const askingSwitch = invite !== null && (!started || choosing);
   const [rankingOpen, setRankingOpen] = useState(false);
   /** 닉네임 모달에서 방금 만든 그룹. 게임 화면에 공유 안내를 한 번 띄우는 데 사용 */
   const [justCreated, setJustCreated] = useState<WaxGroup | null>(null);
@@ -799,7 +805,7 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
         )}
 
       <WaxNicknameDialog
-        open={choosing}
+        open={choosing && !askingSwitch}
         suggestion={game.suggestion}
         serverError={game.nameError || undefined}
         group={group}
@@ -807,8 +813,15 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
         onCreateGroup={createGroupAndEnter}
         onCancel={cancelNaming}
       />
+      <WaxGroupSwitchDialog
+        open={askingSwitch}
+        currentName={group?.name ?? null}
+        invitedName={invite?.name ?? ''}
+        onSwitch={() => answerInvite(true)}
+        onKeep={() => answerInvite(false)}
+      />
       <WaxRankingDialog
-        open={rankingOpen}
+        open={rankingOpen && !askingSwitch}
         tab={rankingTab}
         groupId={group?.id ?? null}
         canCreateAnotherGroup={!started}
