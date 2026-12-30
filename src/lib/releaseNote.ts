@@ -99,6 +99,13 @@ function formatReleaseNoteHeading(iso: string | null) {
   return `${date.getFullYear()}.${month}.${day} 업데이트`;
 }
 
+/** ISO 문자열 → "2026년 12월 31일 업데이트 소식" (기본 썸네일 문구) */
+function formatReleaseNoteThumbnailDate(iso: string | null) {
+  if (!iso) return '업데이트 소식';
+  const date = new Date(iso);
+  return `${date.getFullYear()}년 ${date.getMonth() + 1}월 ${date.getDate()}일 업데이트 소식`;
+}
+
 /** 본문 HTML에서 목차용 h1~h3 를 문서 순서대로 뽑는다 (에디터가 지원하는 제목 단계) */
 function extractReleaseNoteHeadings(html: string): ReleaseNoteHeading[] {
   return [...html.matchAll(/<h([1-3])[^>]*>([\s\S]*?)<\/h\1>/gi)]
@@ -115,6 +122,7 @@ export {
   extractReleaseNoteHeadings,
   formatReleaseNoteDate,
   formatReleaseNoteHeading,
+  formatReleaseNoteThumbnailDate,
   toDateInputValue,
   toExistingThumbnailBody,
 };
