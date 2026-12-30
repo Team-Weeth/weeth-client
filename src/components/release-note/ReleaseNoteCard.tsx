@@ -19,7 +19,9 @@ function ReleaseNoteCard({ className, note }: ReleaseNoteCardProps) {
       className={cn('group flex flex-col gap-400', className)}
     >
       <ReleaseNoteThumbnail
+        noteId={note.id}
         title={note.title}
+        date={note.releasedAt ?? note.publishedAt}
         thumbnailUrl={note.thumbnailUrl}
         className="transition-opacity group-hover:opacity-90"
       />

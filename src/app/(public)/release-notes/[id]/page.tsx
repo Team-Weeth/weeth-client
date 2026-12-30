@@ -68,7 +68,13 @@ export default async function ReleaseNoteDetailPage({ params }: ReleaseNoteDetai
             </BreadcrumbList>
           </Breadcrumb>
 
-          <ReleaseNoteThumbnail title={note.title} thumbnailUrl={note.thumbnailUrl} priority />
+          <ReleaseNoteThumbnail
+            noteId={note.id}
+            title={note.title}
+            date={note.releasedAt ?? note.publishedAt}
+            thumbnailUrl={note.thumbnailUrl}
+            priority
+          />
 
           <header className="flex flex-col gap-200">
             <h1 className="typo-h2 text-text-strong">{heading}</h1>

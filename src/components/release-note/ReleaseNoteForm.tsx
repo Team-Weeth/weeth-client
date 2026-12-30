@@ -157,7 +157,10 @@ function ReleaseNoteForm({ note }: ReleaseNoteFormProps) {
             className="bg-container-neutral tablet:grid-cols-[minmax(0,320px)_minmax(0,1fr)] grid gap-600 rounded-lg p-500"
           >
             <ReleaseNoteThumbnailField
+              noteId={note?.id}
               title={title}
+              // CalendarPicker 값("YYYY-MM-DD")은 그대로 파싱하면 UTC 로 읽혀 하루가 밀릴 수 있다
+              releasedAt={releasedAt ? `${releasedAt}T00:00:00` : null}
               previewUrl={thumbnail?.url ?? null}
               onSelect={handleSelectThumbnail}
               onRemove={handleRemoveThumbnail}
