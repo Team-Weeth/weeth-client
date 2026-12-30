@@ -66,9 +66,16 @@ function NavItem({
         {labelEl}
       </Link>
     );
+  } else if (onClick) {
+    el = (
+      <button type="button" className={cn(cls, 'cursor-pointer')} onClick={onClick}>
+        {iconEl}
+        {labelEl}
+      </button>
+    );
   } else {
     el = (
-      <Link href={path} className={cls} onClick={onClick}>
+      <Link href={path} className={cls}>
         {iconEl}
         {labelEl}
       </Link>

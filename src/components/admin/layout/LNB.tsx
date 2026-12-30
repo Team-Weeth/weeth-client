@@ -103,8 +103,10 @@ function LNB() {
       label="Weeth로 이동"
       path={servicePath}
       collapsed={collapsed}
-      external
-      onClick={() => trackAdminExit(clubId, 'lnb')}
+      onClick={() => {
+        trackAdminExit(clubId, 'lnb');
+        window.open(servicePath, 'weeth-user');
+      }}
     />
   );
 
