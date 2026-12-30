@@ -24,6 +24,7 @@ import { cn } from '@/lib/cn';
 import { useAdminClubQuery } from '@/hooks/queries/admin/useAdminClubQuery';
 import { useUserName, useUserProfileImageUrl } from '@/stores';
 import { useThemeStore } from '@/stores/theme-store';
+import { trackAdminExit } from '@/lib/analytics/navigationEvents';
 import { AppearanceView } from './AdminMobileNavSheetAppearanceView';
 
 type AdminMobileNavSheetView = 'main' | 'appearance';
@@ -242,7 +243,10 @@ function AdminMobileNavSheet() {
         description={'관리자 페이지에서 나가\n서비스 화면으로 이동합니다.'}
       >
         <AlertDialogAction
-          onClick={() => router.push(`/${clubId}/home`)}
+          onClick={() => {
+            trackAdminExit(clubId, 'lnb');
+            router.push(`/${clubId}/home`);
+          }}
           className="text-text-inverse"
         >
           이동

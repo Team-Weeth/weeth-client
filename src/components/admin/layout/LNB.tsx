@@ -21,6 +21,7 @@ import { NavSection } from '@/components/admin/layout/NavSection';
 import { NavItem } from '@/components/admin/layout/NavItem';
 import { MemberNavGroup } from '@/components/admin/layout/MemberNavGroup';
 import { useAdminLNBActions, useAdminLNBCollapsed } from '@/stores/useAdminLNBStore';
+import { trackAdminExit } from '@/lib/analytics/navigationEvents';
 import { BREAKPOINTS } from '@/constants/shared/breakpoints';
 
 function LNB() {
@@ -102,7 +103,10 @@ function LNB() {
       label="Weeth로 이동"
       path={servicePath}
       collapsed={collapsed}
-      external
+      onClick={() => {
+        trackAdminExit(clubId, 'lnb');
+        window.open(servicePath, 'weeth-user');
+      }}
     />
   );
 

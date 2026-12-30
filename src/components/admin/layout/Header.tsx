@@ -1,16 +1,22 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
 
 import AdminCloseIcon from '@/assets/icons/admin/ic_admin_close.svg';
 import AdminMenuIcon from '@/assets/icons/admin/ic_admin_menu.svg';
+import ExitIcon from '@/assets/icons/exit.svg';
 import { AdminMobileNavSheet } from '@/components/admin/layout/AdminMobileNavSheet';
 import { ThemeModeToggle } from '@/components/admin/layout/ThemeModeToggle';
+import { buttonVariants } from '@/components/ui/Button';
 import { ClubAvatar } from '@/components/ui/ClubAvatar';
 import { Icon } from '@/components/ui/Icon';
 import { Sheet, SheetClose, SheetTrigger } from '@/components/ui/Sheet';
 import { useAdminClubQuery } from '@/hooks/queries/admin/useAdminClubQuery';
 import { useAdminLNBActions, useAdminLNBCollapsed } from '@/stores/useAdminLNBStore';
+import { trackAdminExit } from '@/lib/analytics/navigationEvents';
+import { cn } from '@/lib/cn';
 
 const LNB_WIDTH_COLLAPSED = 88; // w-22
 const LNB_WIDTH_EXPANDED = 240; // w-60
@@ -20,6 +26,7 @@ export function Header() {
   const collapsed = useAdminLNBCollapsed();
   const lnbWidth = collapsed ? LNB_WIDTH_COLLAPSED : LNB_WIDTH_EXPANDED;
   const { data: club } = useAdminClubQuery();
+  const { clubId } = useParams<{ clubId: string }>();
   const [sheetOpen, setSheetOpen] = useState(false);
 
   return (
@@ -29,7 +36,18 @@ export function Header() {
         <div className="border-line tablet:hidden flex items-center justify-between border-b px-500 py-300">
           <ClubAvatar src={club?.profileImageUrl ?? null} name={club?.name ?? ''} size={36} />
           <div className="flex items-center gap-300">
-            {/* 검색 아이콘 - 추후 구현 예정
+            <Link
+              href={`/${clubId}/home`}
+              aria-label="동아리 홈으로 이동"
+              onClick={() => trackAdminExit(clubId, 'header')}
+              className={cn(
+                buttonVariants({ variant: 'tertiary', size: 'icon-md' }),
+                'motion-reduce:transition-none',
+              )}
+            >
+              <Icon src={ExitIcon} size={24} className="text-icon-normal" />
+            </Link>
+            {/* TODO: 검색 기능 구현 후 주석 해제
             <button
               type="button"
               aria-label="검색"
@@ -97,10 +115,21 @@ export function Header() {
             </div>
           </div> */}
 
-          {/* 우측 액션: 화면 모드 토글 */}
+          {/* 우측 액션 */}
           {/* TODO: 구분선은 검색창 구현 후 재활성화 */}
-          <div className="flex shrink-0 items-center gap-700 justify-self-end py-300 pr-450">
+          <div className="flex shrink-0 items-center gap-400 justify-self-end py-300 pr-450">
             {/* <div className="bg-line h-6 w-px" /> */}
+            <Link
+              href={`/${clubId}/home`}
+              onClick={() => trackAdminExit(clubId, 'header')}
+              className={cn(
+                buttonVariants({ variant: 'secondary', size: 'md' }),
+                'typo-button1 text-text-strong gap-100',
+              )}
+            >
+              <Icon src={ExitIcon} alt="exit" size={20} className="text-icon-normal" />
+              동아리 홈
+            </Link>
             <ThemeModeToggle />
           </div>
         </div>
