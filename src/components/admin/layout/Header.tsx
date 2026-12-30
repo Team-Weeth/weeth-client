@@ -47,6 +47,15 @@ export function Header() {
             >
               <Icon src={ExitIcon} size={24} className="text-icon-normal" />
             </Link>
+            {/* TODO: 검색 기능 구현 후 주석 해제
+            <button
+              type="button"
+              aria-label="검색"
+              className="hover:bg-container-neutral-interaction flex cursor-pointer items-center justify-center rounded-sm p-100 transition-colors"
+            >
+              <Icon src={AdminSearchIcon} size={24} className="text-icon-normal" aria-hidden />
+            </button>
+            */}
             {sheetOpen ? (
               <SheetClose asChild>
                 <button
@@ -107,7 +116,9 @@ export function Header() {
           </div> */}
 
           {/* 우측 액션 */}
+          {/* TODO: 구분선은 검색창 구현 후 재활성화 */}
           <div className="flex shrink-0 items-center gap-400 justify-self-end py-300 pr-450">
+            {/* <div className="bg-line h-6 w-px" /> */}
             <Link
               href={`/${clubId}/home`}
               onClick={() => trackAdminExit(clubId, 'header')}
