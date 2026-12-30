@@ -2,6 +2,7 @@
 
 import { CustomAlertDialog } from '@/components/alert';
 import {
+  MobileEditPageError,
   MobileEditPageLayout,
   MobileEditPageLoading,
   MobileEditSaveButton,
@@ -36,6 +37,11 @@ function MobileSessionEditPage({ onClose, ...props }: MobileSessionEditPageProps
       scheduleId={props.sessionId}
       scheduleType="SESSION"
       fallback={<MobileEditPageLoading title={TITLE} onBack={onClose} />}
+      renderError={(notice) => (
+        <MobileEditPageError title={TITLE} onBack={onClose}>
+          {notice}
+        </MobileEditPageError>
+      )}
     >
       <MobileSessionEditPageContent onClose={onClose} {...props} />
     </ScheduleEditBoundary>

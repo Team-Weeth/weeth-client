@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useScheduleFormDraftState } from '@/hooks/admin/useScheduleFormDraft';
 import {
   useAdminScheduleDetail,
   useUpdateSchedule,
@@ -33,8 +34,10 @@ interface UseEditScheduleFormOptions {
 function useEditScheduleForm({ scheduleId, onClose, onDelete }: UseEditScheduleFormOptions) {
   const { data: detail } = useAdminScheduleDetail(scheduleId);
 
-  const [initialForm] = useState<ScheduleFormState>(() => toInitialScheduleForm(detail));
-  const [form, setForm] = useState<ScheduleFormState>(initialForm);
+  const [initialForm] = useScheduleFormDraftState<ScheduleFormState>('initialForm', () =>
+    toInitialScheduleForm(detail),
+  );
+  const [form, setForm] = useScheduleFormDraftState<ScheduleFormState>('form', () => initialForm);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [discardSource, setDiscardSource] = useState<DiscardSource | null>(null);
 

@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  MobileEditPageError,
   MobileEditPageLayout,
   MobileEditPageLoading,
   MobileEditSaveButton,
@@ -33,6 +34,11 @@ function MobileScheduleEditPage({
       scheduleId={schedule.id}
       scheduleType="EVENT"
       fallback={<MobileEditPageLoading title={TITLE} onBack={onClose} />}
+      renderError={(notice) => (
+        <MobileEditPageError title={TITLE} onBack={onClose}>
+          {notice}
+        </MobileEditPageError>
+      )}
     >
       <MobileScheduleEditPageContent
         scheduleId={schedule.id}

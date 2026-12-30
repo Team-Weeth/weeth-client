@@ -1,5 +1,7 @@
 import { useState, type ReactElement } from 'react';
 import { act, configure, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { onlineManager } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 
 import { MobileScheduleEditPage } from '@/components/admin/schedule/general/MobileScheduleEditPage';
@@ -161,7 +163,12 @@ describe('수정 폼 초기값', () => {
       return <p>{useState(data.title)[0]}</p>;
     }
     render(
-      <ScheduleEditBoundary scheduleId={3} scheduleType="EVENT" fallback={null}>
+      <ScheduleEditBoundary
+        scheduleId={3}
+        scheduleType="EVENT"
+        fallback={null}
+        renderError={(n) => n}
+      >
         <Form />
       </ScheduleEditBoundary>,
       { wrapper: createWrapper(createQueryClient()), reactStrictMode: true },
@@ -171,5 +178,103 @@ describe('수정 폼 초기값', () => {
     respond();
     expect(await screen.findByText('제목')).toBeInTheDocument();
     expect(getCount()).toBe(1);
+  });
+});
+
+describe('수정 폼 조회 실패', () => {
+  const NOTICE = /정보를 불러오지 못했습니다\./;
+  let consoleError: jest.SpyInstance;
+
+  // React는 경계가 처리한 오류도 console.error로 출력
+  beforeEach(() => {
+    consoleError = jest.spyOn(console, 'error').mockImplementation(noop);
+  });
+
+  afterEach(() => {
+    consoleError.mockRestore();
+    onlineManager.setOnline(true);
+  });
+
+  function failDetail() {
+    server.use(
+      http.get(
+        '/api/proxy/admin/clubs/:clubId/schedules/:id',
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+  }
+
+  it.each(FORMS)('%s: 폼 안에 안내하고 다시 시도하면 폼을 채운다', async (_, _type, form) => {
+    failDetail();
+    const user = userEvent.setup();
+    open(form);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(NOTICE);
+    mockDetail('복구된 제목').respond();
+    await user.click(screen.getByRole('button', { name: '다시 시도' }));
+
+    expect(await screen.findByDisplayValue('복구된 제목')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('다시 시도도 실패하면 안내를 다시 표시한다', async () => {
+    failDetail();
+    const user = userEvent.setup();
+    open(FORMS[0][2]);
+
+    await user.click(await screen.findByRole('button', { name: '다시 시도' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(NOTICE);
+  });
+
+  it.each(FORMS)('%s: 오프라인에서도 안내한다', async (_, _type, form) => {
+    onlineManager.setOnline(false);
+    failDetail();
+    open(form);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(NOTICE);
+  });
+
+  it('PC 모달은 실패 상태에서도 닫을 수 있다', async () => {
+    failDetail();
+    const onOpenChange = jest.fn();
+    const user = userEvent.setup();
+    open(<EditScheduleModal open onOpenChange={onOpenChange} schedule={SCHEDULE} />);
+    await screen.findByRole('alert');
+
+    await user.click(screen.getByRole('button', { name: '닫기' }));
+
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('모바일 페이지는 실패 상태에서도 뒤로 갈 수 있다', async () => {
+    failDetail();
+    const onClose = jest.fn();
+    const user = userEvent.setup();
+    open(<MobileScheduleEditPage schedule={SCHEDULE} onClose={onClose} onDelete={noop} />);
+    await screen.findByRole('alert');
+
+    await user.click(screen.getByRole('button', { name: '뒤로 가기' }));
+
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('조회가 아닌 렌더링 오류는 상위로 전달한다', () => {
+    function Broken(): never {
+      throw new Error('렌더링 오류');
+    }
+
+    expect(() =>
+      open(
+        <ScheduleEditBoundary
+          scheduleId={3}
+          scheduleType="EVENT"
+          fallback={null}
+          renderError={(notice) => notice}
+        >
+          <Broken />
+        </ScheduleEditBoundary>,
+      ),
+    ).toThrow('렌더링 오류');
   });
 });

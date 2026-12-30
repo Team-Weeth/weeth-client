@@ -1,6 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { SessionScheduleList } from '@/components/admin/schedule/general/SessionScheduleList';
+import {
+  SessionScheduleList,
+  type SessionScheduleListProps,
+} from '@/components/admin/schedule/general/SessionScheduleList';
+import { useCollapsedSessionGroups } from '@/hooks/admin/useCollapsedSessionGroups';
 import type { AdminSession, AdminSessionGroup } from '@/types/admin/session';
 
 const mockPush = jest.fn();
@@ -61,11 +65,19 @@ function createSingleGroup(overrides: Partial<AdminSessionGroup> = {}): AdminSes
   };
 }
 
+/** 접힘 상태를 가진 화면 대역 */
+function StatefulList(props: Omit<SessionScheduleListProps, 'collapsedGroups' | 'onToggleGroup'>) {
+  const { collapsedGroups, toggleGroup } = useCollapsedSessionGroups();
+  return (
+    <SessionScheduleList {...props} collapsedGroups={collapsedGroups} onToggleGroup={toggleGroup} />
+  );
+}
+
 describe('SessionScheduleList', () => {
   beforeEach(() => mockPush.mockClear());
 
   it('회차의 출석 관리를 누르면 그 회차의 출석 관리로 이동한다', async () => {
-    render(<SessionScheduleList sessions={[createGroup()]} />);
+    render(<StatefulList sessions={[createGroup()]} />);
 
     await userEvent.setup().click(screen.getAllByRole('button', { name: '출석 관리' })[1]);
 
@@ -73,7 +85,7 @@ describe('SessionScheduleList', () => {
   });
 
   it('단일 세션의 출석 관리를 누르면 그 세션의 출석 관리로 이동한다', async () => {
-    render(<SessionScheduleList sessions={[createSingleGroup()]} />);
+    render(<StatefulList sessions={[createSingleGroup()]} />);
 
     await userEvent.setup().click(screen.getByRole('button', { name: '출석 관리' }));
 
@@ -81,13 +93,13 @@ describe('SessionScheduleList', () => {
   });
 
   it('세션이 없을 때 빈 상태 메시지를 표시한다', () => {
-    render(<SessionScheduleList sessions={[]} />);
+    render(<StatefulList sessions={[]} />);
 
     expect(screen.getByText('아직 등록된 세션이 없어요')).toBeInTheDocument();
   });
 
   it('테이블 헤더를 렌더링한다', () => {
-    render(<SessionScheduleList sessions={[createGroup()]} />);
+    render(<StatefulList sessions={[createGroup()]} />);
 
     expect(screen.getByText('세션 제목')).toBeInTheDocument();
     expect(screen.getByText('날짜')).toBeInTheDocument();
@@ -99,7 +111,7 @@ describe('SessionScheduleList', () => {
   });
 
   it('그룹 제목을 렌더링한다', () => {
-    render(<SessionScheduleList sessions={[createGroup(), createSingleGroup()]} />);
+    render(<StatefulList sessions={[createGroup(), createSingleGroup()]} />);
 
     expect(screen.getByText('정기 세션')).toBeInTheDocument();
     expect(screen.getByText('단일 세션')).toBeInTheDocument();
@@ -107,7 +119,7 @@ describe('SessionScheduleList', () => {
 
   it('반복 주기는 서버 설명 대신 첫 회차 요일로 표시한다', () => {
     // 첫 회차 2026-06-05는 금요일이다. 서버 설명('매주 목요일')이 달라도 실제 회차 기준으로 보여준다.
-    render(<SessionScheduleList sessions={[createGroup()]} />);
+    render(<StatefulList sessions={[createGroup()]} />);
 
     expect(screen.getByText('매주 금')).toBeInTheDocument();
     expect(screen.queryByText(/매주 목/)).not.toBeInTheDocument();
@@ -115,7 +127,7 @@ describe('SessionScheduleList', () => {
 
   it('회차 접기 버튼을 클릭하면 토글된다', async () => {
     const user = userEvent.setup();
-    render(<SessionScheduleList sessions={[createGroup()]} />);
+    render(<StatefulList sessions={[createGroup()]} />);
 
     const toggleButton = screen.getByText('회차 접기');
     expect(toggleButton).toBeInTheDocument();
@@ -128,27 +140,27 @@ describe('SessionScheduleList', () => {
   });
 
   it('월 이동으로 목록만 바뀌어도 새로 나타난 반복 그룹은 펼쳐져 있다', () => {
-    const { rerender } = render(<SessionScheduleList sessions={[]} />);
+    const { rerender } = render(<StatefulList sessions={[]} />);
 
-    rerender(<SessionScheduleList sessions={[createGroup()]} />);
+    rerender(<StatefulList sessions={[createGroup()]} />);
 
     expect(screen.getByText('회차 접기')).toBeInTheDocument();
   });
 
   it('접은 그룹은 목록이 바뀌었다 돌아와도 접힌 상태를 유지한다', async () => {
     const user = userEvent.setup();
-    const { rerender } = render(<SessionScheduleList sessions={[createGroup()]} />);
+    const { rerender } = render(<StatefulList sessions={[createGroup()]} />);
 
     await user.click(screen.getByText('회차 접기'));
-    rerender(<SessionScheduleList sessions={[]} />);
-    rerender(<SessionScheduleList sessions={[createGroup()]} />);
+    rerender(<StatefulList sessions={[]} />);
+    rerender(<StatefulList sessions={[createGroup()]} />);
 
     expect(screen.getByText('회차 펼치기')).toBeInTheDocument();
   });
 
   it('검색어로 세션을 필터링한다', () => {
     render(
-      <SessionScheduleList
+      <StatefulList
         sessions={[createGroup({ title: '알고리즘 스터디' }), createSingleGroup({ title: '특강' })]}
         searchValue="알고리즘"
       />,
@@ -159,7 +171,7 @@ describe('SessionScheduleList', () => {
   });
 
   it('검색 결과가 없으면 검색 전용 문구를 표시한다', () => {
-    render(<SessionScheduleList sessions={[createGroup()]} searchValue="존재하지않는검색어" />);
+    render(<StatefulList sessions={[createGroup()]} searchValue="존재하지않는검색어" />);
 
     expect(screen.getByText('검색 결과가 없어요')).toBeInTheDocument();
   });
@@ -169,7 +181,7 @@ describe('SessionScheduleList', () => {
     const onEditGroup = jest.fn();
     const group = createSingleGroup();
 
-    render(<SessionScheduleList sessions={[group]} onEditGroup={onEditGroup} />);
+    render(<StatefulList sessions={[group]} onEditGroup={onEditGroup} />);
 
     const editButtons = screen.getAllByRole('button', { name: '수정' });
     await user.click(editButtons[0]);

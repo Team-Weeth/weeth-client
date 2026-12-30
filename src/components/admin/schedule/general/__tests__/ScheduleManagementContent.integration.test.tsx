@@ -9,7 +9,6 @@ import { EditScheduleModal } from '@/components/admin/schedule/modal/EditSchedul
 import { EditSessionModal } from '@/components/admin/schedule/modal/EditSessionModal';
 import { useIsTablet } from '@/hooks/useIsTablet';
 import { useTourStore } from '@/stores/useTourStore';
-import { toastError } from '@/stores/useToastStore';
 import { createQueryClient, createWrapper } from '@/test-utils/query';
 import { formatMobileDateHeader, toDateInputValue } from '@/utils/shared/date';
 import type { Schedule } from '@/types/admin/schedule';
@@ -84,11 +83,10 @@ jest.mock('@/components/admin/schedule/modal/EditScheduleModal', () => ({
 jest.mock('@/components/admin/schedule/modal/EditSessionModal', () => ({
   EditSessionModal: jest.fn(() => null),
 }));
-// 수정 페이지의 폼은 각자의 테스트에서 검증. 입력값 유지 확인용 입력란만 있는 대역
+// 수정 페이지의 폼은 각자의 테스트에서, 전환 중 입력값 유지는 ScheduleFormWidthSwitch에서 검증
 jest.mock('@/components/admin/schedule/general/MobileScheduleEditPage', () => ({
   MobileScheduleEditPage: ({ onClose }: { onClose: () => void }) => (
     <section aria-label="일반 일정 수정">
-      <input aria-label="초안" />
       <button type="button" onClick={onClose}>
         닫기
       </button>
@@ -143,6 +141,7 @@ function setUpcomingSchedules(schedules: Schedule[]) {
   scheduleQueries.useAdminUpcomingSchedules.mockReturnValue({ data: { schedules } });
 }
 
+const GROUP_ERROR_MESSAGE = '세션의 반복 정보를 불러오지 못했습니다. 다시 시도해 주세요.';
 const SESSION_LIST_URL = '/api/proxy/admin/clubs/:clubId/sessions';
 
 function createGroup(overrides: Partial<AdminSessionGroup> = {}): AdminSessionGroup {
@@ -234,10 +233,10 @@ describe('ScheduleManagementContent (integration)', () => {
     expect(screen.getByRole('link', { name: '일정 모아보기' })).toBeInTheDocument();
   });
 
-  it('모바일에서 일정 추가 유형을 고르면 모달 대신 생성 페이지를 열고, 뒤로 가면 캘린더로 돌아온다', async () => {
+  it('모바일에서 일정 생성 유형을 고르면 모달 대신 생성 페이지를 열고, 뒤로 가면 캘린더로 돌아온다', async () => {
     const user = renderContent();
 
-    await user.click(screen.getByRole('button', { name: '일정 추가' }));
+    await user.click(screen.getByRole('button', { name: '일정 생성' }));
     // jsdom에 포인터 캡처가 없어 바텀시트(vaul) 안 버튼은 키보드로 선택
     (await screen.findByRole('button', { name: '일반 일정' })).focus();
     await user.keyboard('{Enter}');
@@ -251,22 +250,21 @@ describe('ScheduleManagementContent (integration)', () => {
     expect(screen.getByRole('heading', { name: '일정 관리', hidden: true })).toBeVisible();
   });
 
-  it('모바일에서 연 생성 페이지는 폭이 넓어져도 입력값을 유지한다', async () => {
+  it('생성 페이지를 연 채 폭이 넓어지면 모달로 바뀐다', async () => {
     const { rerender } = render(<ScheduleManagementContent />, {
       wrapper: createWrapper(createQueryClient()),
     });
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: '일정 추가' }));
+    await user.click(screen.getByRole('button', { name: '일정 생성' }));
     (await screen.findByRole('button', { name: '일반 일정' })).focus();
     await user.keyboard('{Enter}');
-    const title = screen.getByPlaceholderText('예 : 중간고사 기간');
-    await user.type(title, '중간고사');
+    expect(screen.getByRole('region', { name: '일반 일정 생성' })).toBeInTheDocument();
 
     jest.mocked(useIsTablet).mockReturnValue(true);
     rerender(<ScheduleManagementContent />);
 
-    expect(screen.getByPlaceholderText('예 : 중간고사 기간')).toHaveValue('중간고사');
-    expect(screen.queryByRole('dialog', { name: '일정 생성' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: '일반 일정 생성' })).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: '일정 생성' })).toBeInTheDocument();
   });
 
   it('모바일 상세 화면이 떠 있는 동안 페이지 투어를 보류하고, 돌아오면 해제한다', async () => {
@@ -442,23 +440,23 @@ describe('ScheduleManagementContent (integration)', () => {
       },
     );
 
-    it('모바일에서 연 수정 페이지는 폭이 넓어져도 입력값을 유지한다', async () => {
+    it('수정 페이지를 연 채 폭이 넓어지면 모달로 바뀐다', async () => {
       const { rerender } = render(<ScheduleManagementContent />, {
         wrapper: createWrapper(createQueryClient()),
       });
       const user = userEvent.setup();
       await openMobileDetail(user, '팀 회의');
       await user.click(screen.getByRole('button', { name: '수정' }));
-      await user.type(await screen.findByRole('textbox', { name: '초안' }), '바뀐 제목');
+      await screen.findByRole('region', { name: '일반 일정 수정' });
 
       jest.mocked(useIsTablet).mockReturnValue(true);
       rerender(<ScheduleManagementContent />);
 
-      expect(screen.getByRole('textbox', { name: '초안' })).toHaveValue('바뀐 제목');
-      expect(EditScheduleModal).not.toHaveBeenCalled();
+      expect(screen.queryByRole('region', { name: '일반 일정 수정' })).not.toBeInTheDocument();
+      expect(jest.mocked(EditScheduleModal).mock.lastCall?.[0].open).toBe(true);
     });
 
-    it('태블릿 이상에서 연 수정 모달은 폭이 좁아져도 유지한다', async () => {
+    it('수정 모달을 연 채 폭이 좁아지면 페이지로 바뀐다', async () => {
       jest.mocked(useIsTablet).mockReturnValue(true);
       const { rerender } = render(<ScheduleManagementContent />, {
         wrapper: createWrapper(createQueryClient()),
@@ -473,8 +471,7 @@ describe('ScheduleManagementContent (integration)', () => {
       jest.mocked(useIsTablet).mockReturnValue(false);
       rerender(<ScheduleManagementContent />);
 
-      expect(jest.mocked(EditScheduleModal).mock.lastCall?.[0].open).toBe(true);
-      expect(screen.queryByRole('region', { name: '일반 일정 수정' })).not.toBeInTheDocument();
+      expect(screen.getByRole('region', { name: '일반 일정 수정' })).toBeInTheDocument();
     });
   });
 
@@ -549,44 +546,149 @@ describe('ScheduleManagementContent (integration)', () => {
 
         await user.click(screen.getByRole('button', { name }));
 
-        await waitFor(() => expect(toastError).toHaveBeenCalledTimes(1));
-        expect(EditSessionModal).not.toHaveBeenCalled();
+        expect(await screen.findByRole('alert')).toHaveTextContent(GROUP_ERROR_MESSAGE);
+        expect(MobileSessionEditPage).not.toHaveBeenCalled();
         expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
       },
     );
 
-    it.each(['수정', '삭제'])(
-      '그룹 조회 중 상세를 닫으면 [%s]가 뒤늦게 열리지 않는다',
-      async (name) => {
-        let respond = () => {};
-        const closed = new Promise<void>((resolve) => {
-          respond = resolve;
-        });
-        const onResponse = jest.fn();
+    it('태블릿 이상에서도 상세 모달 안에 오류를 안내하고, 다시 시도하면 수정을 이어서 연다', async () => {
+      jest.mocked(useIsTablet).mockReturnValue(true);
+      server.use(http.get(SESSION_LIST_URL, () => new HttpResponse(null, { status: 500 })));
+      const user = renderContent();
+      await openModalDetail(user, '정기 세션');
+
+      await user.click(screen.getByRole('button', { name: '수정' }));
+      const dialog = screen.getByRole('alertdialog');
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(GROUP_ERROR_MESSAGE);
+      expect(EditSessionModal).not.toHaveBeenCalled();
+
+      const group = createGroup();
+      mockSessionGroups([group]);
+      await user.click(within(dialog).getByRole('button', { name: '다시 시도' }));
+
+      await waitFor(() =>
+        expect(jest.mocked(EditSessionModal).mock.lastCall?.[0]).toMatchObject({
+          open: true,
+          parentGroup: { groupId: group.groupId },
+        }),
+      );
+    });
+
+    it('삭제를 다시 시도하는 동안 버튼을 비활성화하고, 성공하면 삭제 범위를 묻는다', async () => {
+      server.use(http.get(SESSION_LIST_URL, () => new HttpResponse(null, { status: 500 })));
+      const user = renderContent();
+      await openMobileDetail(user, '정기 세션');
+      await user.click(screen.getByRole('button', { name: '삭제' }));
+      await screen.findByRole('alert');
+
+      let respond = () => {};
+      const pending = new Promise<void>((resolve) => {
+        respond = resolve;
+      });
+      server.use(
+        http.get(SESSION_LIST_URL, async () => {
+          await pending;
+          return HttpResponse.json({
+            code: 200,
+            message: '성공',
+            data: { thisWeek: [], sessions: [createGroup()] },
+          });
+        }),
+      );
+      await user.click(screen.getByRole('button', { name: '다시 시도' }));
+      expect(screen.getByRole('button', { name: '다시 시도' })).toBeDisabled();
+      respond();
+
+      expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+      expect(screen.queryByText(GROUP_ERROR_MESSAGE)).not.toBeInTheDocument();
+      expect(MobileSessionEditPage).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['모바일', false],
+      ['태블릿 이상', true],
+    ])(
+      '%s에서 상세와 그룹 조회가 모두 실패하면 안내를 하나만 표시하고, 다시 시도하면 둘 다 재조회한다',
+      async (_, isTablet) => {
+        jest.mocked(useIsTablet).mockReturnValue(isTablet);
+        const onDetailRequest = jest.fn();
         server.use(
-          http.get(SESSION_LIST_URL, async () => {
-            await closed;
-            onResponse();
-            return HttpResponse.json({
-              code: 200,
-              message: '성공',
-              data: { thisWeek: [], sessions: [createGroup()] },
-            });
+          http.get(SESSION_LIST_URL, () => new HttpResponse(null, { status: 500 })),
+          http.get('/api/proxy/admin/clubs/:clubId/schedules/:id', () => {
+            onDetailRequest();
+            return new HttpResponse(null, { status: 500 });
           }),
         );
         const user = renderContent();
-        await openMobileDetail(user, '정기 세션');
+        await (isTablet ? openModalDetail : openMobileDetail)(user, '정기 세션');
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+          '상세 정보를 불러오지 못했습니다.',
+        );
 
-        await user.click(screen.getByRole('button', { name }));
-        await user.click(screen.getByRole('button', { name: '뒤로 가기' }));
-        respond();
-        await waitFor(() => expect(onResponse).toHaveBeenCalled());
-        await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+        await user.click(screen.getByRole('button', { name: '삭제' }));
+        await screen.findByText(GROUP_ERROR_MESSAGE);
+        expect(screen.getAllByRole('alert')).toHaveLength(1);
 
-        expect(EditSessionModal).not.toHaveBeenCalled();
-        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+        onDetailRequest.mockClear();
+        mockSessionGroups([createGroup()]);
+        await user.click(screen.getByRole('button', { name: '다시 시도' }));
+
+        expect(await screen.findByText('이 세션 일정만 삭제')).toBeInTheDocument();
+        expect(onDetailRequest).toHaveBeenCalled();
       },
     );
+
+    it('상세를 닫았다가 다시 열면 이전 오류 안내가 남지 않는다', async () => {
+      server.use(http.get(SESSION_LIST_URL, () => new HttpResponse(null, { status: 500 })));
+      const user = renderContent();
+      await openMobileDetail(user, '정기 세션');
+      await user.click(screen.getByRole('button', { name: '수정' }));
+      await screen.findByRole('alert');
+
+      await user.click(screen.getByRole('button', { name: '뒤로 가기' }));
+      await openMobileDetail(user, '정기 세션');
+
+      expect(screen.queryByText(GROUP_ERROR_MESSAGE)).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['모바일', '수정'],
+      ['모바일', '삭제'],
+      ['태블릿 이상', '수정'],
+      ['태블릿 이상', '삭제'],
+    ])('%s에서 그룹 조회 중 상세를 닫으면 [%s]가 뒤늦게 열리지 않는다', async (viewport, name) => {
+      const isTablet = viewport !== '모바일';
+      jest.mocked(useIsTablet).mockReturnValue(isTablet);
+      let respond = () => {};
+      const closed = new Promise<void>((resolve) => {
+        respond = resolve;
+      });
+      const onResponse = jest.fn();
+      server.use(
+        http.get(SESSION_LIST_URL, async () => {
+          await closed;
+          onResponse();
+          return HttpResponse.json({
+            code: 200,
+            message: '성공',
+            data: { thisWeek: [], sessions: [createGroup()] },
+          });
+        }),
+      );
+      const user = renderContent();
+      await (isTablet ? openModalDetail : openMobileDetail)(user, '정기 세션');
+
+      await user.click(screen.getByRole('button', { name }));
+      await user.click(screen.getByRole('button', { name: isTablet ? '닫기' : '뒤로 가기' }));
+      respond();
+      await waitFor(() => expect(onResponse).toHaveBeenCalled());
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+
+      expect(MobileSessionEditPage).not.toHaveBeenCalled();
+      expect(EditSessionModal).not.toHaveBeenCalled();
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    });
   });
 
   it('태블릿 이상에서는 일정을 누르면 상세 모달을 열고 어드민 상세 API 내용으로 채운다', async () => {

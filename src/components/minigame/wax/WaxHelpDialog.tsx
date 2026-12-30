@@ -56,9 +56,11 @@ function Credit({ children }: { children: ReactNode }) {
 export function WaxHelpDialog({
   ref,
   weethUrl,
+  onWeethClick,
 }: {
   ref: Ref<HTMLDialogElement>;
   weethUrl: string;
+  onWeethClick: () => void;
 }) {
   return (
     <dialog
@@ -140,6 +142,7 @@ export function WaxHelpDialog({
           {/* 링크라 Button 대신 같은 버튼 스타일(primary·md)을 입힌다. */}
           <a
             href={weethUrl}
+            onClick={onWeethClick}
             target="_blank"
             rel="noreferrer"
             className={cn(buttonVariants({ variant: 'primary', size: 'md' }), 'w-[217px]')}

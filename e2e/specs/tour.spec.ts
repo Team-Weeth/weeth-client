@@ -175,7 +175,7 @@ test.describe('어드민 일정 투어 — 모바일', () => {
   }) => {
     await page.goto(`/${clubId}/admin/schedule`);
     await expect(tourTitle(page, '일정 만들기')).toBeVisible({ timeout: 15_000 });
-    await page.getByRole('button', { name: '일정 추가', exact: true }).click();
+    await page.getByRole('button', { name: '일정 생성', exact: true }).click();
     await page.getByRole('button', { name: '일반 일정', exact: true }).click();
     await expect(page.getByRole('region', { name: '일반 일정 생성' })).toBeVisible();
 

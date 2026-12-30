@@ -10,6 +10,7 @@ import { AdminScheduleMobileSearch } from '@/components/admin/schedule/general/A
 import { AdminScheduleMonthPickerView } from '@/components/admin/schedule/general/AdminScheduleMonthPickerView';
 import { TourModalHold } from '@/components/tour/TourModalHold';
 import { CONTENT_FADE_IN_CLASS } from '@/constants/admin/motion.constants';
+import type { ScheduleDetailErrorNoticeProps } from '@/components/admin/schedule/modal/ScheduleDetailErrorNotice';
 import type { Cardinal } from '@/types/admin/cardinal';
 import type { Schedule, ScheduleType } from '@/types/admin/schedule';
 import type { ScheduleDetail } from '@/types/calendar';
@@ -28,6 +29,7 @@ interface AdminScheduleMobileScreenProps {
   activeCardinal?: Cardinal;
   isPending: boolean;
   isError: boolean;
+  onRetry: () => void;
   /** 모바일 상세 화면에 띄울 일정. null이면 캘린더 화면 */
   detailTarget: Schedule | null;
   overviewHref: string;
@@ -43,12 +45,14 @@ interface AdminScheduleMobileScreenProps {
   onCloseDetail: () => void;
   onEditDetail: (schedule: Schedule) => void;
   onDeleteDetail: (schedule: Schedule) => void;
+  /** 상세에서 수정·삭제를 진행하지 못했을 때의 안내 */
+  detailActionError: ScheduleDetailErrorNoticeProps | null;
   onCreate: (type: ScheduleType) => void;
 }
 
 /**
  * 모바일(태블릿 미만) 일정 관리 화면. 캘린더·월 이동·일정 상세 화면을 전환하고
- * 하단 바·일정 추가 시트·검색을 띄운다. 화면 전환용 상태는 이 안에서만 관리한다.
+ * 하단 바·일정 생성 시트·검색을 띄운다. 화면 전환용 상태는 이 안에서만 관리한다.
  */
 function AdminScheduleMobileScreen({
   hidden,
@@ -62,6 +66,7 @@ function AdminScheduleMobileScreen({
   activeCardinal,
   isPending,
   isError,
+  onRetry,
   detailTarget,
   overviewHref,
   onPrevMonth,
@@ -76,6 +81,7 @@ function AdminScheduleMobileScreen({
   onCloseDetail,
   onEditDetail,
   onDeleteDetail,
+  detailActionError,
   onCreate,
 }: AdminScheduleMobileScreenProps) {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -101,6 +107,7 @@ function AdminScheduleMobileScreen({
           onBack={onCloseDetail}
           onEdit={onEditDetail}
           onDelete={onDeleteDetail}
+          actionError={detailActionError}
         />
       ) : isMonthPickerOpen ? (
         <div
@@ -149,6 +156,7 @@ function AdminScheduleMobileScreen({
           onScheduleClick={onScheduleClick}
           isPending={isPending}
           isError={isError}
+          onRetry={onRetry}
           className={cn(hasLeftCalendar && CONTENT_FADE_IN_CLASS)}
         />
       )}

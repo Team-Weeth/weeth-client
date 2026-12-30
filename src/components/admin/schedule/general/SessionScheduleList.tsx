@@ -1,15 +1,18 @@
 'use client';
 
-import { useState } from 'react';
 import { cn } from '@/lib/cn';
 import { SessionChildRow } from '@/components/admin/schedule/general/SessionChildRow';
 import { SessionGroupRow } from '@/components/admin/schedule/general/SessionGroupRow';
 import { NO_SEARCH_RESULT_MESSAGE } from '@/constants/admin/schedule.constants';
 import { isRepeating } from '@/utils/admin/sessionScheduleListUtils';
+import { matchesSearch } from '@/utils/shared/matchesSearch';
 import type { AdminSessionGroup, AdminSession } from '@/types/admin/session';
 
 interface SessionScheduleListProps {
   sessions: AdminSessionGroup[];
+  /** 접은 반복 그룹. 나머지는 펼친 상태로 표시 */
+  collapsedGroups: ReadonlySet<number | null>;
+  onToggleGroup: (groupId: number | null) => void;
   searchValue?: string;
   className?: string;
   onEditGroup?: (group: AdminSessionGroup) => void;
@@ -18,25 +21,15 @@ interface SessionScheduleListProps {
 
 function SessionScheduleList({
   sessions,
+  collapsedGroups,
+  onToggleGroup,
   searchValue = '',
   className,
   onEditGroup,
   onEditSession,
 }: SessionScheduleListProps) {
-  // 기본값이 펼침이라 접은 그룹만 기억. 월 이동으로 목록이 바뀌어도 새로 나타난 그룹은 펼친 상태로 표시
-  const [collapsedGroups, setCollapsedGroups] = useState<Set<number | null>>(() => new Set());
-
-  const query = searchValue.trim().toLowerCase();
-  const filtered = query ? sessions.filter((g) => g.title.toLowerCase().includes(query)) : sessions;
-
-  const toggle = (groupId: number | null) => {
-    setCollapsedGroups((prev) => {
-      const next = new Set(prev);
-      if (next.has(groupId)) next.delete(groupId);
-      else next.add(groupId);
-      return next;
-    });
-  };
+  const query = searchValue.trim();
+  const filtered = sessions.filter((g) => matchesSearch(g.title, query));
 
   return (
     <div
@@ -89,7 +82,7 @@ function SessionScheduleList({
                 <SessionGroupRow
                   group={group}
                   expanded={expanded}
-                  onToggle={() => toggle(group.groupId)}
+                  onToggle={() => onToggleGroup(group.groupId)}
                   onEdit={onEditGroup}
                 />
                 {isRepeating(group) && group.sessions.length > 0 && (
