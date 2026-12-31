@@ -20,6 +20,7 @@ function getInitialState() {
     scheduleDetailOpen: false,
     attendeeListOpen: false,
     selectedSchedule: null as ScheduleDetail | null,
+    memberDetailId: null as number | null, // 일정 상세 위에 띄운 멤버 상세의 clubMemberId
   };
 }
 
@@ -54,15 +55,27 @@ export const useCalendarStore = create(
       openMonthPicker: () => set({ monthPickerOpen: true }, false, 'openMonthPicker'),
       closeMonthPicker: () => set({ monthPickerOpen: false }, false, 'closeMonthPicker'),
       openScheduleDetail: (schedule: ScheduleDetail) =>
-        set({ scheduleDetailOpen: true, selectedSchedule: schedule }, false, 'openScheduleDetail'),
+        set(
+          { scheduleDetailOpen: true, selectedSchedule: schedule, memberDetailId: null },
+          false,
+          'openScheduleDetail',
+        ),
       closeScheduleDetail: () =>
         set(
-          { scheduleDetailOpen: false, attendeeListOpen: false, selectedSchedule: null },
+          {
+            scheduleDetailOpen: false,
+            attendeeListOpen: false,
+            selectedSchedule: null,
+            memberDetailId: null,
+          },
           false,
           'closeScheduleDetail',
         ),
       openAttendeeList: () => set({ attendeeListOpen: true }, false, 'openAttendeeList'),
       closeAttendeeList: () => set({ attendeeListOpen: false }, false, 'closeAttendeeList'),
+      openMemberDetail: (clubMemberId: number) =>
+        set({ memberDetailId: clubMemberId }, false, 'openMemberDetail'),
+      closeMemberDetail: () => set({ memberDetailId: null }, false, 'closeMemberDetail'),
       reset: () => set(getInitialState(), false, 'reset'),
     })),
     { name: 'CalendarStore' },
@@ -85,6 +98,7 @@ export const useCalendarMonthPickerOpen = () => useCalendarStore((s) => s.monthP
 export const useCalendarScheduleDetailOpen = () => useCalendarStore((s) => s.scheduleDetailOpen);
 export const useCalendarAttendeeListOpen = () => useCalendarStore((s) => s.attendeeListOpen);
 export const useCalendarSelectedSchedule = () => useCalendarStore((s) => s.selectedSchedule);
+export const useCalendarMemberDetailId = () => useCalendarStore((s) => s.memberDetailId);
 export const useCalendarActions = () =>
   useCalendarStore(
     useShallow((s) => ({
@@ -102,6 +116,8 @@ export const useCalendarActions = () =>
       closeScheduleDetail: s.closeScheduleDetail,
       openAttendeeList: s.openAttendeeList,
       closeAttendeeList: s.closeAttendeeList,
+      openMemberDetail: s.openMemberDetail,
+      closeMemberDetail: s.closeMemberDetail,
       reset: s.reset,
     })),
   );

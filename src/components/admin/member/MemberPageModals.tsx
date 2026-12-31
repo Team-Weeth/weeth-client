@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel } from '@/components/ui/alert-dialog';
 import type { TopBarAction } from '@/constants/admin/memberTopBar.constants';
 import { useIsMobile } from '@/hooks/useIsMobile';
+import { useLastTarget } from '@/hooks/useLastTarget';
 import type { ClubMemberRole, Member } from '@/types/admin/member';
 import {
   getMemberCardinalNumbers,
@@ -22,33 +23,38 @@ interface ForceConfirmState {
   requests: CardinalChangeRequest[];
 }
 
+/** 멤버 상세에서 이어서 여는 변경 화면 */
+type DetailStep =
+  | { type: 'position' }
+  | { type: 'cardinals' }
+  | { type: 'confirm'; action: TopBarAction };
+
 const DETAIL_BOTTOM_SHEET_EXIT_DELAY_MS = 500;
 
 interface MemberPageModalsProps {
+  /** 상세를 볼 멤버. 변경 화면이 열려 있는 동안에도 유지해야 끝난 뒤 상세로 돌아올 수 있음 */
   detailMember: Member | null;
-  cardinalModalMember: Member | null;
   forceConfirm: ForceConfirmState | null;
   isLead: boolean;
   onCloseDetail: () => void;
-  onOpenCardinalModalFromDetail: (memberId: string) => void;
-  onCloseCardinalModal: () => void;
   onCloseForceConfirm: () => void;
   onConfirmForceChange: () => void;
   onBan: (clubMemberIds: number[]) => void;
   onRestore: (clubMemberIds: number[]) => void;
   onChangeRole: (clubMemberIds: number[], memberRole: ClubMemberRole) => void;
-  onChangeCardinals: (clubMemberIds: number[], cardinalIds: number[]) => void;
+  onChangeCardinals: (clubMemberIds: number[], cardinalIds: number[]) => Promise<void>;
   onTransferLead: (clubMemberId: number) => void;
 }
 
+/**
+ * 멤버 상세와, 상세에서 이어지는 권한·포지션·기수 변경 화면.
+ * 변경 화면이 열리면 상세를 잠시 숨기고, 저장하거나 취소하면 다시 보여줌
+ */
 function MemberPageModals({
   detailMember,
-  cardinalModalMember,
   forceConfirm,
   isLead,
   onCloseDetail,
-  onOpenCardinalModalFromDetail,
-  onCloseCardinalModal,
   onCloseForceConfirm,
   onConfirmForceChange,
   onBan,
@@ -63,162 +69,106 @@ function MemberPageModals({
     emptyDialogProps: positionEmptyDialogProps,
   } = usePositionChangeGuard();
   const { mutate: updatePosition } = useUpdateMemberPosition();
-  const [positionMember, setPositionMember] = useState<Member | null>(null);
-  const positionOpenTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [pendingDetailAction, setPendingDetailAction] = useState<TopBarAction | null>(null);
-  const [displayedDetailMember, setDisplayedDetailMember] = useState<Member | null>(detailMember);
-  const detailCacheResetTimeoutRef = useRef<ReturnType<typeof setTimeout> | number | null>(null);
   const isMobile = useIsMobile();
-  const detailOpen = detailMember !== null;
-  const bottomSheetDetailMember = detailMember ?? displayedDetailMember;
+  const [step, setStep] = useState<DetailStep | null>(null);
+  const [isDetailHidden, setIsDetailHidden] = useState(false);
+  const [isSavingCardinals, setIsSavingCardinals] = useState(false);
+  const stepTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // 바텀시트가 닫히는 애니메이션 동안에도 내용 유지
+  const displayedMember = useLastTarget(detailMember);
+
+  const isDetailOpen =
+    detailMember !== null &&
+    !isDetailHidden &&
+    !isSavingCardinals &&
+    forceConfirm === null &&
+    !positionEmptyDialogProps.open;
 
   useEffect(
     () => () => {
-      if (positionOpenTimeoutRef.current) clearTimeout(positionOpenTimeoutRef.current);
-      if (detailCacheResetTimeoutRef.current) {
-        clearTimeout(detailCacheResetTimeoutRef.current);
-      }
+      if (stepTimeoutRef.current) clearTimeout(stepTimeoutRef.current);
     },
     [],
   );
 
-  const nextDetailRole =
-    detailMember?.memberRole === 'ADMIN' ? 'USER' : ('ADMIN' as ClubMemberRole);
-  const handleDetailRoleChange = detailMember
-    ? () => onChangeRole([detailMember.clubMemberId], nextDetailRole)
-    : undefined;
-  const handleDetailCardinalsChange = detailMember
-    ? () => onOpenCardinalModalFromDetail(detailMember.id)
-    : undefined;
-  const handleDetailBan = detailMember ? () => onBan([detailMember.clubMemberId]) : undefined;
-  const handleDetailRestore = detailMember
-    ? () => onRestore([detailMember.clubMemberId])
-    : undefined;
-  const handleDetailTransferLead =
-    isLead && detailMember ? () => onTransferLead(detailMember.clubMemberId) : undefined;
-  // 데스크톱은 모달끼리 바로 교체되므로 바텀시트처럼 퇴장 애니메이션을 기다리지 않는다.
-  // 옵션이 없으면 빈 선택 모달 대신 안내가 뜬다.
-  const handleDetailPositionChange = detailMember
-    ? () => {
-        const targetMember = detailMember;
-
-        onCloseDetail();
-        if (ensurePositionOptions()) setPositionMember(targetMember);
-      }
-    : undefined;
-  const handleMobileDetailActionRequest = (action: TopBarAction) => {
-    setDisplayedDetailMember(detailMember);
-    onCloseDetail();
-    window.setTimeout(() => {
-      setPendingDetailAction(action);
-    }, DETAIL_BOTTOM_SHEET_EXIT_DELAY_MS);
+  const hideDetailThen = (openStep: () => void) => {
+    setIsDetailHidden(true);
+    if (!isMobile) {
+      openStep();
+      return;
+    }
+    // 바텀시트는 다이얼로그보다 위 레이어라 완전히 닫힌 뒤에 열어야 가려지지 않음
+    if (stepTimeoutRef.current) clearTimeout(stepTimeoutRef.current);
+    stepTimeoutRef.current = setTimeout(openStep, DETAIL_BOTTOM_SHEET_EXIT_DELAY_MS);
   };
-  const handleMobileDetailCardinalsChange = detailMember
-    ? () => {
-        const memberId = detailMember.id;
 
-        setDisplayedDetailMember(detailMember);
-        onCloseDetail();
-        window.setTimeout(() => {
-          onOpenCardinalModalFromDetail(memberId);
-        }, DETAIL_BOTTOM_SHEET_EXIT_DELAY_MS);
-      }
-    : undefined;
-  const handlePendingDetailActionConfirm = () => {
-    pendingDetailAction?.handler?.();
-    setPendingDetailAction(null);
+  const returnToDetail = () => {
+    setStep(null);
+    setIsDetailHidden(false);
   };
+
+  const handleCardinalsSubmit = async (cardinalIds: number[]) => {
+    if (!detailMember) return;
+    // 출석 기록 확인창이 이어서 뜰 수 있어 응답을 받은 뒤에 상세 표시
+    setIsSavingCardinals(true);
+    await onChangeCardinals([detailMember.clubMemberId], cardinalIds);
+    setIsSavingCardinals(false);
+  };
+
+  const nextDetailRole: ClubMemberRole = detailMember?.memberRole === 'ADMIN' ? 'USER' : 'ADMIN';
+  const DetailView = isMobile ? MemberDetailBottomSheet : MemberDetailModal;
 
   return (
     <>
-      {!isMobile && (
-        <MemberDetailModal
-          open={detailOpen}
-          onOpenChange={(open) => {
-            if (!open) onCloseDetail();
-          }}
-          member={detailMember}
-          onBan={handleDetailBan}
-          onRestore={handleDetailRestore}
-          onChangeRole={handleDetailRoleChange}
-          onChangePosition={handleDetailPositionChange}
-          onChangeCardinals={handleDetailCardinalsChange}
-          onTransferLead={handleDetailTransferLead}
-        />
-      )}
-
-      {isMobile && (
-        <MemberDetailBottomSheet
-          open={detailOpen}
-          onOpenChange={(open) => {
-            if (!open) {
-              setDisplayedDetailMember(detailMember);
-              onCloseDetail();
-              detailCacheResetTimeoutRef.current = window.setTimeout(
-                () => setDisplayedDetailMember(null),
-                DETAIL_BOTTOM_SHEET_EXIT_DELAY_MS,
-              );
-            }
-          }}
-          member={bottomSheetDetailMember}
-          onBan={handleDetailBan}
-          onRestore={handleDetailRestore}
-          onChangeRole={handleDetailRoleChange}
-          onChangeCardinals={handleMobileDetailCardinalsChange}
-          onChangePosition={
-            detailMember
-              ? () => {
-                  const targetMember = detailMember;
-                  setDisplayedDetailMember(targetMember);
-                  onCloseDetail();
-                  if (positionOpenTimeoutRef.current) clearTimeout(positionOpenTimeoutRef.current);
-                  // 시트가 닫힌 뒤에 판단해야 안내가 시트 위에 겹쳐 뜨지 않는다.
-                  positionOpenTimeoutRef.current = setTimeout(() => {
-                    if (ensurePositionOptions()) setPositionMember(targetMember);
-                    positionOpenTimeoutRef.current = null;
-                  }, DETAIL_BOTTOM_SHEET_EXIT_DELAY_MS);
-                }
-              : undefined
-          }
-          onTransferLead={handleDetailTransferLead}
-          onActionRequest={handleMobileDetailActionRequest}
-        />
-      )}
+      <DetailView
+        open={isDetailOpen}
+        onOpenChange={(open) => {
+          if (!open) onCloseDetail();
+        }}
+        member={displayedMember}
+        onBan={detailMember ? () => onBan([detailMember.clubMemberId]) : undefined}
+        onRestore={detailMember ? () => onRestore([detailMember.clubMemberId]) : undefined}
+        onChangeRole={
+          detailMember ? () => onChangeRole([detailMember.clubMemberId], nextDetailRole) : undefined
+        }
+        onTransferLead={
+          isLead && detailMember ? () => onTransferLead(detailMember.clubMemberId) : undefined
+        }
+        onChangePosition={() =>
+          hideDetailThen(() => {
+            // 옵션이 없거나 불러오지 못하면 안내만 띄우고 상세로 복귀
+            if (ensurePositionOptions()) setStep({ type: 'position' });
+            else setIsDetailHidden(false);
+          })
+        }
+        onChangeCardinals={() => hideDetailThen(() => setStep({ type: 'cardinals' }))}
+        onActionRequest={(action) => hideDetailThen(() => setStep({ type: 'confirm', action }))}
+      />
 
       <ChangePositionModal
-        open={positionMember !== null}
+        open={step?.type === 'position' && detailMember !== null}
         onOpenChange={(open) => {
-          if (!open) setPositionMember(null);
+          if (!open) returnToDetail();
         }}
         memberCount={1}
-        memberName={positionMember?.name}
+        memberName={detailMember?.name}
+        currentOption={detailMember?.positionOption}
         options={positionOptions}
         onSubmit={(option) => {
-          if (positionMember) {
-            updatePosition({ clubMemberId: positionMember.clubMemberId, option });
-          }
+          if (detailMember) updatePosition({ clubMemberId: detailMember.clubMemberId, option });
         }}
       />
 
       <PositionOptionsEmptyDialog {...positionEmptyDialogProps} />
 
       <ChangeCardinalsModal
-        open={cardinalModalMember !== null}
+        open={step?.type === 'cardinals' && detailMember !== null}
         onOpenChange={(open) => {
-          if (!open) onCloseCardinalModal();
+          if (!open) returnToDetail();
         }}
-        overline={
-          cardinalModalMember
-            ? `'${cardinalModalMember.name}'의 기수를 선택하세요`
-            : '멤버 기수 변경'
-        }
-        memberCardinals={
-          cardinalModalMember ? [getMemberCardinalNumbers(cardinalModalMember.cardinal)] : []
-        }
-        onSubmit={(cardinalIds) => {
-          if (!cardinalModalMember) return;
-          onChangeCardinals([cardinalModalMember.clubMemberId], cardinalIds);
-        }}
+        overline={detailMember ? `'${detailMember.name}'의 기수를 선택하세요` : '멤버 기수 변경'}
+        memberCardinals={detailMember ? [getMemberCardinalNumbers(detailMember.cardinal)] : []}
+        onSubmit={handleCardinalsSubmit}
       />
 
       <AlertDialog
@@ -234,18 +184,18 @@ function MemberPageModals({
         <AlertDialogCancel>취소</AlertDialogCancel>
       </AlertDialog>
 
-      {pendingDetailAction && (
+      {step?.type === 'confirm' && (
         <AlertDialog
           open
           onOpenChange={(open) => {
-            if (!open) setPendingDetailAction(null);
+            if (!open) returnToDetail();
           }}
-          status={pendingDetailAction.id === 'ban' ? 'danger' : 'default'}
-          title={pendingDetailAction.title}
-          description={pendingDetailAction.description}
+          status={step.action.id === 'ban' ? 'danger' : 'default'}
+          title={step.action.title}
+          description={step.action.description}
         >
-          <AlertDialogAction onClick={handlePendingDetailActionConfirm}>
-            {pendingDetailAction.id === 'ban' ? '추방' : '확인'}
+          <AlertDialogAction onClick={step.action.handler}>
+            {step.action.id === 'ban' ? '추방' : '확인'}
           </AlertDialogAction>
           <AlertDialogCancel>취소</AlertDialogCancel>
         </AlertDialog>

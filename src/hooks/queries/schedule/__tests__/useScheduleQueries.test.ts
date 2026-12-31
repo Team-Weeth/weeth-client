@@ -47,7 +47,7 @@ describe('useMonthlySchedulesQuery', () => {
     expect(mockGetMonthly).not.toHaveBeenCalled();
   });
 
-  it('clubId·cardinal·월 범위를 올바른 인자로 API에 전달한다 (9월)', async () => {
+  it('clubId·cardinal·그리드 6주 범위를 API에 전달한다 (9월: 8/30~10/10)', async () => {
     mockGetMonthly.mockResolvedValue({ data: { data: [] } });
     renderHook(() => useMonthlySchedulesQuery(2026, 9, 7), {
       wrapper: createWrapper(createQueryClient()),
@@ -56,13 +56,13 @@ describe('useMonthlySchedulesQuery', () => {
       expect(mockGetMonthly).toHaveBeenCalledWith(
         'club-1',
         7,
-        '2026-09-01T00:00:00',
-        '2026-09-30T23:59:59',
+        '2026-08-30T00:00:00',
+        '2026-10-10T23:59:59',
       ),
     );
   });
 
-  it('윤년이 아닌 2월의 end가 28일로 설정된다', async () => {
+  it('1일이 일요일인 달은 1일부터 6주를 조회한다 (2026년 2월: 2/1~3/14)', async () => {
     mockGetMonthly.mockResolvedValue({ data: { data: [] } });
     renderHook(() => useMonthlySchedulesQuery(2026, 2, 7), {
       wrapper: createWrapper(createQueryClient()),
@@ -72,7 +72,7 @@ describe('useMonthlySchedulesQuery', () => {
         'club-1',
         7,
         '2026-02-01T00:00:00',
-        '2026-02-28T23:59:59',
+        '2026-03-14T23:59:59',
       ),
     );
   });

@@ -12,6 +12,7 @@ import { useInlineFileUpload } from '@/hooks/useInlineFileUpload';
 import { BlockAddMenu } from './BlockAddMenu';
 import { ImageInsertModeDialog } from './ImageInsertModeDialog';
 import { createMediaItems, createLinkItem } from '@/constants/board/slashMenu';
+import type { OwnerType } from '@/lib/apis/file';
 
 const floatingMenuTippyOptions = {
   duration: 100,
@@ -42,9 +43,11 @@ const floatingMenuTippyOptions = {
 
 interface EditorProps {
   initialContent?: string;
+  /** 본문 이미지/파일 업로드 시 presigned URL 발급에 쓰는 소유 타입 (저장 경로 prefix) */
+  ownerType?: OwnerType;
 }
 
-export default function Editor({ initialContent }: EditorProps = {}) {
+export default function Editor({ initialContent, ownerType = 'POST' }: EditorProps = {}) {
   const {
     imageInputRef,
     fileInputRef,
@@ -55,7 +58,7 @@ export default function Editor({ initialContent }: EditorProps = {}) {
     pendingImageItems,
     confirmImageInsertMode,
     cancelImageInsertMode,
-  } = useInlineFileUpload();
+  } = useInlineFileUpload(ownerType);
 
   const { editor, showSlashMenu, closeSlashMenu, containerRef } = usePostEditor({
     processFilesInline,
@@ -155,7 +158,10 @@ export default function Editor({ initialContent }: EditorProps = {}) {
       </FloatingMenu>
 
       {linkInputPos && (
-        <div className="fixed z-50" style={{ top: linkInputPos.top, left: linkInputPos.left }}>
+        <div
+          className="animate-in fade-in zoom-in-95 fixed z-50 origin-top-left duration-150 motion-reduce:animate-none"
+          style={{ top: linkInputPos.top, left: linkInputPos.left }}
+        >
           <LinkInput editor={editor} onClose={closeLinkInput} />
         </div>
       )}

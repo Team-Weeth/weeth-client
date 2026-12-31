@@ -45,7 +45,7 @@ function ImageToolbar({ toolbarBelow = false, onDelete, ...rest }: ImageToolbarP
       <div
         className={cn(
           'border-line bg-container-neutral absolute left-1/2 z-20 flex -translate-x-1/2 items-center rounded-md border p-100 shadow-md',
-          'transition-all duration-150',
+          'animate-in fade-in duration-150 motion-reduce:animate-none',
           toolbarBelow ? 'top-full mt-200' : 'bottom-full mb-200',
         )}
       >

@@ -63,6 +63,49 @@ describe('useCommentMutation', () => {
       });
     });
 
+    it('상세 재조회가 끝난 뒤에 완료된다', async () => {
+      const queryClient = createQueryClient();
+      let finishRefetch: () => void = () => {};
+      jest
+        .spyOn(queryClient, 'invalidateQueries')
+        .mockReturnValue(new Promise<void>((resolve) => (finishRefetch = resolve)));
+      const { result } = renderHook(
+        () =>
+          useCommentMutation({
+            ...defaultOptions,
+            mutationFn: jest.fn().mockResolvedValue(undefined),
+          }),
+        { wrapper: createWrapper(queryClient) },
+      );
+
+      act(() => {
+        result.current.mutate({});
+      });
+      await waitFor(() => expect(queryClient.invalidateQueries).toHaveBeenCalled());
+      expect(result.current.isSuccess).toBe(false);
+
+      await act(async () => finishRefetch());
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    });
+
+    it('재조회가 끝나지 않아도 대기 상한이 지나면 완료된다', async () => {
+      const queryClient = createQueryClient();
+      jest.spyOn(queryClient, 'invalidateQueries').mockReturnValue(new Promise<void>(() => {}));
+      const { result } = renderHook(
+        () =>
+          useCommentMutation({
+            ...defaultOptions,
+            mutationFn: jest.fn().mockResolvedValue(undefined),
+          }),
+        { wrapper: createWrapper(queryClient) },
+      );
+
+      act(() => {
+        result.current.mutate({});
+      });
+      await waitFor(() => expect(result.current.isSuccess).toBe(true), { timeout: 3000 });
+    });
+
     it('성공 시 detail 쿼리를 무효화한다', async () => {
       const mockFn = jest.fn().mockResolvedValue(undefined);
       const queryClient = createQueryClient();

@@ -80,6 +80,8 @@ function Textarea({
       : internalValue.length > 0
     : false;
 
+  const clearDisabled = props.disabled || props.readOnly;
+
   const handleClear = () => {
     const el = innerRef.current;
     if (!el) return;
@@ -124,12 +126,13 @@ function Textarea({
         />
         <button
           type="button"
+          disabled={clearDisabled}
           onClick={handleClear}
           onMouseDown={(e) => e.preventDefault()}
           className={cn(
             'flex h-500 shrink-0 cursor-pointer items-center transition-colors',
             'text-icon-alternative hover:text-icon-normal',
-            showClear && !props.disabled ? 'visible' : 'invisible',
+            showClear && !clearDisabled ? 'visible' : 'invisible',
           )}
           aria-label="입력 내용 지우기"
         >

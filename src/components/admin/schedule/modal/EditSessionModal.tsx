@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
-import { isSessionGroup } from '@/utils/admin/scheduleFormUtils';
+import { resolveSessionEditContext } from '@/utils/admin/scheduleFormUtils';
 import type { AdminSession, AdminSessionGroup } from '@/types/admin/session';
 import { EditModalShell } from './EditModalShell';
 import { EditSessionModalContent } from './EditSessionModalContent';
@@ -18,17 +18,15 @@ interface EditSessionModalProps {
   parentGroup?: AdminSessionGroup;
 }
 
-/** 그룹/단일 어느 쪽이 와도 PATCH 대상이 되는 sessionId를 결정 */
-function resolveSessionId(target: AdminSession | AdminSessionGroup): number | null {
-  if (!isSessionGroup(target)) return target.id;
-  return target.sessions[0]?.id ?? null;
-}
-
 function EditSessionModal({ open, onOpenChange, target, parentGroup }: EditSessionModalProps) {
-  const sessionId = resolveSessionId(target);
-  const isChildOfRecurringGroup = !isSessionGroup(target) && parentGroup !== undefined;
-  const isRecurring = isSessionGroup(target) || isChildOfRecurringGroup;
-  const groupId = isSessionGroup(target) ? target.groupId : (parentGroup?.groupId ?? null);
+  const {
+    sessionId,
+    isChildOfRecurringGroup,
+    isRecurring,
+    groupId,
+    recurrenceType,
+    canChangeRecurrenceType,
+  } = resolveSessionEditContext(target, parentGroup);
   const hasChangesRef = useRef(false);
   const requestCloseRef = useRef<(() => void) | null>(null);
 
@@ -38,6 +36,8 @@ function EditSessionModal({ open, onOpenChange, target, parentGroup }: EditSessi
     <EditModalShell
       open={open}
       onOpenChange={onOpenChange}
+      scheduleId={sessionId}
+      scheduleType="SESSION"
       hasChangesRef={hasChangesRef}
       requestCloseRef={requestCloseRef}
       fallback={<EditSessionModalLoading onClose={handleClose} />}
@@ -49,7 +49,9 @@ function EditSessionModal({ open, onOpenChange, target, parentGroup }: EditSessi
           sessionId={sessionId}
           isRecurring={isRecurring}
           isChildOfRecurringGroup={isChildOfRecurringGroup}
+          canChangeRecurrenceType={canChangeRecurrenceType}
           groupId={groupId}
+          recurrenceType={recurrenceType}
           onClose={handleClose}
           hasChangesRef={hasChangesRef}
           requestCloseRef={requestCloseRef}

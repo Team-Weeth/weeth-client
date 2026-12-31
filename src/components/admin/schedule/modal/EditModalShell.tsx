@@ -1,14 +1,25 @@
 'use client';
 
-import { Suspense } from 'react';
 import type { ReactNode, RefObject } from 'react';
 
+import { cn } from '@/lib/cn';
+import AdminCloseIcon from '@/assets/icons/admin/ic_admin_close.svg';
+import { ModalIconButton } from '@/components/admin/modal/ModalIconButton';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { SCHEDULE_MODAL_CONTENT_CLASS } from '@/components/admin/schedule/modal/constants';
+import { ScheduleEditBoundary } from '@/components/admin/schedule/modal/ScheduleEditBoundary';
+import {
+  SCHEDULE_MODAL_CONTENT_CLASS,
+  SCHEDULE_MODAL_MOTION_CLASS,
+} from '@/components/admin/schedule/modal/constants';
+import { SCHEDULE_TYPE_LABEL } from '@/constants/admin/schedule.constants';
+import type { ScheduleType } from '@/types/admin/schedule';
 
 interface EditModalShellProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** 수정할 일정이 정해지지 않았으면 null */
+  scheduleId: number | null;
+  scheduleType: ScheduleType;
   /** 닫기 시 변경사항 폐기 확인이 필요한지 외부에서 알려주는 ref */
   hasChangesRef: RefObject<boolean>;
   /** 외부 트리거(닫기 버튼 등)가 모달 닫기 흐름을 가로챌 수 있도록 하는 ref */
@@ -28,6 +39,8 @@ interface EditModalShellProps {
 function EditModalShell({
   open,
   onOpenChange,
+  scheduleId,
+  scheduleType,
   hasChangesRef,
   requestCloseRef,
   fallback,
@@ -45,15 +58,34 @@ function EditModalShell({
       }}
     >
       <DialogContent
-        className={SCHEDULE_MODAL_CONTENT_CLASS}
+        className={cn(SCHEDULE_MODAL_CONTENT_CLASS, SCHEDULE_MODAL_MOTION_CLASS)}
+        overlayClassName={SCHEDULE_MODAL_MOTION_CLASS}
         showCloseButton={false}
         adminMobileFullscreen={false}
+        animateExit
         onPointerDownOutside={(e) => {
           if (hasChangesRef.current) e.preventDefault();
         }}
       >
         <DialogTitle className="sr-only">일정 수정</DialogTitle>
-        <Suspense fallback={fallback}>{children}</Suspense>
+        <ScheduleEditBoundary
+          scheduleId={scheduleId}
+          scheduleType={scheduleType}
+          fallback={fallback}
+          renderError={(notice) => (
+            <>
+              <div className="bg-background flex h-[96px] shrink-0 items-center justify-between pr-[10px] pl-700">
+                <h2 className="typo-h3 text-text-normal m-0">
+                  {SCHEDULE_TYPE_LABEL[scheduleType]} 수정
+                </h2>
+                <ModalIconButton icon={AdminCloseIcon} label="닫기" onClick={handleClose} />
+              </div>
+              {notice}
+            </>
+          )}
+        >
+          {children}
+        </ScheduleEditBoundary>
       </DialogContent>
     </Dialog>
   );

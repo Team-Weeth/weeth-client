@@ -1,6 +1,7 @@
 import * as Sentry from '@sentry/nextjs';
 import { NextRequest, NextResponse } from 'next/server';
 
+import { LOGIN_METHOD_COOKIE_KEY, LOGIN_METHOD_COOKIE_MAX_AGE } from '@/constants/analytics';
 import { API_BASE_PATH } from '@/constants/api';
 import { decodeOAuthState } from '@/lib/auth/oauthState';
 import { getPostLoginUrl } from '@/lib/auth/redirectPaths';
@@ -80,6 +81,14 @@ export async function GET(request: NextRequest) {
     redirectResponse.cookies.set('userName', name, {
       path: '/',
       maxAge: 60 * 5,
+    });
+  }
+
+  if (registered) {
+    redirectResponse.cookies.set(LOGIN_METHOD_COOKIE_KEY, 'kakao', {
+      path: '/',
+      maxAge: LOGIN_METHOD_COOKIE_MAX_AGE,
+      sameSite: 'lax',
     });
   }
 

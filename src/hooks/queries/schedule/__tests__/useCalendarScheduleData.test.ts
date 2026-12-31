@@ -36,6 +36,7 @@ jest.mock('@/utils/calendar/calendarScheduleMapper', () => ({
 }));
 
 jest.mock('@/utils/shared/date', () => ({
+  ...jest.requireActual('@/utils/shared/date'),
   toDateInputValue: jest.fn(),
 }));
 
@@ -209,7 +210,7 @@ describe('useCalendarScheduleData — selectedDateSchedules', () => {
       selectedDate: '2026-09-14',
       rawSchedules: [
         makeRawSchedule({ id: 1, start: '2026-09-14T14:00:00' }),
-        makeRawSchedule({ id: 2, start: '2026-09-15T14:00:00' }),
+        makeRawSchedule({ id: 2, start: '2026-09-15T14:00:00', end: '2026-09-15T16:00:00' }),
       ],
     });
 
@@ -219,6 +220,41 @@ describe('useCalendarScheduleData — selectedDateSchedules', () => {
 
     expect(result.current.selectedDateSchedules).toHaveLength(1);
     expect(result.current.selectedDateSchedules[0].id).toBe(1);
+  });
+
+  it('시작일이 지난 기간 일정도 종료일까지 포함한다', () => {
+    setupDefaults({
+      selectedDate: '2026-09-15',
+      rawSchedules: [
+        makeRawSchedule({
+          id: 3,
+          type: 'EVENT',
+          start: '2026-09-14T10:00:00',
+          end: '2026-09-16T18:00:00',
+        }),
+      ],
+    });
+
+    const { result } = renderHook(() => useCalendarScheduleData(7), {
+      wrapper: createWrapper(createQueryClient()),
+    });
+
+    expect(result.current.selectedDateSchedules.map((s) => s.id)).toEqual([3]);
+  });
+
+  it('종료일이 몇 주 뒤로 저장된 반복 정기모임 회차는 시작일에만 포함한다', () => {
+    setupDefaults({
+      selectedDate: '2026-09-15',
+      rawSchedules: [
+        makeRawSchedule({ id: 4, start: '2026-09-14T19:00:00', end: '2026-10-19T21:00:00' }),
+      ],
+    });
+
+    const { result } = renderHook(() => useCalendarScheduleData(7), {
+      wrapper: createWrapper(createQueryClient()),
+    });
+
+    expect(result.current.selectedDateSchedules).toEqual([]);
   });
 });
 

@@ -89,7 +89,7 @@ function InsertOptionCard({ label, onClick, children }: InsertOptionCardProps) {
   return (
     <button
       type="button"
-      className="border-line hover:border-text-alternative flex flex-1 cursor-pointer flex-col items-center gap-300 rounded-md border p-500 transition-all hover:shadow-sm"
+      className="border-line hover:border-text-alternative flex flex-1 cursor-pointer flex-col items-center gap-300 rounded-md border p-500 transition-[border-color,box-shadow] duration-150 hover:shadow-sm motion-reduce:transition-none"
       onClick={onClick}
     >
       {children}

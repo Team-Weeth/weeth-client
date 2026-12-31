@@ -100,4 +100,4 @@ Breakpoint prefix order: default (mobile) → `tablet:` → `desktop:`
 |------------|-------|
 | mobile (default) | 360px |
 | tablet | 696px |
-| desktop | 1032px |
+| desktop | 1440px |
