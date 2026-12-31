@@ -237,6 +237,13 @@ const DEPTH_TONE = {
     text: 'text-neutral-700',
     keycap: 'bg-neutral-700',
   },
+  /** 밝은 모달에서 primary 옆에 놓아도 덜 중요해 보이지 않게 neutral보다 한 단계 진한 톤 */
+  neutralStrong: {
+    depth: 'bg-neutral-700',
+    face: 'border-neutral-700',
+    text: 'text-neutral-800',
+    keycap: 'bg-neutral-800',
+  },
 } as const;
 
 /**
