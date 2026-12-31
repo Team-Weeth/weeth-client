@@ -7,7 +7,10 @@ import type { AttendeeInfo } from '@/types/calendar';
 jest.mock('@/hooks/useIsTablet', () => ({ useIsTablet: jest.fn() }));
 
 function createAttendees(count: number): AttendeeInfo[] {
-  return Array.from({ length: count }, (_, i) => ({ name: `멤버${i + 1}` }));
+  return Array.from({ length: count }, (_, i) => ({
+    clubMemberId: i + 1,
+    name: `멤버${i + 1}`,
+  }));
 }
 
 const originalObserver = window.IntersectionObserver;
@@ -64,6 +67,6 @@ describe('CalendarAttendeeListContent (태블릿 이상)', () => {
     }
     await user.click(screen.getByText('멤버120'));
 
-    expect(onMemberClick).toHaveBeenCalledWith(expect.objectContaining({ name: '멤버120' }));
+    expect(onMemberClick).toHaveBeenCalledWith(expect.objectContaining({ clubMemberId: 120 }));
   });
 });

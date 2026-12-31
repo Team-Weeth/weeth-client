@@ -72,6 +72,35 @@ describe('toUiScheduleDetail', () => {
     expect(result.host).toEqual({ name: '홍길동' });
   });
 
+  it.each([
+    ['https://img.com/host.jpg', 'https://img.com/host.jpg'],
+    [null, undefined],
+  ])('creatorProfileImageUrl %s → host.imageUrl %s', (creatorProfileImageUrl, imageUrl) => {
+    const result = toUiScheduleDetail(
+      mockScheduleDetail({ creatorName: '홍길동', creatorProfileImageUrl }),
+      null,
+    );
+
+    expect(result.host?.imageUrl).toBe(imageUrl);
+  });
+
+  it.each([
+    [10, 10],
+    [null, undefined],
+  ])('주최자·참석자의 멤버 id %s → clubMemberId %s', (id, clubMemberId) => {
+    const result = toUiScheduleDetail(
+      mockScheduleDetail({
+        creatorName: '홍길동',
+        creatorClubMemberId: id,
+        attendees: [{ clubMemberId: id, name: '김철수', role: 'USER' }],
+      }),
+      null,
+    );
+
+    expect(result.host?.clubMemberId).toBe(clubMemberId);
+    expect(result.attendees?.[0].clubMemberId).toBe(clubMemberId);
+  });
+
   it('creatorName이 없으면 host는 undefined다', () => {
     const result = toUiScheduleDetail(mockScheduleDetail({ creatorName: undefined }), null);
 
@@ -84,7 +113,7 @@ describe('toUiScheduleDetail', () => {
     ['USER', '부원'],
   ] as const)('attendees role %s → position "%s"으로 변환한다', (role, label) => {
     const result = toUiScheduleDetail(
-      mockScheduleDetail({ attendees: [{ name: '테스트', role }] }),
+      mockScheduleDetail({ attendees: [{ clubMemberId: 1, name: '테스트', role }] }),
       null,
     );
 
@@ -96,6 +125,7 @@ describe('toUiScheduleDetail', () => {
       mockScheduleDetail({
         attendees: [
           {
+            clubMemberId: 1,
             name: '테스트',
             role: 'UNKNOWN' as unknown as NonNullable<ScheduleDetail['attendees']>[number]['role'],
           },
@@ -163,6 +193,7 @@ describe('toUiScheduleDetail', () => {
       mockScheduleDetail({
         attendees: [
           {
+            clubMemberId: 1,
             name: '홍길동',
             role: 'USER',
             profileImageUrl: 'https://img.com/1.jpg',
@@ -190,9 +221,11 @@ function mockAdminDetail(overrides?: Partial<AdminScheduleDetail>): AdminSchedul
     start: '2026-09-20T14:00:00',
     end: '2026-09-20T16:00:00',
     creatorName: '홍길동',
+    creatorClubMemberId: 10,
+    creatorProfileImageUrl: 'https://img.com/host.jpg',
     code: 1234,
     totalAttendees: 1,
-    attendees: [{ name: '김철수', department: '컴퓨터공학과', role: 'ADMIN' }],
+    attendees: [{ clubMemberId: 20, name: '김철수', department: '컴퓨터공학과', role: 'ADMIN' }],
     ...overrides,
   };
 }
@@ -206,11 +239,22 @@ describe('toUiAdminScheduleDetail', () => {
       title: '정기 모임',
       description: '어드민 설명',
       location: '공학관',
-      host: { name: '홍길동' },
+      host: { clubMemberId: 10, name: '홍길동', imageUrl: 'https://img.com/host.jpg' },
       attendeeCount: 1,
-      attendees: [{ name: '김철수', department: '컴퓨터공학과', position: '운영진' }],
+      attendees: [
+        { clubMemberId: 20, name: '김철수', department: '컴퓨터공학과', position: '운영진' },
+      ],
       clubId: 'club-1',
     });
+  });
+
+  it('주최자의 멤버 id와 사진이 null이면 비워 둔다', () => {
+    const result = toUiAdminScheduleDetail(
+      mockAdminDetail({ creatorClubMemberId: null, creatorProfileImageUrl: null }),
+      'club-1',
+    );
+
+    expect(result.host).toEqual({ name: '홍길동' });
   });
 
   it('내 출석 상태가 없어 출석 체크 영역을 표시하지 않는다', () => {
@@ -227,6 +271,8 @@ describe('toUiAdminScheduleDetail', () => {
         description: null,
         location: null,
         creatorName: null,
+        creatorClubMemberId: null,
+        creatorProfileImageUrl: null,
         code: null,
         totalAttendees: null,
         attendees: null,

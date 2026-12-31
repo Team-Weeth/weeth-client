@@ -28,6 +28,10 @@ export const adminMemberApi = {
     apiClient.get<ApiResponse<PageResponse<ClubMember>>>(`/admin/clubs/${clubId}/members`, {
       params,
     }),
+  getMember: (clubId: string, clubMemberId: number, signal?: AbortSignal) =>
+    apiClient.get<ApiResponse<ClubMember>>(`/admin/clubs/${clubId}/members/${clubMemberId}`, {
+      signal,
+    }),
   updateMemberRole: (clubId: string, clubMemberId: number, memberRole: ClubMemberRole) =>
     apiClient.patch(`/admin/clubs/${clubId}/members/${clubMemberId}/role`, { memberRole }),
   banMember: (clubId: string, clubMemberId: number) =>

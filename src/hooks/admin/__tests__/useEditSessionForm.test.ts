@@ -30,6 +30,8 @@ function createDetail(overrides: Partial<AdminScheduleDetail> = {}): AdminSchedu
     start: '2026-06-04T19:00:00',
     end: '2026-06-04T21:00:00',
     creatorName: '홍길동',
+    creatorClubMemberId: 1,
+    creatorProfileImageUrl: null,
     sessionGroupId: 1,
     recurrenceType: 'WEEKLY',
     recurrenceEndDate: '2026-06-25',
