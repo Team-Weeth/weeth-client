@@ -21,6 +21,7 @@ function CreateBoardModal({
 }: CreateBoardModalProps) {
   return (
     <BoardFormModal
+      boardId={null}
       open={open}
       onOpenChange={onOpenChange}
       title="게시판 생성"

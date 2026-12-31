@@ -1,6 +1,10 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { createEmptyScheduleForm } from '@/utils/admin/scheduleFormUtils';
+import { getScheduleDraftForm } from '@/hooks/admin/useReopenScheduleForm';
+import { getDraftKey, saveDraft } from '@/lib/draft/sessionDraft';
+import { useUserStore } from '@/stores/useUserStore';
 import { server } from '@/mocks/server';
 import { ScheduleManagementContent } from '@/components/admin/schedule/general/ScheduleManagementContent';
 import { ScheduleCalendarSection } from '@/components/admin/schedule/general/ScheduleCalendarSection';
@@ -19,7 +23,11 @@ jest.mock('@/stores', () => ({
   useUserRole: () => 'ADMIN',
 }));
 jest.mock('@/hooks/useIsMobile', () => ({ useIsMobile: () => false }));
-jest.mock('@/stores/useToastStore', () => ({ toastError: jest.fn(), toastSuccess: jest.fn() }));
+jest.mock('@/stores/useToastStore', () => ({
+  ...jest.requireActual('@/stores/useToastStore'),
+  toastError: jest.fn(),
+  toastSuccess: jest.fn(),
+}));
 jest.mock('@/hooks/useIsTablet', () => ({ useIsTablet: jest.fn(() => false) }));
 
 const mockDeleteSchedule = jest.fn();
@@ -30,8 +38,11 @@ jest.mock('@/hooks/queries/admin/useAdminScheduleQueries', () => ({
   useDeleteSchedule: () => ({ mutate: mockDeleteSchedule }),
 }));
 
+const mockSelectCardinalNumber = jest.fn();
 jest.mock('@/hooks/useCardinalSelector', () => ({
   useCardinalSelector: () => ({
+    selectCardinalNumber: mockSelectCardinalNumber,
+    currentCardinalNumber: 8,
     cardinals: [],
     selectedCardinalId: null,
     setSelectedCardinalId: jest.fn(),
@@ -727,5 +738,27 @@ describe('ScheduleManagementContent (integration)', () => {
       expect(mockGoToYearMonth).toHaveBeenCalledWith(2027, 3);
       expect(screen.getByRole('heading', { name: '일정 관리' })).toBeInTheDocument();
     });
+  });
+});
+
+describe('입력 중이던 일정 생성 복원', () => {
+  afterEach(() => sessionStorage.clear());
+
+  it('작성하던 기수를 다시 선택해 다른 기수에 저장되지 않게 한다', () => {
+    useUserStore.setState({ id: 1 });
+    saveDraft(getDraftKey('target:schedule-form'), {
+      kind: 'create',
+      type: 'EVENT',
+      cardinalNumber: 7,
+    });
+    saveDraft(getDraftKey(`form:${getScheduleDraftForm('EVENT')}`), {
+      form: { ...createEmptyScheduleForm(), title: '쓰던 일정' },
+      selectedCardinal: null,
+    });
+
+    render(<ScheduleManagementContent />, { wrapper: createWrapper(createQueryClient()) });
+
+    expect(mockSelectCardinalNumber).toHaveBeenCalledWith(7);
+    expect(screen.getByDisplayValue('쓰던 일정')).toBeInTheDocument();
   });
 });

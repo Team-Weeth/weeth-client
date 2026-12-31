@@ -6,6 +6,7 @@ import { FeedbackBanner } from '@/components/mypage/feedback/FeedbackBanner';
 import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Textarea';
 import { FEEDBACK_CONTENT_MAX_LENGTH } from '@/constants/feedback';
+import { useFormDraft } from '@/hooks/draft/useFormDraft';
 import { useCreateFeedbackMutation } from '@/hooks/mutations/useCreateFeedbackMutation';
 import { cn } from '@/lib/cn';
 import { toastError } from '@/stores/useToastStore';
@@ -50,6 +51,11 @@ interface FeedbackFormProps extends Omit<React.FormHTMLAttributes<HTMLFormElemen
 function FeedbackForm({ onSubmitted, className, ...props }: FeedbackFormProps) {
   const [values, setValues] = useState<FeedbackFormValues>(INITIAL_FEEDBACK_FORM_VALUES);
   const { mutate, isPending } = useCreateFeedbackMutation();
+  useFormDraft({
+    form: 'feedback',
+    value: values.content ? values : null,
+    onRestore: setValues,
+  });
   const isSubmitDisabled = isBlankContent(values.content) || isPending;
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {

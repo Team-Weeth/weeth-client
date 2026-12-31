@@ -15,6 +15,7 @@ import {
   useDeleteClubProfileImage,
   useDeleteClubBackgroundImage,
 } from '@/hooks/mutations/admin';
+import { useFormDraft } from '@/hooks/draft/useFormDraft';
 import { useAdminClubQuery } from '@/hooks/queries/admin/useAdminClubQuery';
 import { clubInfoSchema, type ClubInfoFormData } from '@/lib/schemas/clubInfo';
 import { useSetAdminEditMode } from '@/stores';
@@ -71,6 +72,15 @@ function ClubInfoPageContent({ schoolNames }: ClubInfoPageContentProps) {
 
   const isEditMode =
     isDirty || profileImage.status !== 'unchanged' || backgroundImage.status !== 'unchanged';
+
+  const values = useWatch({ control });
+  useFormDraft({
+    form: 'club-info',
+    enabled: !!club,
+    // 이미지 미리보기는 새로고침하면 사라지는 blob 주소라 텍스트만 보존
+    value: isDirty ? values : null,
+    onRestore: (draft) => reset(draft as ClubInfoFormData, { keepDefaultValues: true }),
+  });
 
   const setAdminEditMode = useSetAdminEditMode();
 

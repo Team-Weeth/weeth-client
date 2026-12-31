@@ -1,5 +1,7 @@
 'use client';
 
+import { getScheduleDraftForm } from '@/hooks/admin/useReopenScheduleForm';
+import { useFormDraft } from '@/hooks/draft/useFormDraft';
 import { isDateRangeValid } from '@/components/admin/schedule/modal/types';
 import { useScheduleFormDraftState } from '@/hooks/admin/useScheduleFormDraft';
 import { useCardinals } from '@/hooks/queries/useCardinalsQuery';
@@ -34,6 +36,17 @@ function useCreateScheduleForm({ cardinalNumber, onClose }: UseCreateScheduleFor
   const { mutate, isPending } = useCreateSchedule();
   const { data: cardinals } = useCardinals();
 
+  const hasChanges = isFormChanged(form, initialForm) || cardinal !== cardinalNumber;
+
+  useFormDraft({
+    form: getScheduleDraftForm('EVENT'),
+    value: hasChanges ? { form, selectedCardinal } : null,
+    onRestore: (draft) => {
+      setForm(draft.form);
+      setSelectedCardinal(draft.selectedCardinal);
+    },
+  });
+
   const updateForm = (patch: Partial<ScheduleFormState>) =>
     setForm((prev) => ({ ...prev, ...patch }));
 
@@ -64,7 +77,7 @@ function useCreateScheduleForm({ cardinalNumber, onClose }: UseCreateScheduleFor
     updateForm,
     cardinal,
     setCardinal: setSelectedCardinal,
-    hasChanges: isFormChanged(form, initialForm) || cardinal !== cardinalNumber,
+    hasChanges,
     // 조회 중이거나 실패하면 undefined라 기수가 없는 것으로 보지 않음
     hasNoCardinal: cardinals?.length === 0,
     isValid,

@@ -6,6 +6,7 @@ import {
   REFRESH_COOKIE_OPTIONS,
 } from '@/lib/apis/cookies';
 import { clearAuthCookies, requestTokenRefresh, type RefreshedTokens } from '@/lib/apis/refresh';
+import { buildSessionExpiredLoginPath } from '@/lib/auth/sessionExpired';
 
 const PUBLIC_PATHS = ['/', '/login', '/terms', '/landing'];
 // /backoffice: 릴리즈 노트 작성용 백오피스. 공개 페이지(/release-notes)와 분리되어 로그인이 필요하다
@@ -14,14 +15,20 @@ const PRIVATE_PATHS = ['/hub', '/joining', '/welcome', '/backoffice'];
 // TODO: 런칭 후 PRE_LAUNCH 플래그 및 관련 분기 제거
 const PRE_LAUNCH = false;
 
-function buildLoginRedirectUrl(request: NextRequest, includeRedirect: boolean) {
+function buildLoginRedirectUrl(request: NextRequest) {
   const loginUrl = new URL('/login', request.url);
   const { pathname, search } = request.nextUrl;
-  if (includeRedirect && pathname !== '/login') {
-    const redirect = search ? `${pathname}${search}` : pathname;
-    loginUrl.searchParams.set('redirect', redirect);
-  }
+  loginUrl.searchParams.set('redirect', `${pathname}${search}`);
   return loginUrl;
+}
+
+/** apiServer와 레이아웃이 로그인 후 복귀 경로로 쓸 현재 경로를 담은 요청 헤더 */
+function buildPathHeaders(request: NextRequest) {
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set('x-pathname', request.nextUrl.pathname);
+  requestHeaders.set('x-search', request.nextUrl.search);
+  requestHeaders.delete('x-session-expired');
+  return requestHeaders;
 }
 
 export async function proxy(request: NextRequest) {
@@ -72,6 +79,10 @@ export async function proxy(request: NextRequest) {
     pathname === '/apple/oauth';
 
   if (isPublicPath) {
+    // /club/select처럼 apiServer를 쓰는 화면도 만료 시 복귀 경로 필요
+    if (pathname.startsWith('/club/')) {
+      return NextResponse.next({ request: { headers: buildPathHeaders(request) } });
+    }
     return NextResponse.next();
   }
 
@@ -100,9 +111,8 @@ export async function proxy(request: NextRequest) {
       }
     }
 
-    const requestHeaders = new Headers(request.headers);
-    requestHeaders.set('x-pathname', pathname);
-    requestHeaders.set('x-search', request.nextUrl.search);
+    const requestHeaders = buildPathHeaders(request);
+    if (refreshFailed) requestHeaders.set('x-session-expired', 'true');
 
     const response = NextResponse.next({ request: { headers: requestHeaders } });
 
@@ -124,7 +134,7 @@ export async function proxy(request: NextRequest) {
 
   // 액세스 토큰 있으면 통과
   if (hasAccessToken) {
-    return NextResponse.next();
+    return NextResponse.next({ request: { headers: buildPathHeaders(request) } });
   }
 
   // 액세스 토큰 없고 리프레시 토큰만 있을 때 → 자동 갱신
@@ -134,18 +144,19 @@ export async function proxy(request: NextRequest) {
 
     if (newTokens) {
       request.cookies.set(ACCESS_TOKEN_KEY, newTokens.accessToken);
-      const response = NextResponse.next({ request });
+      const response = NextResponse.next({ request: { headers: buildPathHeaders(request) } });
       response.cookies.set(ACCESS_TOKEN_KEY, newTokens.accessToken, ACCESS_COOKIE_OPTIONS);
       response.cookies.set(REFRESH_TOKEN_KEY, newTokens.refreshToken, REFRESH_COOKIE_OPTIONS);
       return response;
     }
 
     // 갱신 실패 → 쿠키 정리 후 원래 경로를 유지한 채 로그인 페이지로
-    return clearAuthCookies(NextResponse.redirect(buildLoginRedirectUrl(request, true)));
+    const loginPath = buildSessionExpiredLoginPath(`${pathname}${request.nextUrl.search}`);
+    return clearAuthCookies(NextResponse.redirect(new URL(loginPath, request.url)));
   }
 
   // 토큰 없음 → 로그인 페이지로
-  return NextResponse.redirect(buildLoginRedirectUrl(request, true));
+  return NextResponse.redirect(buildLoginRedirectUrl(request));
 }
 
 export const config = {

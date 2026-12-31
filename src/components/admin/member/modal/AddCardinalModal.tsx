@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 
 import AdminCheckboxIcon from '@/assets/icons/admin/ic_admin_checkbox.svg';
 import AdminCloseIcon from '@/assets/icons/admin/ic_admin_close.svg';
@@ -9,16 +9,25 @@ import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { SuffixInput } from '@/components/ui/SuffixInput';
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { useFormDraft } from '@/hooks/draft/useFormDraft';
+import { useReopenDraftForm } from '@/hooks/draft/useReopenDraftForm';
+
+const ADD_CARDINAL_DRAFT_FORM = 'cardinal-add';
 
 interface AddCardinalModalProps {
   children: ReactNode;
-  onSubmit?: (data: { cardinal: number; isCurrent: boolean }) => void;
+  /** 추가에 성공하면 `onSuccess`를 호출해야 모달이 닫힘 */
+  onSubmit?: (data: { cardinal: number; isCurrent: boolean }, onSuccess: () => void) => void;
+  isSubmitting?: boolean;
 }
 
-function AddCardinalModal({ children, onSubmit }: AddCardinalModalProps) {
+function AddCardinalModal({ children, onSubmit, isSubmitting = false }: AddCardinalModalProps) {
   const [open, setOpen] = useState(false);
   const [cardinal, setCardinal] = useState('');
   const [isCurrent, setIsCurrent] = useState(false);
+
+  // 저장 응답이 늦게 와도 그 뒤에 다시 연 모달은 닫지 않기 위한 열기 회차
+  const openSessionRef = useRef(0);
 
   const resetForm = () => {
     setCardinal('');
@@ -27,18 +36,35 @@ function AddCardinalModal({ children, onSubmit }: AddCardinalModalProps) {
 
   const handleOpenChange = (next: boolean) => {
     setOpen(next);
-    if (!next) resetForm();
+    if (next) openSessionRef.current += 1;
+    else resetForm();
   };
 
-  const isValid = cardinal !== '';
+  useReopenDraftForm({
+    owner: 'cardinal-add',
+    target: open ? true : null,
+    getFormName: () => ADD_CARDINAL_DRAFT_FORM,
+    onReopen: () => setOpen(true),
+  });
+  useFormDraft({
+    form: ADD_CARDINAL_DRAFT_FORM,
+    enabled: open,
+    value: cardinal || isCurrent ? { cardinal, isCurrent } : null,
+    onRestore: (draft) => {
+      setCardinal(draft.cardinal);
+      setIsCurrent(draft.isCurrent);
+    },
+  });
+
+  const isValid = cardinal !== '' && !isSubmitting;
 
   const handleSubmit = () => {
     if (!isValid) return;
-    onSubmit?.({
-      cardinal: Number(cardinal),
-      isCurrent,
+    // 실패하면 입력값이 남도록 성공한 뒤에만 닫음
+    const session = openSessionRef.current;
+    onSubmit?.({ cardinal: Number(cardinal), isCurrent }, () => {
+      if (openSessionRef.current === session) handleOpenChange(false);
     });
-    handleOpenChange(false);
   };
 
   return (

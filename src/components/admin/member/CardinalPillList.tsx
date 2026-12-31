@@ -33,7 +33,7 @@ function CardinalPillList({
   className,
 }: CardinalPillListProps) {
   const { ref: dragScrollRef, onMouseDown } = useDragScroll();
-  const { mutate: createCardinal } = useCreateCardinal();
+  const { mutate: createCardinal, isPending: isCreatingCardinal } = useCreateCardinal();
   const { mutate: setCurrentCardinal } = useSetCurrentCardinal();
   const sortedCardinals = [...cardinals].sort((a, b) => b.cardinalNumber - a.cardinalNumber);
   const mobileCardClassName =
@@ -105,11 +105,15 @@ function CardinalPillList({
         })}
       </div>
       <AddCardinalModal
-        onSubmit={({ cardinal, isCurrent }) =>
+        isSubmitting={isCreatingCardinal}
+        onSubmit={({ cardinal, isCurrent }, onSuccess) =>
           createCardinal(
             { cardinalNumber: cardinal, inProgress: isCurrent },
             {
-              onSuccess: () => toastSuccess('기수가 추가되었습니다.'),
+              onSuccess: () => {
+                onSuccess();
+                toastSuccess('기수가 추가되었습니다.');
+              },
               onError: (err) => {
                 if (getApiErrorCode(err) === CARDINAL_ERROR_CODE.ALREADY_EXISTS) {
                   toastError('이미 존재하는 기수입니다.');

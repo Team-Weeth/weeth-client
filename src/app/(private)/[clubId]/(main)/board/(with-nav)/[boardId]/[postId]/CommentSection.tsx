@@ -10,6 +10,7 @@ import { mapComment } from '@/lib/board';
 import { useCreateComment } from '@/hooks/board/useCreateComment';
 import { useUpdateComment } from '@/hooks/board/useUpdateComment';
 import { useDeleteComment } from '@/hooks/board/useDeleteComment';
+import { CommentDraftContext, useCommentDrafts } from '@/hooks/board/useCommentDrafts';
 import { useReplyForm } from '@/hooks/board/useReplyForm';
 import type { PostComment } from '@/types/board';
 
@@ -38,7 +39,7 @@ function CommentSection({
   );
 
   const activeEditId = useActiveEditId();
-  const { cancelEdit } = useCommentEditActions();
+  const { startEdit, cancelEdit } = useCommentEditActions();
 
   useEffect(() => {
     return () => cancelEdit();
@@ -58,11 +59,30 @@ function CommentSection({
     onNavGuardCancel,
   } = useReplyForm();
 
+  const { contextValue, discardReplies, discardAll } = useCommentDrafts((targets) => {
+    // 그 사이 삭제된 댓글을 수정 상태로 두면 닫을 입력창이 없어 다른 댓글의 답글·수정까지 막히므로 제외
+    const existingIds = new Set(
+      comments
+        .map((comment) => mapComment(comment, currentUserId))
+        .flatMap((comment) => [comment, ...comment.replies])
+        .filter((comment) => !comment.isDeleted)
+        .map((comment) => comment.id),
+    );
+    for (const target of targets) {
+      const [kind, targetId] = target.split(':');
+      const id = Number(targetId);
+      if (!existingIds.has(id)) continue;
+      if (kind === 'reply' && canComment) handleReplyToggle(id);
+      if (kind === 'edit') startEdit(id);
+    }
+  });
+
   return (
-    <>
+    <CommentDraftContext value={contextValue}>
       <div id="comments" className="self-stretch px-450 pt-200 pb-400">
         <CommentInput
           placeholder={canComment ? '댓글을 입력하세요.' : '댓글을 작성할 수 없는 게시판입니다.'}
+          draftTarget="comment"
           onSubmit={async (v, files) => createComment(v, undefined, files)}
           onValueChange={(v) => setIsCommentDirty(v.trim().length > 0)}
           disabled={!canComment}
@@ -113,16 +133,22 @@ function CommentSection({
 
       <CommentDirtyGuardDialog
         open={switchGuardOpen}
-        onConfirm={onSwitchConfirm}
+        onConfirm={() => {
+          discardReplies();
+          onSwitchConfirm();
+        }}
         onCancel={onSwitchCancel}
       />
 
       <CommentDirtyGuardDialog
         open={navGuardOpen}
-        onConfirm={onNavGuardConfirm}
+        onConfirm={() => {
+          discardAll();
+          onNavGuardConfirm();
+        }}
         onCancel={onNavGuardCancel}
       />
-    </>
+    </CommentDraftContext>
   );
 }
 

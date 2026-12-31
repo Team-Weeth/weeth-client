@@ -1,6 +1,10 @@
 'use client';
 
-import { useAddProfileFlow } from '@/hooks/mypage';
+import {
+  ADD_PROFILE_DRAFT_FORM,
+  TUTORIAL_PROFILE_DRAFT_FORM,
+  useAddProfileFlow,
+} from '@/hooks/mypage/useAddProfileFlow';
 import {
   useCreateMultiProfileMutation,
   useUpdateMultiProfileMutation,
@@ -48,6 +52,8 @@ function AddProfileModal({
     clubs.map((club) => club.clubId),
     {
       initialSelectedClubIds,
+      isOpen: open,
+      draftForm: tutorialMode ? TUTORIAL_PROFILE_DRAFT_FORM : ADD_PROFILE_DRAFT_FORM,
     },
   );
   const createMultiProfileMutation = useCreateMultiProfileMutation();
@@ -99,7 +105,7 @@ function AddProfileModal({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : handleClose())}>
       <DialogContent
         showCloseButton={false}
         className="bg-background w-[400px] max-w-[calc(100%-2rem)] rounded-xl p-400"

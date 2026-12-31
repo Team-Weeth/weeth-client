@@ -131,6 +131,7 @@ function CommentItem({
             <CommentInput
               className="animate-in fade-in mt-100 duration-150 motion-reduce:animate-none"
               defaultValue={content}
+              draftTarget={`edit:${id}`}
               placeholder="댓글을 수정하세요"
               onSubmit={handleEditSubmit}
               onSubmitSuccess={closeEditing}
@@ -209,6 +210,7 @@ function CommentItem({
         >
           <CommentInput
             placeholder="답글을 입력하세요"
+            draftTarget={`reply:${id}`}
             onSubmit={handleReplySubmit}
             onSubmitSuccess={handleReplySubmitSuccess}
             onValueChange={(v) => onReplyDirtyChange?.(v.trim().length > 0)}

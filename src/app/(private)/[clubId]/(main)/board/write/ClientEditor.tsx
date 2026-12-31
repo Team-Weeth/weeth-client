@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { CategorySelector, PostEditorShell } from '@/components/board';
+import { usePostDraft } from '@/hooks/board/usePostDraft';
 import { useWritableBoards } from '@/hooks/board/useWritableBoards';
 import { trackPostWriteStart } from '@/lib/analytics/boardEvents';
 import { usePostStore } from '@/stores/usePostStore';
@@ -27,6 +28,8 @@ export default function ClientEditor() {
   const board = usePostStore((s) => s.board);
   const setBoard = usePostStore((s) => s.setBoard);
   const reset = usePostStore((s) => s.reset);
+
+  const { draftContent, discardDraft } = usePostDraft();
 
   const hasTrackedWriteStart = useRef(false);
 
@@ -74,6 +77,8 @@ export default function ClientEditor() {
   return (
     <PostEditorShell
       align="center"
+      draftContent={draftContent}
+      onDiscardDraft={discardDraft}
       header={
         <CategorySelector items={writableItems} activeId={activeId} onItemSelect={setBoard} />
       }

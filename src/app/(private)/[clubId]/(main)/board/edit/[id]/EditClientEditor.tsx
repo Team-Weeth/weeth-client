@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 
 import { CategorySelector, PostEditorShell } from '@/components/board';
+import { usePostDraft } from '@/hooks/board/usePostDraft';
 import { useWritableBoards } from '@/hooks/board/useWritableBoards';
 import { buildEditInitialContent } from '@/lib/board/editInitialContent';
 import { usePostStore } from '@/stores/usePostStore';
@@ -17,13 +18,12 @@ function EditClientEditor({ post }: EditClientEditorProps) {
   // store 스냅샷도 같은 본문으로 잡아야 아무것도 안 바꿨을 때 변경으로 판정되지 않는다
   const initialContent = buildEditInitialContent(post.content, post.fileUrls);
 
-  useEffect(() => {
-    usePostStore.getState().initFromDetail({ ...post, content: initialContent });
-    return () => {
-      usePostStore.getState().reset();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [post.id]);
+  const { draftContent, discardDraft } = usePostDraft(() =>
+    usePostStore.getState().initFromDetail({ ...post, content: initialContent }),
+  );
+
+  // 보존본 구독이 먼저 해제돼야 하므로 usePostDraft 뒤에 선언
+  useEffect(() => () => usePostStore.getState().reset(), []);
 
   const { writableItems } = useWritableBoards();
 
@@ -36,6 +36,8 @@ function EditClientEditor({ post }: EditClientEditorProps) {
     <PostEditorShell
       align="center"
       initialContent={initialContent}
+      draftContent={draftContent}
+      onDiscardDraft={discardDraft}
       header={
         <CategorySelector items={writableItems} activeId={activeId} onItemSelect={setBoard} />
       }

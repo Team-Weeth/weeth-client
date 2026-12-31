@@ -6,6 +6,8 @@ import {
   useAdminScheduleDetail,
   useUpdateSchedule,
 } from '@/hooks/queries/admin/useAdminScheduleQueries';
+import { getScheduleDraftForm } from '@/hooks/admin/useReopenScheduleForm';
+import { useFormDraft } from '@/hooks/draft/useFormDraft';
 import { isDateRangeValid } from '@/components/admin/schedule/modal/types';
 import {
   isFormChanged,
@@ -44,6 +46,13 @@ function useEditScheduleForm({ scheduleId, onClose, onDelete }: UseEditScheduleF
   const { mutate, isPending } = useUpdateSchedule();
 
   const hasChanges = isFormChanged(form, initialForm);
+
+  useFormDraft({
+    form: getScheduleDraftForm('EVENT', scheduleId),
+    value: hasChanges ? form : null,
+    onRestore: setForm,
+  });
+
   const isValid =
     isScheduleTitleValid(form.title) &&
     isScheduleLocationValid(form.location) &&

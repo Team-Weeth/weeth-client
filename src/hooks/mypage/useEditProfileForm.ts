@@ -3,12 +3,19 @@
 import { useEffect } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useFormDraft } from '@/hooks/draft/useFormDraft';
 import { editProfileSchema, type EditProfileFormData } from '@/lib/schemas/editProfile';
 
 interface EditProfileFormValuesSource {
+  profileId?: number;
   name: string;
   description?: string;
   bio?: string | null;
+}
+
+/** 프로필 수정 폼의 보존 이름. 수정 모달을 다시 여는 화면과 공유 */
+function getEditProfileDraftForm(profileId?: number) {
+  return `profile-edit:${profileId}`;
 }
 
 function useEditProfileForm(profile: EditProfileFormValuesSource | null, enabled = true) {
@@ -24,8 +31,13 @@ function useEditProfileForm(profile: EditProfileFormValuesSource | null, enabled
     },
   });
 
-  const { control, reset } = form;
-  const name = useWatch({ control, name: 'name' }) ?? '';
+  const {
+    control,
+    reset,
+    trigger,
+    formState: { isDirty },
+  } = form;
+  const [name = '', bio = ''] = useWatch({ control, name: ['name', 'bio'] });
 
   useEffect(() => {
     if (!enabled || !profile) return;
@@ -35,6 +47,16 @@ function useEditProfileForm(profile: EditProfileFormValuesSource | null, enabled
       bio: profile.description ?? profile.bio ?? '',
     });
   }, [enabled, profile, reset]);
+
+  useFormDraft({
+    form: getEditProfileDraftForm(profile?.profileId),
+    enabled: enabled && !!profile,
+    value: isDirty ? { name, bio } : null,
+    onRestore: (draft) => {
+      reset(draft, { keepDefaultValues: true });
+      void trigger();
+    },
+  });
 
   const resetToProfile = () => {
     if (!profile) return;
@@ -52,4 +74,4 @@ function useEditProfileForm(profile: EditProfileFormValuesSource | null, enabled
   };
 }
 
-export { useEditProfileForm, type EditProfileFormValuesSource };
+export { getEditProfileDraftForm, useEditProfileForm, type EditProfileFormValuesSource };

@@ -6,6 +6,8 @@ import { useSessionMutations } from '@/hooks/admin/useSessionMutations';
 import { useAdminSessionDetail } from '@/hooks/queries/admin/useAdminScheduleQueries';
 import { RECURRENCE_PERIOD_MESSAGE } from '@/constants/admin/schedule.constants';
 import { RECURRING_SESSION_DELETE_COPY } from '@/constants/admin/session.constants';
+import { getScheduleDraftForm } from '@/hooks/admin/useReopenScheduleForm';
+import { useFormDraft } from '@/hooks/draft/useFormDraft';
 import { isDateRangeValid } from '@/components/admin/schedule/modal/types';
 import {
   isFormChanged,
@@ -128,6 +130,16 @@ function useEditSessionForm({
     isFormChanged(form, initialForm) ||
     sessionOptions.cardinal !== initialOptions.cardinal ||
     recurrenceChanged;
+
+  useFormDraft({
+    form: getScheduleDraftForm('SESSION', sessionId),
+    value: hasChanges ? { form, sessionOptions } : null,
+    onRestore: (draft) => {
+      setForm(draft.form);
+      setSessionOptions(draft.sessionOptions);
+    },
+  });
+
   const isPeriodValid =
     !recurrenceChanged || sessionOptions.recurrenceType === 'NONE' || isRecurrencePeriodValid(form);
   // 반복 설정을 바꾸지 않았으면 전송하지 않으므로 검증에서 제외 (칸이 숨겨진 동안 저장이 막히는 것도 방지)

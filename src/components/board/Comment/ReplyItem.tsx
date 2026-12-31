@@ -104,6 +104,7 @@ function ReplyItem({
             <CommentInput
               className="animate-in fade-in duration-150 motion-reduce:animate-none"
               defaultValue={content}
+              draftTarget={`edit:${id}`}
               placeholder="답글을 수정하세요"
               onSubmit={handleEditSubmit}
               onSubmitSuccess={closeEditing}

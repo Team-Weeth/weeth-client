@@ -18,9 +18,17 @@ import {
   type BoardFormMode,
 } from '@/components/admin/board/modal/constants';
 import { cn } from '@/lib/cn';
+import { useFormDraft } from '@/hooks/draft/useFormDraft';
 import { useDiscardableForm } from '@/hooks/useDiscardableForm';
 
+/** 게시판 폼의 보존 이름. 모달을 다시 여는 화면과 공유 */
+function getBoardDraftForm(boardId: number | null) {
+  return boardId === null ? 'board-create' : `board-edit:${boardId}`;
+}
+
 interface BoardFormModalProps {
+  /** 수정할 게시판. 생성이면 null */
+  boardId: number | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
@@ -33,6 +41,7 @@ interface BoardFormModalProps {
 }
 
 function BoardFormModal({
+  boardId,
   open,
   onOpenChange,
   title,
@@ -44,12 +53,27 @@ function BoardFormModal({
   onNameChange,
 }: BoardFormModalProps) {
   const discardMessages = DISCARD_MESSAGES[mode];
-  const { form, updateField, discardSource, setDiscardSource, tryClose, confirmDiscard } =
-    useDiscardableForm<BoardFormData>({
-      defaultValue: DEFAULT_FORM,
-      initialValues,
-      open,
-    });
+  const {
+    form,
+    setForm,
+    updateField,
+    hasChanges,
+    discardSource,
+    setDiscardSource,
+    tryClose,
+    confirmDiscard,
+  } = useDiscardableForm<BoardFormData>({
+    defaultValue: DEFAULT_FORM,
+    initialValues,
+    open,
+  });
+
+  useFormDraft({
+    form: getBoardDraftForm(boardId),
+    enabled: open,
+    value: hasChanges ? form : null,
+    onRestore: setForm,
+  });
 
   const [descriptionTouched, setDescriptionTouched] = useState(false);
   const [prevOpen, setPrevOpen] = useState(open);
@@ -223,5 +247,5 @@ function BoardFormModal({
   );
 }
 
-export { BoardFormModal, type BoardFormModalProps };
+export { BoardFormModal, getBoardDraftForm, type BoardFormModalProps };
 export type { BoardFormData } from '@/components/admin/board/modal/constants';

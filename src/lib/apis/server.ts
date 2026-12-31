@@ -1,7 +1,14 @@
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { API_BASE_PATH } from '@/constants/api';
-import { ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY } from './cookies';
+import { buildSessionExpiredLoginPath } from '@/lib/auth/sessionExpired';
+import {
+  ACCESS_COOKIE_OPTIONS,
+  ACCESS_TOKEN_KEY,
+  REFRESH_COOKIE_OPTIONS,
+  REFRESH_TOKEN_KEY,
+} from './cookies';
+import { isTokenRefreshRejected, requestTokenRefreshWithResponse } from './refresh';
 
 interface RequestOptions extends Omit<RequestInit, 'method' | 'body'> {
   params?: Record<string, string | number>;
@@ -38,21 +45,70 @@ function buildUrl(path: string, params?: Record<string, string | number>): strin
   return url;
 }
 
-async function redirectToRefresh(): Promise<never> {
+async function getRequestPath(): Promise<string> {
   const headerStore = await headers();
   const pathname = headerStore.get('x-pathname') ?? '/hub';
   const search = headerStore.get('x-search') ?? '';
-  const redirectPath = `${pathname}${search}`;
-  redirect(`/api/proxy/auth/refresh?redirect=${encodeURIComponent(redirectPath)}`);
+  return `${pathname}${search}`;
 }
 
-async function refreshTokens(cookieStore: Awaited<ReturnType<typeof cookies>>): Promise<never> {
+/** 서버 액션이 끝난 뒤의 렌더 단계는 쿠키를 쓸 수 없으므로, 토큰을 교체하기 전에 같은 값을 써서 확인 */
+function canWriteCookies(
+  cookieStore: Awaited<ReturnType<typeof cookies>>,
+  refreshToken: string,
+): boolean {
+  try {
+    cookieStore.set(REFRESH_TOKEN_KEY, refreshToken, REFRESH_COOKIE_OPTIONS);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 서버 액션 안에서 토큰 갱신. 서버 컴포넌트와 달리 쿠키를 쓸 수 있어 화면 이동 없이 처리
+ * - 갱신 라우트로 redirect하면 성공해도 화면이 다시 마운트돼 작성 중이던 입력값 유실
+ */
+async function refreshInServerAction(
+  cookieStore: Awaited<ReturnType<typeof cookies>>,
+  refreshToken: string,
+): Promise<void> {
+  const result = await requestTokenRefreshWithResponse(refreshToken);
+
+  if (result?.tokens) {
+    cookieStore.set(ACCESS_TOKEN_KEY, result.tokens.accessToken, ACCESS_COOKIE_OPTIONS);
+    cookieStore.set(REFRESH_TOKEN_KEY, result.tokens.refreshToken, REFRESH_COOKIE_OPTIONS);
+    return;
+  }
+
+  if (isTokenRefreshRejected(result)) {
+    cookieStore.delete(ACCESS_TOKEN_KEY);
+    cookieStore.delete(REFRESH_TOKEN_KEY);
+    redirect(buildSessionExpiredLoginPath(await getRequestPath()));
+  }
+
+  throw new ApiError(502, 0, 'Token refresh unavailable');
+}
+
+async function refreshTokens(cookieStore: Awaited<ReturnType<typeof cookies>>): Promise<void> {
+  const redirectPath = await getRequestPath();
+  const requestHeaders = await headers();
   const refreshToken = cookieStore.get(REFRESH_TOKEN_KEY)?.value;
 
   if (!refreshToken) {
-    redirect('/login');
+    // 처음부터 로그인하지 않은 방문자는 만료 안내 대상에서 제외
+    const hadSession =
+      cookieStore.has(ACCESS_TOKEN_KEY) || requestHeaders.get('x-session-expired') === 'true';
+    redirect(
+      hadSession
+        ? buildSessionExpiredLoginPath(redirectPath)
+        : `/login?redirect=${encodeURIComponent(redirectPath)}`,
+    );
   }
-  return redirectToRefresh();
+  if (requestHeaders.has('next-action') && canWriteCookies(cookieStore, refreshToken)) {
+    return refreshInServerAction(cookieStore, refreshToken);
+  }
+  redirect(`/api/proxy/auth/refresh?redirect=${encodeURIComponent(redirectPath)}`);
 }
 
 async function request<T>(
@@ -70,8 +126,9 @@ async function request<T>(
 
   // If only the refresh token remains, refresh first so the initial SSR request
   // doesn't incur an avoidable 401 -> retry round trip.
-  if (!accessToken && refreshToken) {
+  if (!accessToken && refreshToken && !_retried) {
     await refreshTokens(cookieStore);
+    return request<T>(method, path, body, options, true);
   }
 
   const { params, ...fetchOptions } = options;
@@ -92,7 +149,7 @@ async function request<T>(
 
   if (response.status === 401) {
     if (_retried) {
-      redirect('/login');
+      redirect(buildSessionExpiredLoginPath(await getRequestPath()));
     }
 
     await refreshTokens(cookieStore);

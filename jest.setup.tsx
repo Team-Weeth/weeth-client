@@ -15,6 +15,7 @@ jest.mock('next/navigation', () => {
     refresh: jest.fn(),
   };
   return {
+    redirect: jest.fn(),
     useRouter: () => routerInstance,
     useParams: jest.fn(() => ({ clubId: 'test-club-id' })),
     usePathname: jest.fn(() => '/'),

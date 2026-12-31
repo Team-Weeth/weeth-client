@@ -7,6 +7,7 @@ import { ClubErrorPage } from '@/components/auth/invite/ClubErrorPage';
 import { DevFlagPanelSlot } from '@/components/dev/DevFlagPanelSlot';
 import { ApiError, apiServer } from '@/lib/apis/server';
 import { ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY } from '@/lib/apis/cookies';
+import { buildSessionExpiredLoginPath } from '@/lib/auth/sessionExpired';
 import type { Club } from '@/types';
 
 export async function generateMetadata({
@@ -61,8 +62,12 @@ export default async function ClubLayout({ children, params }: ClubLayoutProps) 
     const headerStore = await headers();
     const pathname = headerStore.get('x-pathname') ?? `/${clubId}/home`;
     const search = headerStore.get('x-search') ?? '';
-    const redirect = encodeURIComponent(`${pathname}${search}`);
-    return <ClubAccessPage club={club} loginHref={`/login?redirect=${redirect}`} />;
+    const redirectPath = `${pathname}${search}`;
+    const loginHref =
+      headerStore.get('x-session-expired') === 'true'
+        ? buildSessionExpiredLoginPath(redirectPath)
+        : `/login?redirect=${encodeURIComponent(redirectPath)}`;
+    return <ClubAccessPage club={club} loginHref={loginHref} />;
   }
 
   try {

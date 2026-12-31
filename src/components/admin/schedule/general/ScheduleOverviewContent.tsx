@@ -29,6 +29,10 @@ import { useCollapsedSessionGroups } from '@/hooks/admin/useCollapsedSessionGrou
 import { useMonthNavigator } from '@/hooks/useMonthNavigator';
 import { useCardinalSelector } from '@/hooks/useCardinalSelector';
 import {
+  useReopenScheduleForm,
+  type ScheduleFormTarget,
+} from '@/hooks/admin/useReopenScheduleForm';
+import {
   createScheduleFormDraftStore,
   ScheduleFormDraftContext,
 } from '@/hooks/admin/useScheduleFormDraft';
@@ -78,7 +82,13 @@ const FILTER_CHIPS: { key: ScheduleType; label: string }[] = [
 function ScheduleOverviewContent() {
   const router = useRouter();
   const initialYearMonth = parseYearMonthParams(useSearchParams());
-  const { cardinals, activeCardinal, setSelectedCardinalId } = useCardinalSelector();
+  const {
+    cardinals,
+    setSelectedCardinalId,
+    activeCardinal,
+    selectCardinalNumber,
+    currentCardinalNumber,
+  } = useCardinalSelector();
 
   const {
     year: currentYear,
@@ -112,6 +122,32 @@ function ScheduleOverviewContent() {
     target: AdminSession | AdminSessionGroup;
     parentGroup?: AdminSessionGroup;
   } | null>(null);
+
+  const getFormTarget = (): ScheduleFormTarget | null => {
+    if (isCreateOpen) {
+      return { kind: 'create', type: createType, cardinalNumber: currentCardinalNumber };
+    }
+    if (editTarget) return { kind: 'schedule', schedule: editTarget };
+    if (editSessionTarget) {
+      return {
+        kind: 'session',
+        session: editSessionTarget.target,
+        parentGroup: editSessionTarget.parentGroup,
+      };
+    }
+    return null;
+  };
+
+  useReopenScheduleForm(getFormTarget(), (target) => {
+    if (target.kind === 'create') {
+      selectCardinalNumber(target.cardinalNumber);
+      setCreateType(target.type);
+      setIsCreateOpen(true);
+      return;
+    }
+    if (target.kind === 'schedule') setEditTarget(target.schedule);
+    else setEditSessionTarget({ target: target.session, parentGroup: target.parentGroup });
+  });
 
   const {
     data: monthly,

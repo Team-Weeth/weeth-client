@@ -29,6 +29,10 @@ import {
 } from '@/hooks/admin/useScheduleFormDraft';
 import { useIsScheduleFormInPage } from '@/hooks/admin/useScheduleFormPresentation';
 import { useIsTablet } from '@/hooks/useIsTablet';
+import {
+  useReopenScheduleForm,
+  type ScheduleFormTarget,
+} from '@/hooks/admin/useReopenScheduleForm';
 import { useSessionMutations } from '@/hooks/admin/useSessionMutations';
 import {
   useAdminCalendarSchedules,
@@ -73,8 +77,14 @@ function toAdminSession(schedule: Schedule, isRecurring: boolean): AdminSession 
 
 function ScheduleManagementContent() {
   const clubId = useClubId();
-  const { cardinals, selectedCardinalId, setSelectedCardinalId, activeCardinal } =
-    useCardinalSelector();
+  const {
+    cardinals,
+    selectedCardinalId,
+    setSelectedCardinalId,
+    activeCardinal,
+    selectCardinalNumber,
+    currentCardinalNumber,
+  } = useCardinalSelector();
   const { year, month, prev, next, goToToday, goToYearMonth } = useMonthNavigator();
 
   const [searchValue, setSearchValue] = useState('');
@@ -104,6 +114,25 @@ function ScheduleManagementContent() {
   const detailModalTarget = useLastTarget(detailTarget);
   const editModalTarget = useLastTarget(editTarget);
   const isMobileDetailOpen = detailTarget !== null && !isTablet;
+
+  const getFormTarget = (): ScheduleFormTarget | null => {
+    if (isCreateOpen) {
+      return { kind: 'create', type: createType, cardinalNumber: currentCardinalNumber };
+    }
+    if (editTarget) return { kind: 'schedule', schedule: editTarget, parentGroup };
+    return null;
+  };
+
+  useReopenScheduleForm(getFormTarget(), (target) => {
+    if (target.kind === 'create') {
+      selectCardinalNumber(target.cardinalNumber);
+      setCreateType(target.type);
+      setIsCreateOpen(true);
+    } else if (target.kind === 'schedule') {
+      setParentGroup(target.parentGroup);
+      setEditTarget(target.schedule);
+    }
+  });
 
   const cardinalNumber = selectedCardinalId !== null ? activeCardinal?.cardinalNumber : undefined;
   const {

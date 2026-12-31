@@ -11,15 +11,22 @@ import { cn } from '@/lib/cn';
 import type { PenaltyMember, PenaltyRecord } from '@/types/admin/penalty';
 import { formatCardinalLabel, getVisibleMemberCardinals } from '@/utils/admin/memberTableUtils';
 import { PenaltyCountSummary } from './PenaltyCountSummary';
-import { PenaltyRecordTable } from './PenaltyRecordTable';
+import { PenaltyRecordTable, type PenaltyRecordTableProps } from './PenaltyRecordTable';
+
+/** 내역 수정 폼의 보존 이름. 상세 모달을 다시 여는 화면과 공유 */
+function getPenaltyRecordDraftForm(memberId: string) {
+  return `penalty-record:${memberId}`;
+}
 
 interface PenaltyDetailModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   member: PenaltyMember | null;
   records: PenaltyRecord[];
+  isRecordsLoaded?: boolean;
   cardinalNumber: number | null;
-  onUpdateRecord?: (record: PenaltyRecord, next: { reason: string }) => void;
+  onUpdateRecord?: PenaltyRecordTableProps['onUpdate'];
+  isUpdatingRecord?: boolean;
   onDeleteRecord?: (record: PenaltyRecord) => void;
 }
 
@@ -28,8 +35,10 @@ function PenaltyDetailModal({
   onOpenChange,
   member,
   records,
+  isRecordsLoaded,
   cardinalNumber,
   onUpdateRecord,
+  isUpdatingRecord,
   onDeleteRecord,
 }: PenaltyDetailModalProps) {
   if (!member) return null;
@@ -59,7 +68,10 @@ function PenaltyDetailModal({
           />
           <PenaltyRecordTable
             records={cardinalRecords}
+            isLoaded={isRecordsLoaded}
+            draftForm={getPenaltyRecordDraftForm(member.id)}
             onUpdate={onUpdateRecord}
+            isUpdating={isUpdatingRecord}
             onDelete={onDeleteRecord}
           />
         </div>
@@ -115,4 +127,4 @@ function PenaltyMemberSummary({ member }: { member: PenaltyMember }) {
   );
 }
 
-export { PenaltyDetailModal, type PenaltyDetailModalProps };
+export { getPenaltyRecordDraftForm, PenaltyDetailModal, type PenaltyDetailModalProps };

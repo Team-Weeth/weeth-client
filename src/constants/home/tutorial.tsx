@@ -118,3 +118,6 @@ export {
   getHomeTutorialVariantByRole,
 };
 export type { HomeTutorialSlide, HomeTutorialVariant };
+
+/** 튜토리얼에서 연 프로필 추가 모달의 보존 이름. FAB은 이 모달을 늦게 마운트하므로 함께 사용 */
+export const HOME_PROFILE_ADD_DRAFT_OWNER = 'home-profile-add';

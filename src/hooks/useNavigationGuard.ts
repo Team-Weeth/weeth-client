@@ -3,8 +3,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
+import { isLeavingForSessionExpired } from '@/lib/auth/sessionExpired';
+import { hasUnsavedDraft } from '@/lib/draft/sessionDraft';
+
 interface UseNavigationGuardOptions {
   enabled: boolean;
+  /** 입력값이 보존되는 화면 여부. 로그인 만료로 이동할 때 이탈 경고 생략 */
+  isDraftPreserved?: boolean;
 }
 
 const GUARD_STATE = { __navigationGuard: true } as const;
@@ -20,7 +25,7 @@ function isGuardEntry() {
  *
  * 반환값의 open / onConfirm / onCancel 을 AlertDialog에 바인딩하여 사용.
  */
-function useNavigationGuard({ enabled }: UseNavigationGuardOptions) {
+function useNavigationGuard({ enabled, isDraftPreserved = false }: UseNavigationGuardOptions) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const enabledRef = useRef(enabled);
@@ -31,9 +36,12 @@ function useNavigationGuard({ enabled }: UseNavigationGuardOptions) {
   const resetTimerId = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasGuardEntry = useRef(false);
 
+  const isDraftPreservedRef = useRef(isDraftPreserved);
+
   useEffect(() => {
     enabledRef.current = enabled;
-  }, [enabled]);
+    isDraftPreservedRef.current = isDraftPreserved;
+  }, [enabled, isDraftPreserved]);
 
   // 네비게이션이 실제로 일어나지 않았을 경우 가드를 복원하는 안전장치
   const scheduleGuardReset = (snapshot: string) => {
@@ -90,6 +98,7 @@ function useNavigationGuard({ enabled }: UseNavigationGuardOptions) {
 
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       if (!enabledRef.current) return;
+      if (isDraftPreservedRef.current && isLeavingForSessionExpired() && !hasUnsavedDraft()) return;
       e.preventDefault();
     };
 

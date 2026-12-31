@@ -8,6 +8,8 @@ import { TransactionForm, type TransactionFormData } from './TransactionForm';
 import { useResetKeyOnOpen } from '@/hooks/useResetKeyOnOpen';
 
 interface TransactionFormModalProps {
+  /** 입력값 보존 이름 */
+  draftForm: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** 모달 제목 (예: '거래내역 추가', '거래내역 수정') */
@@ -22,6 +24,7 @@ interface TransactionFormModalProps {
 }
 
 function TransactionFormModal({
+  draftForm,
   open,
   onOpenChange,
   title,
@@ -47,6 +50,7 @@ function TransactionFormModal({
 
         <TransactionForm
           key={formKey}
+          draftForm={draftForm}
           initialValues={initialValues}
           minDate={minDate}
           maxDate={maxDate}

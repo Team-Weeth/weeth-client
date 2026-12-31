@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, usePathname } from 'next/navigation';
 import LogoInitialIcon from '@/assets/icons/logo/logo_initial_Origin.svg';
 import {
@@ -18,10 +18,12 @@ import {
   FEEDBACK_SERVICE_GUIDE_MESSAGES,
   shouldHideFeedbackFabOnMobile,
 } from '@/constants/feedback';
+import { HOME_PROFILE_ADD_DRAFT_OWNER } from '@/constants/home/tutorial';
 import { useHomeTutorial } from '@/hooks/home/useHomeTutorial';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { trackFeedbackEntryClicked, trackFeedbackOpened } from '@/lib/analytics/feedbackEvents';
 import { cn } from '@/lib/cn';
+import { getDraftKey, readDraft } from '@/lib/draft/sessionDraft';
 import { useClubFeatures } from '@/providers/club-feature-provider';
 
 interface FeedbackFabProps {
@@ -47,6 +49,16 @@ function FeedbackFabMenu({ className }: FeedbackFabProps) {
   const [tutorialMounted, setTutorialMounted] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+
+  // 튜토리얼에서 프로필을 추가하던 중이었으면 모달을 마운트해 복원
+  useEffect(() => {
+    // 홈은 HomeTutorialLauncher가 같은 모달을 항상 마운트하므로 중복 방지
+    if (pathname === `/${clubId}/home`) return;
+    if (readDraft(getDraftKey(`target:${HOME_PROFILE_ADD_DRAFT_OWNER}`)) !== null) {
+      setTutorialMounted(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 마운트 시 1회만 실행
+  }, []);
 
   const hideFab = isMobile && shouldHideFeedbackFabOnMobile(pathname, clubId);
 

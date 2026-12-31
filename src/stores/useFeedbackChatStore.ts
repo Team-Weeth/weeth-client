@@ -47,6 +47,21 @@ export const useFeedbackChatStore = create(
           false,
           'setMessageStatus',
         ),
+      markDelivered: (clubId: string, messageId: string) =>
+        set(
+          (state) => ({
+            conversations: {
+              ...state.conversations,
+              [clubId]: (state.conversations[clubId] ?? []).map((message) =>
+                message.id === messageId && message.role === 'user'
+                  ? { ...message, isDelivered: true }
+                  : message,
+              ),
+            },
+          }),
+          false,
+          'markDelivered',
+        ),
       addReply: (clubId: string, repliedMessageId: string) =>
         set(
           (state) => {
@@ -77,6 +92,7 @@ export const useFeedbackChatActions = () =>
     useShallow((store) => ({
       addUserMessage: store.addUserMessage,
       setMessageStatus: store.setMessageStatus,
+      markDelivered: store.markDelivered,
       addReply: store.addReply,
       reset: store.reset,
     })),

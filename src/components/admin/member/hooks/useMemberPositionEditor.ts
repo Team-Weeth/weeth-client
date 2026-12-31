@@ -6,6 +6,7 @@ import {
   MAX_POSITION_OPTIONS,
   MAX_POSITION_NAME_LENGTH,
 } from '@/constants/admin/memberPosition';
+import { useFormDraft } from '@/hooks/draft/useFormDraft';
 import type {
   MemberPositionEditorOptions,
   MemberPositionOption,
@@ -44,6 +45,20 @@ function useMemberPositionEditor({ initialOptions, onSave }: MemberPositionEdito
     setOptions(next);
     setSavedOptions(JSON.stringify(next));
   }
+  useFormDraft({
+    form: 'position-settings',
+    value: dirty ? options : null,
+    onRestore: (draft) => {
+      const serverIds = new Set((initialOptions ?? []).map((option) => option.id));
+      // 새 옵션의 임시 id는 다시 마운트하면 처음부터 매겨져 겹치므로 복원 전용 id로 교체
+      setOptions(
+        draft.map((option, index) =>
+          serverIds.has(option.id) ? option : { ...option, id: `restored-${index}` },
+        ),
+      );
+    },
+  });
+
   const duplicateNames =
     new Set(normalized.map((option) => option.name)).size !== normalized.length;
   // 길이도 실제로 보낼 값(다듬은 이름) 기준으로 센다. 앞뒤 공백까지 세면 서버가 받는 값과 어긋난다.

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -18,6 +18,7 @@ import {
   PENALTY_DETAIL_TABLE_COLUMNS,
   PENALTY_REASON_MAX_LENGTH,
 } from '@/constants/admin/penaltyTable.constants';
+import { useFormDraft } from '@/hooks/draft/useFormDraft';
 import { cn } from '@/lib/cn';
 import type { PenaltyRecord } from '@/types/admin/penalty';
 import { formatPenaltyDate } from '@/utils/admin/penaltyPageUtils';
@@ -31,28 +32,56 @@ interface PenaltyRecordEdit {
 
 interface PenaltyRecordTableProps extends React.HTMLAttributes<HTMLDivElement> {
   records: PenaltyRecord[];
-  onUpdate?: (record: PenaltyRecord, next: { reason: string }) => void;
+  /** 수정 중인 사유의 보존 이름. 없으면 보존하지 않음 */
+  draftForm?: string;
+  /** 내역 조회가 끝났는지 여부. 조회 전의 빈 목록을 기록 삭제로 오인하지 않기 위함 */
+  isLoaded?: boolean;
+  /** 저장에 성공하면 `onSuccess`를 호출해야 편집 행이 닫힘 */
+  onUpdate?: (record: PenaltyRecord, next: { reason: string }, onSuccess: () => void) => void;
+  isUpdating?: boolean;
   onDelete?: (record: PenaltyRecord) => void;
 }
 
 function PenaltyRecordTable({
   className,
   records,
+  draftForm,
+  isLoaded = false,
   onUpdate,
+  isUpdating = false,
   onDelete,
   ...props
 }: PenaltyRecordTableProps) {
   const [edit, setEdit] = useState<PenaltyRecordEdit | null>(null);
 
+  // 저장 응답이 늦게 와도 그 뒤에 새로 시작한 편집은 닫지 않기 위한 편집 회차
+  const editSessionRef = useRef(0);
+
+  const editingRecord = records.find((record) => record.id === edit?.id);
+
+  useFormDraft({
+    form: draftForm ?? '',
+    enabled: draftForm !== undefined,
+    value: edit && edit.reason !== editingRecord?.reason ? edit : null,
+    onRestore: setEdit,
+  });
+
+  // 수정하던 기록이 그 사이 삭제되면 취소 버튼이 없어 다른 기록도 수정할 수 없으므로 편집 종료
+  if (isLoaded && edit && !editingRecord) setEdit(null);
+
   const handleStartEdit = (record: PenaltyRecord) => {
+    editSessionRef.current += 1;
     setEdit({ id: record.id, reason: record.reason });
   };
 
   const handleSave = (record: PenaltyRecord) => {
     if (!edit) return;
 
-    onUpdate?.(record, { reason: edit.reason.trim() });
-    setEdit(null);
+    // 실패하면 입력한 사유가 남도록 성공한 뒤에만 편집 종료
+    const session = editSessionRef.current;
+    onUpdate?.(record, { reason: edit.reason.trim() }, () => {
+      if (editSessionRef.current === session) setEdit(null);
+    });
   };
 
   return (
@@ -99,6 +128,7 @@ function PenaltyRecordTable({
                   key={record.id}
                   record={record}
                   edit={edit}
+                  isSaving={isUpdating}
                   onEditChange={(next) => setEdit({ ...edit, ...next })}
                   onSave={() => handleSave(record)}
                   onCancel={() => setEdit(null)}
@@ -175,18 +205,20 @@ function PenaltyRecordReadRow({
 function PenaltyRecordEditRow({
   record,
   edit,
+  isSaving,
   onEditChange,
   onSave,
   onCancel,
 }: {
   record: PenaltyRecord;
   edit: PenaltyRecordEdit;
+  isSaving: boolean;
   onEditChange: (next: Partial<PenaltyRecordEdit>) => void;
   onSave: () => void;
   onCancel: () => void;
 }) {
   const isWarning = record.type === 'WARNING';
-  const canSave = edit.reason.trim().length > 0;
+  const canSave = edit.reason.trim().length > 0 && !isSaving;
 
   return (
     <TableRow className="[&>td]:border-line max-tablet:grid max-tablet:h-auto max-tablet:grid-cols-[auto_minmax(0,1fr)] max-tablet:gap-300 max-tablet:border-b max-tablet:border-line max-tablet:p-400 max-tablet:last:border-b-0 max-tablet:[&>td]:h-auto max-tablet:[&>td]:w-auto max-tablet:[&>td]:min-w-0 max-tablet:[&>td]:border-0 max-tablet:[&>td]:p-0 max-tablet:bg-neutral-200 h-16 border-0 hover:bg-transparent [&:last-child>td]:border-b-0 [&>td]:border-b">
@@ -200,6 +232,8 @@ function PenaltyRecordEditRow({
           autoFocus
           value={edit.reason}
           onChange={(event) => onEditChange({ reason: event.target.value })}
+          // 저장 요청에 담기지 않은 입력이 성공 후 함께 지워지지 않도록 잠금
+          readOnly={isSaving}
           maxLength={PENALTY_REASON_MAX_LENGTH}
           placeholder={`${isWarning ? '경고' : '페널티'} 사유를 작성해주세요`}
           aria-label="페널티 사유"

@@ -51,6 +51,13 @@ async function requestTokenRefreshWithResponse(
   }
 }
 
+/** 백엔드가 갱신을 거절(429 제외 4xx)했는지 여부. 5xx·네트워크 오류는 일시 장애로 보고 세션 유지 */
+function isTokenRefreshRejected(result: TokenRefreshResult | null): boolean {
+  if (!result || result.tokens) return false;
+  const { status } = result.response;
+  return status >= 400 && status < 500 && status !== 429;
+}
+
 async function requestTokenRefresh(refreshToken: string): Promise<RefreshedTokens | null> {
   const result = await requestTokenRefreshWithResponse(refreshToken);
   return result?.tokens ?? null;
@@ -64,6 +71,7 @@ function clearAuthCookies(response: NextResponse) {
 
 export {
   clearAuthCookies,
+  isTokenRefreshRejected,
   requestTokenRefresh,
   requestTokenRefreshWithResponse,
   type RefreshedTokens,

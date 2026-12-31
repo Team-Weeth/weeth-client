@@ -4,6 +4,9 @@ import { useState } from 'react';
 import { useParams } from 'next/navigation';
 import AddIcon from '@/assets/icons/add.svg';
 import DeleteIcon from '@/assets/icons/delete.svg';
+import { useReopenDraftForm } from '@/hooks/draft/useReopenDraftForm';
+import { TUTORIAL_PROFILE_DRAFT_FORM } from '@/hooks/mypage/useAddProfileFlow';
+import { HOME_PROFILE_ADD_DRAFT_OWNER } from '@/constants/home/tutorial';
 import { useHomeQuery } from '@/hooks/home';
 import { useUpdateClubProfileAssignmentsMutation } from '@/hooks/mutations/mypage/useMultiProfileMutations';
 import { useMyPageQueries } from '@/hooks/queries/mypage/useMyPageQueries';
@@ -33,6 +36,13 @@ function HomeProfileSetupModal({ open, onOpenChange }: HomeProfileSetupModalProp
   const updateAssignmentsMutation = useUpdateClubProfileAssignmentsMutation();
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
   const [addProfileModalOpen, setAddProfileModalOpen] = useState(false);
+
+  useReopenDraftForm({
+    owner: HOME_PROFILE_ADD_DRAFT_OWNER,
+    target: addProfileModalOpen ? true : null,
+    getFormName: () => TUTORIAL_PROFILE_DRAFT_FORM,
+    onReopen: () => setAddProfileModalOpen(true),
+  });
 
   const resolvedSelectedProfileId = selectedProfileId ?? String(currentProfile?.profileId ?? '');
   const handleClose = () => {
@@ -185,8 +195,9 @@ function HomeProfileSetupModal({ open, onOpenChange }: HomeProfileSetupModalProp
         </DialogContent>
       </Dialog>
 
+      {/* 로그인 후 바로 다시 열리면 수정할 프로필을 알기 전이라 새 프로필이 생성되므로 조회가 끝난 뒤 표시 */}
       <AddProfileModal
-        open={addProfileModalOpen}
+        open={addProfileModalOpen && !summaryQuery.isPending}
         onOpenChange={setAddProfileModalOpen}
         tutorialMode
         initialSelectedClubIds={[clubId]}

@@ -7,22 +7,24 @@ import {
   ACCESS_COOKIE_OPTIONS,
   REFRESH_COOKIE_OPTIONS,
 } from '@/lib/apis/cookies';
-import { clearAuthCookies, requestTokenRefreshWithResponse } from '@/lib/apis/refresh';
+import {
+  clearAuthCookies,
+  isTokenRefreshRejected,
+  requestTokenRefreshWithResponse,
+} from '@/lib/apis/refresh';
+import { isSafeRedirectPath } from '@/lib/auth/redirectPaths';
+import { buildSessionExpiredLoginPath } from '@/lib/auth/sessionExpired';
 
-function buildLoginResponse(appUrl: string, redirectPath?: string) {
-  const loginUrl = new URL('/login', appUrl);
-  if (redirectPath) {
-    loginUrl.searchParams.set('redirect', redirectPath);
-  }
-  return clearAuthCookies(NextResponse.redirect(loginUrl));
+function buildLoginResponse(appUrl: string, redirectPath: string) {
+  return clearAuthCookies(
+    NextResponse.redirect(new URL(buildSessionExpiredLoginPath(redirectPath), appUrl)),
+  );
 }
 
 export async function POST() {
   try {
     if (!API_BASE_PATH) {
-      return clearAuthCookies(
-        NextResponse.json({ error: 'API URL not configured' }, { status: 500 }),
-      );
+      return NextResponse.json({ error: 'API URL not configured' }, { status: 500 });
     }
 
     const cookieStore = await cookies();
@@ -34,12 +36,11 @@ export async function POST() {
 
     const refreshResult = await requestTokenRefreshWithResponse(refreshToken);
 
-    if (!refreshResult) {
-      return clearAuthCookies(NextResponse.json({ error: 'Refresh failed' }, { status: 401 }));
-    }
-
-    if (!refreshResult.tokens) {
-      return clearAuthCookies(NextResponse.json({ error: 'Refresh failed' }, { status: 401 }));
+    // 백엔드 일시 장애로 로그아웃되지 않도록 401과 쿠키 삭제는 거절된 경우에만 적용
+    if (!refreshResult?.tokens) {
+      return isTokenRefreshRejected(refreshResult)
+        ? clearAuthCookies(NextResponse.json({ error: 'Refresh failed' }, { status: 401 }))
+        : NextResponse.json({ error: 'Refresh unavailable' }, { status: 502 });
     }
 
     cookieStore.set(ACCESS_TOKEN_KEY, refreshResult.tokens.accessToken, ACCESS_COOKIE_OPTIONS);
@@ -48,17 +49,14 @@ export async function POST() {
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('[refresh-route][POST] unexpected error', error);
-    return clearAuthCookies(NextResponse.json({ error: 'Internal server error' }, { status: 500 }));
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
 
 export async function GET(request: NextRequest) {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? request.nextUrl.origin;
   const redirectPath = request.nextUrl.searchParams.get('redirect');
-  const safeRedirect =
-    redirectPath && redirectPath.startsWith('/') && !redirectPath.startsWith('//')
-      ? redirectPath
-      : '/hub';
+  const safeRedirect = isSafeRedirectPath(redirectPath) ? redirectPath : '/hub';
 
   try {
     if (!API_BASE_PATH) {

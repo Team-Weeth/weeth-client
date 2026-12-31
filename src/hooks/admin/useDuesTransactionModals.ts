@@ -6,6 +6,7 @@ import {
   useDeleteTransaction,
   useUpdateTransaction,
 } from '@/hooks/mutations/admin/useAdminDuesMutations';
+import { useReopenDraftForm } from '@/hooks/draft/useReopenDraftForm';
 import { toastError, toastSuccess } from '@/stores/useToastStore';
 import { toDateInputValue } from '@/utils/shared/date';
 import type { DuesTransaction, TransactionItem } from '@/types/admin/dues';
@@ -42,9 +43,24 @@ function detailToTransactionDetail(detail: TransactionItem): TransactionDetail {
   };
 }
 
+/** 거래내역 폼의 보존 이름. 추가는 null */
+function getTransactionDraftForm(transactionId: number | null) {
+  return transactionId === null ? 'transaction-add' : `transaction-edit:${transactionId}`;
+}
+
+/** 수정 중이던 거래. 추가는 null */
+interface TransactionDraftTarget {
+  /** 작성하던 장부의 기수. 다른 기수의 장부에 저장하지 않기 위함 */
+  cardinalNumber: number | null;
+  transaction: DuesTransaction | null;
+  values?: Partial<TransactionFormData>;
+}
+
 interface UseDuesTransactionModalsParams {
   clubId: string;
   accountId: number | null;
+  cardinalNumber: number | null;
+  onCardinalRestore: (cardinalNumber: number) => void;
   /** 총 회비 등록 시작 월 (YYYY-MM). 거래 일자 최소값 계산에 사용. */
   startYearMonth?: string;
 }
@@ -53,6 +69,8 @@ interface UseDuesTransactionModalsParams {
 function useDuesTransactionModals({
   clubId,
   accountId,
+  cardinalNumber,
+  onCardinalRestore,
   startYearMonth,
 }: UseDuesTransactionModalsParams) {
   const [addOpen, setAddOpen] = useState(false);
@@ -60,6 +78,30 @@ function useDuesTransactionModals({
   const [editOpen, setEditOpen] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<DuesTransaction | null>(null);
   const [editingValues, setEditingValues] = useState<Partial<TransactionFormData>>();
+
+  const getDraftTarget = (): TransactionDraftTarget | null => {
+    if (addOpen) return { cardinalNumber, transaction: null };
+    if (editOpen) {
+      return { cardinalNumber, transaction: selectedTransaction, values: editingValues };
+    }
+    return null;
+  };
+
+  useReopenDraftForm({
+    owner: 'transaction',
+    target: getDraftTarget(),
+    getFormName: ({ transaction }) => getTransactionDraftForm(transaction?.id ?? null),
+    onReopen: ({ cardinalNumber: draftCardinalNumber, transaction, values }) => {
+      if (draftCardinalNumber !== null) onCardinalRestore(draftCardinalNumber);
+      if (!transaction) {
+        setAddOpen(true);
+        return;
+      }
+      setSelectedTransaction(transaction);
+      setEditingValues(values);
+      setEditOpen(true);
+    },
+  });
 
   // 잔액 부족 등 실패 메시지는 모달이 닫히기 전에 폼 내부에 인라인으로 노출,
   // create/update는 mutateAsync로 에러를 폼까지 전달
@@ -155,6 +197,7 @@ function useDuesTransactionModals({
     setDetailOpen,
     openDetailModal,
     selectedDetail,
+    selectedTransactionId: selectedTransaction?.id ?? null,
     deleteSelected,
     editOpen,
     setEditOpen,
@@ -164,4 +207,4 @@ function useDuesTransactionModals({
   };
 }
 
-export { useDuesTransactionModals };
+export { getTransactionDraftForm, useDuesTransactionModals };

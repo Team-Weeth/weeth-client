@@ -7,27 +7,52 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel } from '@/components/
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CardinalDropdown } from '@/components/admin/CardinalDropdown';
+import { useFormDraft } from '@/hooks/draft/useFormDraft';
 import { useNavigationGuard } from '@/hooks/useNavigationGuard';
 import { useCardinalSelector } from '@/hooks/useCardinalSelector';
 import { useFlattenedSessions } from '@/hooks/admin';
 import { formatKoreanDate } from '@/lib/formatTime';
 
 import { AttendanceSessionCard } from './AttendanceSessionCard';
+import type { AttendanceEdit } from './useAttendanceCard';
 
 function AttendancePageContent() {
-  const { cardinals, setSelectedCardinalId, activeCardinal } = useCardinalSelector();
-  const [dirtyCardIds, setDirtyCardIds] = useState<Set<number>>(new Set());
+  const {
+    cardinals,
+    setSelectedCardinalId,
+    selectCardinalNumber,
+    currentCardinalNumber,
+    activeCardinal,
+  } = useCardinalSelector();
+  // 세션별로 저장하지 않은 변경 목록
+  const [edits, setEdits] = useState<Record<number, AttendanceEdit[]>>({});
+  // 복원하면 카드를 다시 마운트해 수정 상태로 시작
+  const [restoreCount, setRestoreCount] = useState(0);
   const [pendingCardinalId, setPendingCardinalId] = useState<number | null>(null);
   const [cardinalDialogOpen, setCardinalDialogOpen] = useState(false);
 
-  const isDirty = dirtyCardIds.size > 0;
-  const { open, onConfirm, onCancel } = useNavigationGuard({ enabled: isDirty });
+  const isDirty = Object.keys(edits).length > 0;
+  const { open, onConfirm, onCancel } = useNavigationGuard({
+    enabled: isDirty,
+    isDraftPreserved: true,
+  });
 
-  const handleDirtyChange = (sessionId: number, dirty: boolean) => {
-    setDirtyCardIds((prev) => {
-      const next = new Set(prev);
-      if (dirty) next.add(sessionId);
-      else next.delete(sessionId);
+  useFormDraft({
+    form: 'attendance',
+    // 다른 탭에서 기수를 바꿨어도 수정하던 세션이 보이도록 기수도 함께 보존
+    value: isDirty ? { edits, cardinalNumber: currentCardinalNumber } : null,
+    onRestore: (draft) => {
+      selectCardinalNumber(draft.cardinalNumber);
+      setEdits(draft.edits);
+      setRestoreCount((count) => count + 1);
+    },
+  });
+
+  const handleEditsChange = (sessionId: number, sessionEdits: AttendanceEdit[]) => {
+    setEdits((prev) => {
+      const next = { ...prev };
+      if (sessionEdits.length > 0) next[sessionId] = sessionEdits;
+      else delete next[sessionId];
       return next;
     });
   };
@@ -42,7 +67,7 @@ function AttendancePageContent() {
   };
 
   const confirmCardinalChange = () => {
-    setDirtyCardIds(new Set());
+    setEdits({});
     setCardinalDialogOpen(false);
     if (pendingCardinalId !== null) {
       setSelectedCardinalId(pendingCardinalId);
@@ -95,7 +120,7 @@ function AttendancePageContent() {
               const isTarget = session.id === targetSessionId;
               return (
                 <div
-                  key={session.id}
+                  key={`${session.id}-${restoreCount}`}
                   ref={isTarget ? targetCardRef : undefined}
                   className="scroll-mt-400"
                 >
@@ -105,7 +130,8 @@ function AttendancePageContent() {
                     title={session.title}
                     isCurrentWeek={session.isCurrentWeek}
                     defaultExpanded={isTarget}
-                    onDirtyChange={handleDirtyChange}
+                    initialEdits={edits[session.id]}
+                    onEditsChange={handleEditsChange}
                   />
                 </div>
               );

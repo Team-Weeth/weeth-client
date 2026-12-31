@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import type { AttendanceMember } from '@/types/admin/attendance';
 import { cn } from '@/lib/cn';
 
-import { useAttendanceCard } from './useAttendanceCard';
+import { useAttendanceCard, type AttendanceEdit } from './useAttendanceCard';
 import { AttendanceMemberRow } from './AttendanceMemberRow';
 import { AttendanceTableRow } from './AttendanceTableRow';
 
@@ -21,8 +21,9 @@ interface AttendanceCardProps extends React.HTMLAttributes<HTMLDivElement> {
   title: string;
   isCurrentWeek?: boolean;
   members: AttendanceMember[];
-  onSave?: (updates: { id: number; status: 'ATTEND' | 'ABSENT' }[]) => void | Promise<void>;
-  onDirtyChange?: (dirty: boolean) => void;
+  onSave?: (updates: AttendanceEdit[]) => void | Promise<void>;
+  onEditsChange?: (edits: AttendanceEdit[]) => void;
+  initialEdits?: AttendanceEdit[];
   onExpand?: () => void;
   isSaving?: boolean;
   isMembersLoading?: boolean;
@@ -36,7 +37,8 @@ function AttendanceCard({
   isCurrentWeek,
   members,
   onSave,
-  onDirtyChange,
+  onEditsChange,
+  initialEdits,
   onExpand,
   isSaving = false,
   isMembersLoading = false,
@@ -57,7 +59,7 @@ function AttendanceCard({
     saveEdit,
     toggleStatus,
     getEditStatus,
-  } = useAttendanceCard({ members, onSave, onDirtyChange, defaultExpanded });
+  } = useAttendanceCard({ members, onSave, onEditsChange, initialEdits, defaultExpanded });
 
   const handleExpand = () => {
     onExpand?.();

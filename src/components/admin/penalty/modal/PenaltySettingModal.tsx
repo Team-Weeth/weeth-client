@@ -8,7 +8,10 @@ import { SCHEDULE_MODAL_FOOTER_CLASS } from '@/components/admin/schedule/modal/c
 import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Textarea';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { useFormDraft } from '@/hooks/draft/useFormDraft';
 import { PENALTY_GUIDE_MAX_LENGTH } from '@/constants/admin/penaltyTable.constants';
+
+const PENALTY_SETTING_DRAFT_FORM = 'penalty-setting';
 
 interface PenaltySettingModalProps {
   open: boolean;
@@ -42,6 +45,12 @@ function PenaltySettingForm({
   onClose: () => void;
 }) {
   const [draft, setDraft] = useState(guide);
+
+  useFormDraft({
+    form: PENALTY_SETTING_DRAFT_FORM,
+    value: draft !== guide ? draft : null,
+    onRestore: setDraft,
+  });
 
   const trimmed = draft.trim();
 
@@ -91,4 +100,4 @@ function PenaltySettingForm({
   );
 }
 
-export { PenaltySettingModal, type PenaltySettingModalProps };
+export { PENALTY_SETTING_DRAFT_FORM, PenaltySettingModal, type PenaltySettingModalProps };
