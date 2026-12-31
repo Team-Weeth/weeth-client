@@ -50,6 +50,7 @@ const FORMS: [string, ReactElement][] = [
       isRecurring
       isChildOfRecurringGroup
       groupId={5}
+      recurrenceType="WEEKLY"
       canChangeRecurrenceType
       onClose={onClose}
     />,

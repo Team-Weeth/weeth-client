@@ -80,6 +80,7 @@ function renderPage(
       isRecurring
       isChildOfRecurringGroup={false}
       groupId={1}
+      recurrenceType="WEEKLY"
       canChangeRecurrenceType
       onClose={jest.fn()}
       {...props}
@@ -211,5 +212,15 @@ describe('MobileSessionEditPage', () => {
     await user.click(await screen.findByRole('menuitem', { name: '삭제하기' }));
 
     expect(state.setDeleteConfirmOpen).toHaveBeenCalledWith(true);
+  });
+
+  it('이후 모두에 저장할 수 없으면 저장 범위 선택에 이유를 보여주고 해당 선택지를 뺀다', () => {
+    renderPage({ saveConfirmOpen: true, saveAllError: '7일보다 짧아야 합니다.' });
+
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('7일보다 짧아야 합니다.');
+    expect(screen.getByRole('button', { name: '이 세션 일정만 저장' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: '이후 모든 세션 일정에 대해 저장' }),
+    ).not.toBeInTheDocument();
   });
 });

@@ -4,7 +4,7 @@ import { MobileScheduleCreatePage } from '@/components/admin/schedule/general/Mo
 import { adminScheduleApi } from '@/lib/apis/adminSchedule';
 import { useTourStore } from '@/stores/useTourStore';
 import { createQueryClient, createWrapper } from '@/test-utils/query';
-import { toDateInputValue } from '@/utils/shared/date';
+import { formatDateDisplay, toDateInputValue } from '@/utils/shared/date';
 import type { ScheduleType } from '@/types/admin/schedule';
 
 let mockCardinals = [{ id: 1, cardinalNumber: 7 }];
@@ -160,5 +160,28 @@ describe('MobileScheduleCreatePage (integration)', () => {
     unmount();
     expect(useTourStore.getState().openModals).toHaveLength(0);
     expect(useTourStore.getState().contexts).toEqual([]);
+  });
+
+  it('세션 기간이 반복 주기 이상이면 종료 일자 아래에 이유를 표시하고 저장을 막는다', async () => {
+    const { user } = renderPage('SESSION');
+
+    await user.type(titleInput(), '7기 정기 모임');
+    await user.click(screen.getByRole('button', { name: '기수 선택' }));
+    await user.click(await screen.findByRole('menuitem', { name: '7기' }));
+    const today = formatDateDisplay(toDateInputValue());
+    await user.click(screen.getAllByRole('button', { name: today })[1]);
+    await user.click(await screen.findByRole('button', { name: '다음' }));
+    await user.click(screen.getByRole('button', { name: '15' }));
+    await user.click(screen.getByRole('button', { name: '반복 설정 안 함' }));
+    await user.click(await screen.findByRole('menuitem', { name: '매일' }));
+
+    expect(
+      screen.getByText('매일 반복하려면 시작부터 종료까지 24시간보다 짧아야 합니다.'),
+    ).toBeInTheDocument();
+    expect(saveButton()).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: '반복 설정 매일' }));
+    await user.click(await screen.findByRole('menuitem', { name: '안 함' }));
+    expect(saveButton()).toBeEnabled();
   });
 });

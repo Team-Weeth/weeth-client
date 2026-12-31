@@ -1,4 +1,9 @@
-import { countRecurringSessions, resolveSessionEditContext } from '@/utils/admin/scheduleFormUtils';
+import {
+  countRecurringSessions,
+  createEmptyScheduleForm,
+  getRecurrencePeriodError,
+  resolveSessionEditContext,
+} from '@/utils/admin/scheduleFormUtils';
 import type { AdminSession, AdminSessionGroup, SessionRecurrenceType } from '@/types/admin/session';
 
 function createSession(overrides: Partial<AdminSession> = {}): AdminSession {
@@ -39,6 +44,7 @@ describe('resolveSessionEditContext', () => {
       isRecurring: true,
       isChildOfRecurringGroup: false,
       groupId: 1,
+      recurrenceType: 'WEEKLY',
       canChangeRecurrenceType: true,
     });
   });
@@ -50,6 +56,7 @@ describe('resolveSessionEditContext', () => {
       isRecurring: true,
       isChildOfRecurringGroup: true,
       groupId: 1,
+      recurrenceType: 'WEEKLY',
       canChangeRecurrenceType: false,
     });
   });
@@ -60,6 +67,7 @@ describe('resolveSessionEditContext', () => {
       isRecurring: false,
       isChildOfRecurringGroup: false,
       groupId: null,
+      recurrenceType: 'NONE',
       canChangeRecurrenceType: true,
     });
   });
@@ -71,6 +79,27 @@ describe('resolveSessionEditContext', () => {
 
   it('회차가 없는 그룹이면 대상 세션이 없다', () => {
     expect(resolveSessionEditContext(createGroup({ sessions: [] })).sessionId).toBeNull();
+  });
+});
+
+describe('getRecurrencePeriodError', () => {
+  it.each<[SessionRecurrenceType, string, string, boolean]>([
+    ['DAILY', '2026-12-18T22:00', '2026-12-19T02:00', false],
+    ['DAILY', '2026-12-18T14:00', '2026-12-19T13:55', false],
+    ['DAILY', '2026-12-18T14:00', '2026-12-19T14:00', true],
+    ['WEEKLY', '2026-12-18T14:00', '2026-12-19T16:00', false],
+    ['WEEKLY', '2026-12-18T14:00', '2026-12-25T13:55', false],
+    ['WEEKLY', '2026-12-18T14:00', '2026-12-25T14:00', true],
+    ['WEEKLY', '2026-12-18T14:00', '2027-01-15T16:00', true],
+    ['MONTHLY', '2027-01-01T14:00', '2027-01-29T13:55', false],
+    ['MONTHLY', '2027-01-01T14:00', '2027-01-29T14:00', true],
+    ['NONE', '2026-12-18T14:00', '2027-01-15T16:00', false],
+  ])('%s %s~%s: 오류 %s', (type, start, end, expected) => {
+    const [startDate, startTime] = start.split('T');
+    const [endDate, endTime] = end.split('T');
+    const form = { ...createEmptyScheduleForm(), startDate, startTime, endDate, endTime };
+
+    expect(getRecurrencePeriodError(form, type) !== undefined).toBe(expected);
   });
 });
 
