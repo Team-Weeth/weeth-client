@@ -12,6 +12,8 @@ export interface CalendarSchedule {
 export type AttendanceStatus = 'UPCOMING' | 'OPEN' | 'COMPLETED' | 'ABSENT';
 
 export interface AttendeeInfo {
+  /** 동아리 멤버 id. 없으면 멤버 상세를 열 수 없음 */
+  clubMemberId?: number;
   name: string;
   imageUrl?: string;
   department?: string;

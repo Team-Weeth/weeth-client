@@ -5,6 +5,7 @@ import { ScheduleManagementContent } from '@/components/admin/schedule/general/S
 import { TooltipProvider } from '@/components/ui/Tooltip';
 import { server } from '@/mocks/server';
 import { createQueryClient, createWrapper } from '@/test-utils/query';
+import { toDateInputValue } from '@/utils/shared/date';
 
 jest.mock('@/stores', () => ({ useClubId: () => 'club-1', useUserRole: () => 'ADMIN' }));
 jest.mock('@/hooks/useIsTablet', () => ({ useIsTablet: () => true }));
@@ -25,10 +26,9 @@ const UPCOMING_NOTICE = '검색 결과가 없어요';
 
 describe('일정 관리 달력 검색', () => {
   async function renderContent() {
-    const date = new Date();
-    const day = [date.getFullYear(), date.getMonth() + 1, date.getDate()]
-      .map((n) => String(n).padStart(2, '0'))
-      .join('-');
+    const today = new Date();
+    // 화면은 KST로 종료 여부를 판정하므로, 실행 환경이 UTC여도 끝난 일정이 되지 않도록 다음 날까지로 설정
+    const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
     server.use(
       http.get('/api/proxy/admin/clubs/:clubId/schedules', () =>
         HttpResponse.json({
@@ -44,8 +44,8 @@ describe('일정 관리 달력 검색', () => {
                 title: '팀 회의',
                 location: '회의실',
                 cardinal: 7,
-                start: `${day}T00:00:00`,
-                end: `${day}T23:59:59`,
+                start: `${toDateInputValue(today)}T00:00:00`,
+                end: `${toDateInputValue(tomorrow)}T23:59:59`,
               },
             ],
           },

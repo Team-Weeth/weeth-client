@@ -65,6 +65,10 @@ export interface AdminScheduleDetail {
   start: string;
   end: string;
   creatorName: string | null;
+  /** 탈퇴·추방 멤버도 값이 있음. 주최자 정보나 멤버 기록이 없으면 null */
+  creatorClubMemberId: number | null;
+  /** 사진 미설정, 탈퇴한 멤버, 멤버 기록이 없는 경우 null */
+  creatorProfileImageUrl: string | null;
   /** 출석 코드. SESSION만 값이 있음. 어드민 상세 화면에서는 표시하지 않음 (WTH-75 결정) */
   code?: number | null;
   /** 출석 체크 시작(시작 10분 전) 전에는 참석 예정자 수, 이후에는 출석 인원 수. SESSION만 값이 있음 */

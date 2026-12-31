@@ -89,6 +89,7 @@ jest.mock('@/stores/useCalendarStore', () => ({
   useCalendarMonthPickerOpen: jest.fn(),
   useCalendarAttendeeListOpen: jest.fn(),
   useCalendarSelectedSchedule: jest.fn(),
+  useCalendarMemberDetailId: jest.fn(() => null),
   useCalendarActions: jest.fn(),
 }));
 
@@ -133,6 +134,8 @@ function mockStore(overrides: { year: number; month: number; selectedDate?: stri
     closeScheduleDetail: jest.fn(),
     openAttendeeList: jest.fn(),
     closeAttendeeList: jest.fn(),
+    openMemberDetail: jest.fn(),
+    closeMemberDetail: jest.fn(),
     reset: jest.fn(),
   });
 }

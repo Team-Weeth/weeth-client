@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { useCardinalSelector } from '@/hooks/useCardinalSelector';
 import { useScrollableList } from '@/hooks/useScrollableList';
@@ -20,6 +20,7 @@ import {
   useCalendarMonthPickerOpen,
   useCalendarAttendeeListOpen,
   useCalendarSelectedSchedule,
+  useCalendarMemberDetailId,
   useCalendarActions,
 } from '@/stores/useCalendarStore';
 import { useClubId } from '@/stores';
@@ -28,7 +29,10 @@ import { useWaxEventBannerClosed } from '@/hooks/useWaxEventDismissal';
 import { useClubFeatures } from '@/providers/club-feature-provider';
 import { CalendarScheduleDetailError } from '@/components/calendar/CalendarScheduleDetailError';
 import { CalendarScheduleModal } from '@/components/calendar/CalendarScheduleModal';
+import { MemberDetailModal } from '@/components/member/MemberDetailModal';
+import { Dialog } from '@/components/ui/dialog';
 import { CalendarMobileScheduleDetailContentSkeleton } from '@/components/calendar/skeleton/CalendarMobileScheduleDetailContentSkeleton';
+import type { AttendeeInfo } from '@/types/calendar';
 
 interface CalendarMainProps {
   className?: string;
@@ -42,6 +46,7 @@ function CalendarMain({ className }: CalendarMainProps) {
   const monthPickerOpen = useCalendarMonthPickerOpen();
   const attendeeListOpen = useCalendarAttendeeListOpen();
   const selectedSchedule = useCalendarSelectedSchedule();
+  const memberDetailId = useCalendarMemberDetailId();
   const {
     toggleDate,
     goToYearMonth,
@@ -52,6 +57,8 @@ function CalendarMain({ className }: CalendarMainProps) {
     closeScheduleDetail,
     openAttendeeList,
     closeAttendeeList,
+    openMemberDetail,
+    closeMemberDetail,
     reset,
   } = useCalendarActions();
 
@@ -80,6 +87,20 @@ function CalendarMain({ className }: CalendarMainProps) {
     isDetailLoading,
     detailError,
   } = useCalendarScheduleData(activeCardinal?.cardinalNumber);
+
+  // 멤버 상세에는 DialogTrigger가 없어 닫을 때 포커스를 돌려줄 버튼을 직접 보관
+  const memberButtonRef = useRef<Element | null>(null);
+
+  const handleMemberClick = ({ clubMemberId }: AttendeeInfo) => {
+    if (clubMemberId == null) return;
+    memberButtonRef.current = document.activeElement;
+    openMemberDetail(clubMemberId);
+  };
+
+  const restoreMemberButtonFocus = (event: Event) => {
+    event.preventDefault();
+    if (memberButtonRef.current instanceof HTMLElement) memberButtonRef.current.focus();
+  };
 
   const { listRef, hasScrolled, onScroll } = useScrollableList(scrollKey);
 
@@ -171,6 +192,7 @@ function CalendarMain({ className }: CalendarMainProps) {
             <CalendarAttendeeListContent
               attendees={fullDetail?.attendees ?? []}
               onBack={closeAttendeeList}
+              onMemberClick={handleMemberClick}
             />
           ) : isDetailLoading ? (
             <CalendarMobileScheduleDetailContentSkeleton />
@@ -186,6 +208,7 @@ function CalendarMain({ className }: CalendarMainProps) {
                 schedule={fullDetail ?? selectedSchedule}
                 clubId={clubId}
                 onViewAttendees={openAttendeeList}
+                onMemberClick={handleMemberClick}
               />
             </div>
           )}
@@ -202,7 +225,23 @@ function CalendarMain({ className }: CalendarMainProps) {
         isLoading={isDetailLoading}
         error={detailError}
         onShare={handleShare}
+        onMemberClick={handleMemberClick}
       />
+
+      <Dialog
+        open={memberDetailId !== null}
+        onOpenChange={(open) => {
+          if (!open) closeMemberDetail();
+        }}
+      >
+        {memberDetailId !== null && (
+          <MemberDetailModal
+            clubMemberId={memberDetailId}
+            open
+            onCloseAutoFocus={restoreMemberButtonFocus}
+          />
+        )}
+      </Dialog>
     </div>
   );
 }

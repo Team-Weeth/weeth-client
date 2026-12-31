@@ -11,7 +11,7 @@ import { CalendarScheduleDetailContent } from '@/components/calendar/CalendarSch
 import { CalendarAttendeeListContent } from '@/components/calendar/CalendarAttendeeListContent';
 import { CalendarScheduleDetailContentSkeleton } from '@/components/calendar/skeleton/CalendarScheduleDetailContentSkeleton';
 import { useCalendarAttendeeListOpen, useCalendarActions } from '@/stores/useCalendarStore';
-import type { ScheduleDetail } from '@/types/calendar';
+import type { AttendeeInfo, ScheduleDetail } from '@/types/calendar';
 
 interface CalendarScheduleModalProps {
   open: boolean;
@@ -19,6 +19,7 @@ interface CalendarScheduleModalProps {
   schedule: ScheduleDetail | null;
   clubId?: string | null;
   onShare?: () => void;
+  onMemberClick?: (member: AttendeeInfo) => void;
   isLoading?: boolean;
   /** 상세 조회에 실패했을 때의 안내 정보. 실패하지 않았으면 null */
   error?: Omit<CalendarScheduleDetailErrorProps, 'onClose' | 'className'> | null;
@@ -30,6 +31,7 @@ function CalendarScheduleModal({
   schedule,
   clubId,
   onShare,
+  onMemberClick,
   isLoading,
   error,
 }: CalendarScheduleModalProps) {
@@ -61,6 +63,7 @@ function CalendarScheduleModal({
             <CalendarAttendeeListContent
               attendees={schedule.attendees ?? []}
               onBack={closeAttendeeList}
+              onMemberClick={onMemberClick}
             />
           ) : isLoading ? (
             <CalendarScheduleDetailContentSkeleton />
@@ -73,6 +76,7 @@ function CalendarScheduleModal({
               onClose={() => onOpenChange(false)}
               onShare={onShare}
               onViewAttendees={openAttendeeList}
+              onMemberClick={onMemberClick}
             />
           )}
         </AlertDialogPrimitive.Content>
