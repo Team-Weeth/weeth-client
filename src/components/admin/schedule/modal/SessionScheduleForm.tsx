@@ -18,11 +18,10 @@ import {
   SESSION_RECURRENCE_LABEL,
   SESSION_RECURRENCE_OPTIONS,
 } from '@/constants/admin/session.constants';
-import { RECURRENCE_PERIOD_MESSAGE } from '@/constants/admin/schedule.constants';
 import {
   countRecurringSessions,
   getMonthlyRecurrenceNotice,
-  isRecurrencePeriodValid,
+  getRecurrencePeriodError,
 } from '@/utils/admin/scheduleFormUtils';
 import { addYearsToDateInput } from '@/utils/shared/date';
 import { cn } from '@/lib/cn';
@@ -58,9 +57,10 @@ function SessionScheduleForm({
   const hasRecurrence = session.recurrenceType !== 'NONE';
   const monthlyNotice =
     session.recurrenceType === 'MONTHLY' ? getMonthlyRecurrenceNotice(form.startDate) : null;
+  const periodError = getRecurrencePeriodError(form, session.recurrenceType);
   // 저장할 수 없는 기간이면 개수 대신 오류만 표시
   const sessionCount =
-    isDateRangeValid(form) && isRecurrencePeriodValid(form) && isRecurrenceEndValid
+    isDateRangeValid(form) && !periodError && isRecurrenceEndValid
       ? countRecurringSessions(form.startDate, session.recurrenceEndDate, session.recurrenceType)
       : 0;
   // 반복 종료는 일정 종료 일자 이후, 시작 일자 기준 1년 이내에서 선택 가능
@@ -92,9 +92,7 @@ function SessionScheduleForm({
       <ScheduleDateRangeFields
         form={form}
         onFormChange={onFormChange}
-        errorMessage={
-          hasRecurrence && !isRecurrencePeriodValid(form) ? RECURRENCE_PERIOD_MESSAGE : undefined
-        }
+        errorMessage={periodError}
         variant={variant}
       />
 
