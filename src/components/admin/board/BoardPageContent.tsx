@@ -37,6 +37,7 @@ import { ADMIN_BOARD_ERROR, getApiErrorCode, getApiErrorMessage } from '@/lib/ap
 import { useClubId } from '@/stores';
 import { toastError, toastSuccess, toastWarning } from '@/stores/useToastStore';
 import { toApiPermission } from '@/utils/admin/boardMapper';
+import { matchesSearch } from '@/utils/shared/matchesSearch';
 import type { Board, BoardKind, BoardListCache } from '@/types/admin/board';
 import type { BoardFormData } from '@/components/admin/board/modal/constants';
 import { SortableBoardCard } from './SortableBoardCard';
@@ -246,10 +247,8 @@ function BoardPageContent() {
   //   }));
   // };
 
-  const query = searchValue.trim().toLowerCase();
-  const filteredBoards = query
-    ? boards.filter((b) => b.name.toLowerCase().includes(query))
-    : boards;
+  const query = searchValue.trim();
+  const filteredBoards = boards.filter((b) => matchesSearch(b.name, query));
 
   const fixedBoards = filteredBoards.filter((b) => !b.editable).sort(compareFixedBoards);
   const customBoards = filteredBoards.filter((b) => b.editable);

@@ -23,8 +23,8 @@ function ScheduleManagementHeader({
   onCardinalSelectAll,
 }: ScheduleManagementHeaderProps) {
   return (
-    <div className="mb-500 flex items-center justify-between self-stretch">
-      <div className="flex items-center gap-200">
+    <div className="mb-500 flex flex-wrap items-center gap-x-600 gap-y-300 self-stretch">
+      <div className="flex shrink-0 items-center gap-200">
         <h1 className="typo-h2 text-text-strong shrink-0">일정 관리</h1>
         <TooltipProvider>
           <Tooltip>
@@ -51,11 +51,14 @@ function ScheduleManagementHeader({
           </Tooltip>
         </TooltipProvider>
       </div>
-      <div className="flex items-center gap-300">
+      {/* 최대 396px = 검색창 250 + 간격 12 + 기수 선택 134. 폭이 좁으면 검색창만 줄고,
+          검색창이 150px보다 좁아질 폭(296px 미만)이면 제목 아래 줄로 내려감 */}
+      <div className="ml-auto flex max-w-[396px] min-w-0 flex-1 basis-[296px] items-center gap-300">
         <AdminSearchInput
           value={searchValue}
           onValueChange={onSearchValueChange}
           placeholder="검색어를 입력하세요"
+          className="min-w-0 flex-1"
         />
         <CardinalDropdown
           cardinals={cardinals}

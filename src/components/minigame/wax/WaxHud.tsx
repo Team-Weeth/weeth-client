@@ -79,15 +79,18 @@ export function ClassroomBadge({
   label,
   shortLabel = label,
   href,
+  onLinkClick,
 }: {
   label: string;
   shortLabel?: string;
   href: string;
+  onLinkClick: () => void;
 }) {
   return (
     <div className="bg-container-neutral pointer-events-auto flex min-w-0 items-center gap-[12px] rounded-[10px] py-[8px] pr-[14px] pl-[12px]">
       <a
         href={href}
+        onClick={onLinkClick}
         target="_blank"
         rel="noreferrer"
         aria-label="Weeth 알아보기"
@@ -233,6 +236,13 @@ const DEPTH_TONE = {
     face: 'border-neutral-600',
     text: 'text-neutral-700',
     keycap: 'bg-neutral-700',
+  },
+  /** 밝은 모달에서 primary 옆에 놓아도 덜 중요해 보이지 않게 neutral보다 한 단계 진한 톤 */
+  neutralStrong: {
+    depth: 'bg-neutral-700',
+    face: 'border-neutral-700',
+    text: 'text-neutral-800',
+    keycap: 'bg-neutral-800',
   },
 } as const;
 

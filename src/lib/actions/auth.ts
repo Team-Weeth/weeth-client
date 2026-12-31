@@ -14,12 +14,18 @@ import {
 import { authApi } from '@/lib/apis';
 import { getPostLoginUrl } from '@/lib/auth/redirectPaths';
 
+type AgreeTermsResult = { success: true; redirectUrl: string } | { error: string };
+
+/**
+ * 약관 동의(= 가입 완료). 성공 시 redirect 대신 이동할 경로를 돌려준다.
+ * 클라이언트가 성공 시점을 알아야 가입 완료 이벤트를 보낼 수 있기 때문이다.
+ */
 export async function agreeTermsAction(
   intent?: string,
   clubId?: string,
   code?: string,
   redirectPath?: string,
-) {
+): Promise<AgreeTermsResult> {
   const cookieStore = await cookies();
   const accessToken = cookieStore.get(ACCESS_TOKEN_KEY)?.value;
 
@@ -47,7 +53,7 @@ export async function agreeTermsAction(
     return { error: '네트워크 오류로 약관 동의 요청에 실패했습니다.' };
   }
 
-  redirect(getPostLoginUrl({ intent, clubId, code, redirectPath }));
+  return { success: true, redirectUrl: getPostLoginUrl({ intent, clubId, code, redirectPath }) };
 }
 
 export async function logoutAction() {

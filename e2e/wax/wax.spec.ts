@@ -12,7 +12,7 @@ async function enter(page: Page, url = '/play/wax') {
   await page.goto(url);
   await page.getByRole('button', { name: '소리 켜고 입장하기' }).click();
   // 닉네임을 비워 두고 출석하면 서버가 추천한 랜덤 닉네임으로 입장한다.
-  await page.getByRole('button', { name: '출석하기' }).click();
+  await page.getByRole('button', { name: '혼자 시작하기' }).click();
   await expect(page.getByTestId('wax-game')).toHaveAttribute('data-ready', 'true', {
     timeout: 20000,
   });
@@ -61,7 +61,7 @@ test('닉네임을 직접 입력하는 동안 게임 단축키(Q·E·숫자)가 
   // 한글 ㅂ·ㄷ은 물리 키 Q·E다. 숫자는 감정 표현 단축키다.
   await page.keyboard.type('qe12ab');
   await expect(input).toHaveValue('qe12ab');
-  await page.getByRole('button', { name: '출석하기' }).click();
+  await page.getByRole('button', { name: '혼자 시작하기' }).click();
   await expect(page.getByTestId('wax-game')).toHaveAttribute('data-ready', 'true', {
     timeout: 20000,
   });
@@ -147,7 +147,7 @@ test('형식이 틀린 초대 링크는 거절하고 새 교실로 다시 입장
   await page.goto('/play/wax?world=expired-classroom');
   await page.getByRole('button', { name: '소리 켜고 입장하기' }).click();
   // 초대 링크 검사는 이름을 고른 뒤 입장(join)할 때 서버가 한다.
-  await page.getByRole('button', { name: '이 이름으로 입장' }).click();
+  await page.getByRole('button', { name: '혼자 시작하기' }).click();
   await expect(page.getByText('잘못된 초대 링크예요').first()).toBeVisible();
   await page.getByRole('button', { name: '다시 입장하기' }).click();
   await expect(page.getByTestId('wax-game')).toHaveAttribute('data-ready', 'true', {
@@ -210,7 +210,7 @@ test('모바일에서 가로 넘침 없이 조이스틱으로 걷는다', async 
   try {
     await page.goto('/play/wax');
     await page.getByRole('button', { name: '소리 켜고 입장하기' }).tap();
-    await page.getByRole('button', { name: '이 이름으로 입장' }).tap();
+    await page.getByRole('button', { name: '혼자 시작하기' }).tap();
     await expect(page.getByTestId('wax-game')).toHaveAttribute('data-ready', 'true', {
       timeout: 20000,
     });

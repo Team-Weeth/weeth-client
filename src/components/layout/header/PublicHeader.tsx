@@ -84,6 +84,14 @@ function PublicMobileMenu({
                 가입문의
               </button>
             </SheetClose>
+            <SheetClose asChild>
+              <Link
+                href="/release-notes"
+                className="cursor-pointer py-300 text-[24px] leading-[30px] font-bold tracking-[-0.005em]"
+              >
+                업데이트 소식
+              </Link>
+            </SheetClose>
 
             {showEventTab && (
               <SheetClose asChild>

@@ -74,7 +74,9 @@ function UpcomingItem({ schedule, onScheduleClick, showDateColumn = true }: Upco
       onClick={() => onScheduleClick?.(schedule)}
       className={cn(
         'hover:bg-container-neutral-interaction flex cursor-pointer items-center rounded-[7px] transition-colors',
-        showDateColumn ? 'w-full gap-[7px] p-200' : 'justify-between self-stretch px-200 py-300',
+        showDateColumn
+          ? 'w-full gap-[7px] p-200'
+          : 'justify-between gap-200 self-stretch px-200 py-300',
       )}
     >
       {showDateColumn && (
@@ -91,8 +93,8 @@ function UpcomingItem({ schedule, onScheduleClick, showDateColumn = true }: Upco
           <span className={cn('size-[6px] shrink-0 rounded-full', dotColor)} />
           <span
             className={cn(
-              'text-text-normal',
-              showDateColumn ? 'typo-caption1 truncate' : 'typo-button2 whitespace-nowrap',
+              'text-text-normal truncate',
+              showDateColumn ? 'typo-caption1' : 'typo-button2',
             )}
           >
             {schedule.title}
@@ -108,8 +110,12 @@ function UpcomingItem({ schedule, onScheduleClick, showDateColumn = true }: Upco
             </>
           ) : (
             <>
-              {schedule.location && <Tag className={SOFT_TAG_CLASS}>{schedule.location}</Tag>}
-              <Tag className={SOFT_TAG_CLASS}>{time}</Tag>
+              {schedule.location && (
+                <Tag className={cn(SOFT_TAG_CLASS, 'block min-w-0 truncate')}>
+                  {schedule.location}
+                </Tag>
+              )}
+              <Tag className={cn(SOFT_TAG_CLASS, 'shrink-0')}>{time}</Tag>
             </>
           )}
         </div>

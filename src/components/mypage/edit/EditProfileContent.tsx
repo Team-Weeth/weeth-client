@@ -12,6 +12,7 @@ import { useMyPageQueries } from '@/hooks/queries/mypage/useMyPageQueries';
 import { cn } from '@/lib/cn';
 import { createEditProfileSchema, type EditProfileFormData } from '@/lib/schemas/editProfile';
 import { useUpdateProfileMutation } from '@/hooks/mutations/useUpdateProfileMutation';
+import { trackProfileEdit } from '@/lib/analytics/attendanceEvents';
 import { toastSuccess, toastError } from '@/stores/useToastStore';
 import { formatPhone } from '@/utils/shared';
 import { EditProfileSkeleton } from '@/components/mypage/skeleton';
@@ -103,6 +104,7 @@ function EditProfileContent({ className, schools, majors, ...props }: EditProfil
       },
       {
         onSuccess: () => {
+          trackProfileEdit({ clubId });
           toastSuccess('프로필이 수정되었습니다.');
           allowNavigation();
           router.push(`/${clubId}/mypage`);

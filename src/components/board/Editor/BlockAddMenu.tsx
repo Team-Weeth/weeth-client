@@ -1,10 +1,16 @@
 'use client';
 
-import { useState, useEffect, useRef, RefObject } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Editor as TiptapEditor } from '@tiptap/core';
 import { ImageIcon, Paperclip, Minus, Plus } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import {
+  canShowBlockAddMenu,
+  getBlockAddLine,
+  insertHorizontalRule,
+  shouldOpenUpward,
+} from '@/lib/board/editor/blockAddMenu';
 import { cn } from '@/lib/cn';
 
 interface BlockAddMenuProps {
@@ -28,6 +34,7 @@ interface ButtonPos {
 function BlockAddMenu({ editor, containerRef, onImageUpload, onFileUpload }: BlockAddMenuProps) {
   const [buttonPos, setButtonPos] = useState<ButtonPos | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [openUpward, setOpenUpward] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -52,7 +59,7 @@ function BlockAddMenu({ editor, containerRef, onImageUpload, onFileUpload }: Blo
       label: '구분선',
       icon: Minus,
       command: () => {
-        editor.chain().focus().setHorizontalRule().run();
+        insertHorizontalRule(editor);
         setMenuOpen(false);
       },
     },
@@ -67,36 +74,25 @@ function BlockAddMenu({ editor, containerRef, onImageUpload, onFileUpload }: Blo
         return;
       }
 
-      const { selection } = editor.state;
-      const { $from } = selection;
-
-      const shouldShow =
-        editor.isEditable &&
-        selection.empty &&
-        ($from.parent.type.name === 'paragraph' || $from.parent.type.name === 'heading') &&
-        !editor.isActive('table') &&
-        !editor.isActive('codeBlock') &&
-        !editor.isActive('inlineImage') &&
-        !editor.isActive('fileAttachment');
-
-      if (!shouldShow) {
+      if (!canShowBlockAddMenu(editor)) {
         setButtonPos(null);
         setMenuOpen(false);
         return;
       }
 
-      const coords = editor.view.coordsAtPos(selection.from);
+      const line = getBlockAddLine(editor);
       const containerRect = containerRef.current.getBoundingClientRect();
 
-      // 컨테이너 왼쪽 바깥: 버튼(26px) + 간격(6px) = 32px 앞에 배치
+      // 컨테이너 왼쪽 바깥: 버튼(28px) + 간격(12px) = 40px 앞에 배치
       // 라인 중앙 정렬: 라인 높이 중간에 버튼 세로 중앙 정렬
-      const lineHeight = coords.bottom - coords.top;
       setButtonPos({
-        top: coords.top + Math.round((lineHeight - 26) / 2),
-        left: containerRect.left - 32,
+        top: line.top + Math.round((line.height - 28) / 2),
+        left: containerRect.left - 40,
       });
     };
 
+    // 본문을 클릭하기 전에도 버튼이 보이도록 레이아웃이 잡힌 뒤 한 번 계산
+    const initialFrame = requestAnimationFrame(update);
     editor.on('selectionUpdate', update);
     editor.on('transaction', update);
     editor.on('focus', update);
@@ -105,6 +101,7 @@ function BlockAddMenu({ editor, containerRef, onImageUpload, onFileUpload }: Blo
     window.addEventListener('resize', update, { passive: true });
 
     return () => {
+      cancelAnimationFrame(initialFrame);
       editor.off('selectionUpdate', update);
       editor.off('transaction', update);
       editor.off('focus', update);
@@ -113,6 +110,19 @@ function BlockAddMenu({ editor, containerRef, onImageUpload, onFileUpload }: Blo
       window.removeEventListener('resize', update);
     };
   }, [editor, containerRef]);
+
+  // 메뉴가 화면 아래로 잘리지 않도록 그려지기 전에 높이를 재서 방향 결정 (스크롤로 버튼이 움직이면 재계산)
+  useLayoutEffect(() => {
+    if (!menuOpen || !buttonRef.current || !menuRef.current) return;
+    setOpenUpward(
+      shouldOpenUpward(
+        buttonRef.current.getBoundingClientRect(),
+        // 등장 애니메이션의 scale에 영향받지 않는 높이
+        menuRef.current.offsetHeight,
+        window.innerHeight,
+      ),
+    );
+  }, [menuOpen, buttonPos]);
 
   // ② 메뉴 열린 상태에서 커서 이동 시 닫기
   useEffect(() => {
@@ -150,20 +160,28 @@ function BlockAddMenu({ editor, containerRef, onImageUpload, onFileUpload }: Blo
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => setMenuOpen((prev) => !prev)}
         className={cn(
-          'border-line bg-container-neutral flex size-[26px] cursor-pointer items-center justify-center rounded-sm border transition-colors',
+          'border-line bg-container-neutral flex size-[28px] cursor-pointer items-center justify-center rounded-sm border transition-colors motion-reduce:transition-none',
           'text-icon-normal hover:bg-container-neutral-interaction',
         )}
       >
         <Plus
-          size={16}
-          className={cn('transition-transform duration-200', menuOpen && 'rotate-45')}
+          size={20}
+          className={cn(
+            'transition-transform duration-200 motion-reduce:transition-none',
+            menuOpen && 'rotate-45',
+          )}
         />
       </button>
 
       {menuOpen && (
         <div
           ref={menuRef}
-          className="border-line bg-container-neutral absolute top-full left-0 z-50 mt-100 min-w-[160px] rounded-md border p-100 shadow-md"
+          className={cn(
+            'animate-in fade-in zoom-in-95 border-line bg-container-neutral absolute left-0 z-50 min-w-[160px] rounded-md border p-100 shadow-md duration-150 motion-reduce:animate-none',
+            openUpward
+              ? 'bottom-full mb-100 origin-bottom-left'
+              : 'top-full mt-100 origin-top-left',
+          )}
         >
           {menuItems.map(({ label, icon: Icon, command }) => (
             <button

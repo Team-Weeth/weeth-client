@@ -4,11 +4,8 @@ import type { GroupImage } from '@/components/board/Editor/extensions/ImageGroup
 
 export const SUB_DRAG_TYPE = 'application/x-image-sub-drag';
 
-// w-600 = var(--spacing-600) = 24px (DropZoneLine 너비)
-export const DROP_ZONE_WIDTH = 24;
-
-// gap-200 = 8px — 읽기 전용 모드에서 이미지 간 간격
-export const READ_ONLY_GAP = 8;
+// gap-200 = 8px, 에디터와 상세 본문([data-image-group])이 함께 쓰는 이미지 간 간격
+export const IMAGE_GROUP_GAP = 8;
 
 export interface ViewLike {
   state: {

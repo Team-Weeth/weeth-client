@@ -6,6 +6,7 @@ import {
   REFRESH_COOKIE_OPTIONS,
   REFRESH_TOKEN_KEY,
 } from '@/lib/apis/cookies';
+import { LOGIN_METHOD_COOKIE_KEY, LOGIN_METHOD_COOKIE_MAX_AGE } from '@/constants/analytics';
 import { APPLE_PENDING_STATE_KEY } from '@/constants/apple';
 import { decodeOAuthState } from '@/lib/auth/oauthState';
 import { getPostLoginUrl } from '@/lib/auth/redirectPaths';
@@ -87,6 +88,14 @@ export async function GET(request: NextRequest) {
     redirectResponse.cookies.set('userName', name, {
       path: '/',
       maxAge: 60 * 5,
+    });
+  }
+
+  if (registered) {
+    redirectResponse.cookies.set(LOGIN_METHOD_COOKIE_KEY, 'apple', {
+      path: '/',
+      maxAge: LOGIN_METHOD_COOKIE_MAX_AGE,
+      sameSite: 'lax',
     });
   }
 

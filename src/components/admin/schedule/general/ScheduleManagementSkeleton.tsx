@@ -1,68 +1,56 @@
 import { Skeleton } from '@/components/ui/skeleton';
 import { AdminPageContainer } from '@/components/admin/AdminPageContainer';
+import { ScheduleCalendarGridSkeleton } from '@/components/admin/schedule/calendar/ScheduleCalendarGridSkeleton';
+import { UpcomingScheduleListSkeleton } from '@/components/admin/schedule/calendar/UpcomingScheduleListSkeleton';
+import { MobileScheduleManagementSkeleton } from '@/components/admin/schedule/general/MobileScheduleSkeletons';
 
 function ScheduleManagementSkeleton() {
   return (
-    <AdminPageContainer>
-      <div className="tablet:p-700 flex min-w-0 flex-col gap-400 p-400">
-        {/* Header row */}
-        <div className="flex items-center justify-between gap-400">
-          <Skeleton className="h-8 w-24" />
-          <div className="flex items-center gap-300">
-            <Skeleton className="h-[34px] w-9 rounded-[10px]" />
-            <Skeleton className="h-10 w-28 rounded-sm" />
-          </div>
-        </div>
+    <>
+      <MobileScheduleManagementSkeleton className="tablet:hidden" />
 
-        {/* Filter chips */}
-        <div className="flex items-center gap-200">
-          <Skeleton className="h-8 w-16 rounded-full" />
-          <Skeleton className="h-8 w-20 rounded-full" />
-          <Skeleton className="h-8 w-14 rounded-full" />
-        </div>
-
-        {/* Month nav row */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-300">
-            <Skeleton className="h-6 w-32" />
-            <Skeleton className="h-5 w-8" />
-          </div>
-          <Skeleton className="h-10 w-28 rounded-sm" />
-        </div>
-
-        {/* Calendar grid skeleton */}
-        <div className="flex items-start gap-400">
-          <div className="bg-container-neutral min-w-0 flex-1 overflow-hidden rounded-md">
-            {/* Weekday header */}
-            <div className="border-line grid grid-cols-7 border-b">
-              {Array.from({ length: 7 }, (_, i) => (
-                <div key={i} className="flex h-[33px] items-center justify-center">
-                  <Skeleton className="h-4 w-4" />
-                </div>
-              ))}
-            </div>
-            {/* Date cells (5 rows x 7 cols) */}
-            <div className="grid grid-cols-7">
-              {Array.from({ length: 35 }, (_, i) => (
-                <div
-                  key={i}
-                  className="border-line flex h-[80px] flex-col items-end border-r border-b p-[6px] last:border-r-0 [&:nth-child(7n)]:border-r-0"
-                >
-                  <Skeleton className="size-5 rounded-full" />
-                </div>
-              ))}
+      <AdminPageContainer className="tablet:flex hidden">
+        <div className="flex min-w-0 flex-col p-700">
+          {/* Header row */}
+          <div className="mb-500 flex items-center justify-between gap-600">
+            <Skeleton className="h-9 w-32" />
+            <div className="flex max-w-[396px] min-w-0 flex-1 items-center gap-300">
+              <Skeleton className="h-10 min-w-0 flex-1 rounded-sm" />
+              <Skeleton className="h-10 w-[134px] shrink-0 rounded-sm" />
             </div>
           </div>
 
-          {/* Side panel skeleton */}
-          <div className="desktop:flex hidden flex-col gap-300">
-            <Skeleton className="h-10 w-[195px] rounded-md" />
-            <Skeleton className="h-[200px] w-[195px] rounded-md" />
-            <Skeleton className="h-[200px] w-[273px] rounded-md" />
+          <div className="flex flex-col gap-[22px]">
+            {/* Filter chips */}
+            <div className="flex items-center gap-[5px]">
+              <Skeleton className="h-9 w-20 rounded-[10px]" />
+              <Skeleton className="h-9 w-24 rounded-[10px]" />
+              <Skeleton className="h-9 w-20 rounded-[10px]" />
+            </div>
+
+            <div className="desktop:grid desktop:[grid-template-columns:minmax(0,1fr)_auto] desktop:gap-x-400 desktop:gap-y-300 flex min-w-0 flex-col gap-300">
+              {/* Month nav row */}
+              <div className="flex items-center justify-between">
+                <Skeleton className="h-8 w-48" />
+                <Skeleton className="h-10 w-28 rounded-sm" />
+              </div>
+
+              <ScheduleCalendarGridSkeleton className="desktop:col-start-1 desktop:row-start-2 min-w-0" />
+
+              {/* Side panel */}
+              <div className="desktop:col-start-2 desktop:row-start-2 desktop:w-[313px] desktop:self-start flex flex-col gap-500 rounded-lg bg-neutral-200 p-500">
+                <Skeleton className="h-10 w-full rounded-sm" />
+                <Skeleton className="desktop:block hidden h-[280px] w-full" />
+                <div className="border-line bg-container-neutral flex flex-col gap-[14px] rounded-[15px] border px-400 py-450">
+                  <Skeleton className="h-5 w-20" />
+                  <UpcomingScheduleListSkeleton />
+                </div>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
-    </AdminPageContainer>
+      </AdminPageContainer>
+    </>
   );
 }
 

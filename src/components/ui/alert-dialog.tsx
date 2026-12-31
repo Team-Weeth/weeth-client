@@ -6,7 +6,12 @@ import Image from 'next/image';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/cn';
 import { Button, type ButtonProps } from '@/components/ui/Button';
-import { AdminScopeBoundary } from '@/providers';
+import { TourModalHold } from '@/components/tour/TourModalHold';
+import {
+  AdminScopeBoundary,
+  scopeEachChild,
+  useIsAdminScope,
+} from '@/providers/admin-scope-provider';
 import InfoIcon from '@/assets/icons/info.svg';
 import DeleteIcon from '@/assets/icons/delete_forever.svg';
 
@@ -113,11 +118,21 @@ function AlertDialogTrigger({
 
 function AlertDialogPortal({
   children,
+  animateExit = false,
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Portal>) {
+}: React.ComponentProps<typeof AlertDialogPrimitive.Portal> & {
+  /** 닫힘 애니메이션이 끝날 때까지 마운트를 유지할지 여부. 기본은 닫는 즉시 제거 */
+  animateExit?: boolean;
+}) {
+  const isAdminScope = useIsAdminScope();
+
   return (
     <AlertDialogPrimitive.Portal data-slot="alert-dialog-portal" {...props}>
-      <AdminScopeBoundary>{children}</AdminScopeBoundary>
+      {animateExit ? (
+        scopeEachChild(children, isAdminScope)
+      ) : (
+        <AdminScopeBoundary>{children}</AdminScopeBoundary>
+      )}
     </AlertDialogPrimitive.Portal>
   );
 }
@@ -140,6 +155,7 @@ function AlertDialogOverlay({
 
 function AlertDialogContent({
   className,
+  children,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content>) {
   return (
@@ -153,7 +169,10 @@ function AlertDialogContent({
         )}
         style={{ boxShadow: 'var(--shadow-dialog)' }}
         {...props}
-      />
+      >
+        <TourModalHold />
+        {children}
+      </AlertDialogPrimitive.Content>
     </AlertDialogPortal>
   );
 }

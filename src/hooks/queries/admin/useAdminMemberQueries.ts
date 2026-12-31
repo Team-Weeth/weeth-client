@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { queryOptions, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
 import { adminMemberApi, type ClubMemberSort } from '@/lib/apis/adminMember';
 import type { Member } from '@/types/admin/member';
@@ -105,15 +105,46 @@ export function useAdminMembersInfinite(
 
 export { EMPTY_MEMBER_PAGE };
 
-export function useAdminMemberSearch(keyword: string, cardinalNumber?: number, enabled = true) {
-  const clubId = useClubId();
-
-  return useQuery({
+export function adminMemberSearchQueryOptions(
+  clubId: string | null,
+  keyword: string,
+  cardinalNumber?: number,
+) {
+  return queryOptions({
     queryKey: [...adminQueryKeys.members(clubId), 'search', keyword, cardinalNumber],
     queryFn: async ({ signal }) => {
       const res = await adminMemberApi.searchMembers(clubId!, keyword, cardinalNumber, signal);
       return res.data.data.map(toMember);
     },
+  });
+}
+
+export function adminMemberDetailQueryOptions(clubId: string | null, clubMemberId: number | null) {
+  return queryOptions({
+    queryKey: [...adminQueryKeys.members(clubId), 'detail', clubMemberId],
+    queryFn: async ({ signal }) => {
+      const res = await adminMemberApi.getMember(clubId!, clubMemberId!, signal);
+      return toMember(res.data.data);
+    },
+  });
+}
+
+/** 상세를 열어 둔 멤버의 최신 정보. 권한·포지션·기수를 바꾸면 함께 갱신되고, 조회 전에는 받은 값을 그대로 반환 */
+export function useLatestAdminMember(member: Member | null, enabled = true) {
+  const clubId = useClubId();
+  const { data } = useQuery({
+    ...adminMemberDetailQueryOptions(clubId, member?.clubMemberId ?? null),
+    enabled: !!clubId && member !== null && enabled,
+  });
+
+  return member && (data ?? member);
+}
+
+export function useAdminMemberSearch(keyword: string, cardinalNumber?: number, enabled = true) {
+  const clubId = useClubId();
+
+  return useQuery({
+    ...adminMemberSearchQueryOptions(clubId, keyword, cardinalNumber),
     enabled: !!clubId && !!keyword && enabled,
   });
 }

@@ -10,6 +10,8 @@ interface AdminSearchInputProps extends React.HTMLAttributes<HTMLDivElement> {
   value: string;
   onValueChange: (value: string) => void;
   placeholder?: string;
+  /** 돋보기 아이콘 크기. 기본 20, 일정 모아보기 시안은 24. */
+  iconSize?: number;
 }
 
 function AdminSearchInput({
@@ -17,6 +19,7 @@ function AdminSearchInput({
   value,
   onValueChange,
   placeholder = '검색어를 입력하세요',
+  iconSize = 20,
   ...props
 }: AdminSearchInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -30,7 +33,7 @@ function AdminSearchInput({
       onClick={() => inputRef.current?.focus()}
       {...props}
     >
-      <Icon src={SearchIcon} size={20} className="text-icon-normal shrink-0" />
+      <Icon src={SearchIcon} size={iconSize} className="text-icon-normal shrink-0" />
       <input
         ref={inputRef}
         type="text"

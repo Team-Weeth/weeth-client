@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { LoginAnalytics } from '@/components/auth/LoginAnalytics';
 import { Toaster } from '@/components/ui/Toaster';
 import { MSWProvider } from '@/providers/msw-provider';
 import { QueryProvider } from '@/providers/query-provider';
@@ -96,6 +97,7 @@ y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
               <TooltipProvider>
                 {children}
                 <Toaster />
+                <LoginAnalytics />
               </TooltipProvider>
             </ThemeProvider>
           </QueryProvider>
