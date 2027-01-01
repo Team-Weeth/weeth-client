@@ -11,6 +11,8 @@ import {
 } from '@/lib/analytics/authEvents';
 import { APPLE_PENDING_STATE_KEY } from '@/constants/apple';
 import { encodeOAuthState } from '@/lib/auth/oauthState';
+import { getPostLoginUrl } from '@/lib/auth/redirectPaths';
+import { isNativeApp } from '@/lib/native';
 import { toastError } from '@/stores/useToastStore';
 
 import dynamic from 'next/dynamic';
@@ -55,13 +57,50 @@ function LoginPageClient({
     return () => window.removeEventListener('pageshow', handlePageShow);
   }, []);
 
+  async function handleNativeAppleLogin() {
+    setIsLoading(true);
+    try {
+      const { nativeAppleLogin } = await import('@/lib/auth/nativeAppleLogin');
+      const tokens = await nativeAppleLogin();
+
+      // httpOnly 쿠키로 토큰 저장
+      await fetch('/api/auth/set-tokens', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          accessToken: tokens.accessToken,
+          refreshToken: tokens.refreshToken,
+          name: tokens.name,
+          loginMethod: 'apple',
+        }),
+      });
+
+      if (!tokens.registered) {
+        setTermsOpen(true);
+        trackSignUpStart({ intent, clubId });
+        setIsLoading(false);
+        return;
+      }
+
+      router.push(getPostLoginUrl({ intent, clubId, code, redirectPath }));
+    } catch {
+      toastError('Apple 로그인에 실패했습니다.');
+      setIsLoading(false);
+    }
+  }
+
   function handleAppleLoginStart() {
+    // 네이티브 앱: ASAuthorizationAppleIDProvider를 직접 호출하여 쿠키 격리 우회
+    if (isNativeApp()) {
+      handleNativeAppleLogin();
+      return;
+    }
+
+    // 웹: 기존 OAuth 리다이렉트 흐름
     const clientId = process.env.NEXT_PUBLIC_APPLE_CLIENT_ID;
     const redirectUri = process.env.NEXT_PUBLIC_APPLE_REDIRECT_URI;
     if (!clientId || !redirectUri) return;
 
-    // Apple
-    // intent/clubId/code를 쿠키에 임시 저장해 /apple/oauth route에서 읽어 분기.
     const pendingState = encodeOAuthState({ intent, clubId, code, redirectPath });
     if (pendingState) {
       document.cookie = `${APPLE_PENDING_STATE_KEY}=${encodeURIComponent(pendingState)}; path=/; max-age=600; secure; samesite=lax`;
