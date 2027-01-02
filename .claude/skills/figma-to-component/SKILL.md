@@ -15,8 +15,8 @@ Output a mapping table of Figma properties to tokens:
 Figma Property  | Value      | Mapped Token/Class
 --------------- | ---------- | -------------------------
 Background      | #1E2125    | bg-container-neutral
-Border Radius   | 8px        | rounded-lg
-Font            | Sub1 Bold  | typo-sub1 text-text-strong
+Border Radius   | 8px        | rounded-sm
+Font            | Sub1       | typo-sub1 text-text-strong
 Padding         | 20px       | p-500
 Gap             | 12px       | gap-300
 ```

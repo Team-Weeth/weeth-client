@@ -1,125 +1,164 @@
-# Design Tokens
+# 디자인 토큰
 
-All tokens are defined in `src/app/globals.css`. Hardcoding values is forbidden; always use token classes.
+이 문서는 **어떤 토큰을 언제 쓰는지**만 다룬다. 값은 아래 두 곳에 있다.
 
-## Spacing
+| 위치 | 역할 |
+| --- | --- |
+| 피그마 디자인 시스템 | 디자인 원본. 값을 정하는 곳 |
+| `src/app/globals.css` | 화면에 실제로 적용되는 값 |
 
-`--spacing-N` → used as Tailwind's `p-N`, `m-N`, `gap-N`, `px-N`, `py-N`, etc.
+- 크기, 굵기, 색상 코드 같은 값을 이 문서에 옮겨 적지 않는다. 한쪽만 바뀌면 문서가 틀려진다.
+- 컴포넌트에는 값을 직접 쓰지 않고 항상 토큰 클래스를 쓴다.
 
-| Token | Value | Tailwind Class Example |
-|-------|-------|------------------------|
-| 0 | 0px | `p-0`, `gap-0` |
-| 100 | 4px | `p-100`, `gap-100` |
-| 200 | 8px | `p-200`, `gap-200` |
-| 300 | 12px | `p-300`, `gap-300` |
-| 400 | 16px | `p-400`, `gap-400` |
-| 450 | 18px | `p-450`, `gap-450` |
-| 500 | 20px | `p-500`, `gap-500` |
-| 600 | 24px | `p-600`, `gap-600` |
-| 700 | 32px | `p-700`, `gap-700` |
-| 800 | 40px | `p-800`, `gap-800` |
+## 값 확인하기
 
-## Border Radius
+토큰을 고르기 전에 **피그마와 `globals.css`를 함께 확인한다.** 이름이나 옆 컴포넌트를 보고 짐작하지 않는다.
 
-| Token | Value | Tailwind Class |
-|-------|-------|----------------|
-| sm | 8px | `rounded-sm` |
-| md | 12px | `rounded-md` |
-| lg | 16px | `rounded-lg` |
+1. **피그마:** 작업할 화면의 최신 시안에서 토큰 이름과 값을 읽는다 (`get_variable_defs`).
+   시안이 없으면 같은 토큰을 쓰는 다른 최신 화면에서 읽는다.
+2. **코드:** `globals.css`에서 같은 이름의 값을 찾는다.
 
-## Typography
+   ```bash
+   grep -nE -- '--sub2-|typo-sub2' src/app/globals.css
+   grep -nE -- '--(spacing|margin|padding|radius)-' src/app/globals.css
+   ```
 
-Composite classes defined with `@utility`. Includes font-size + line-height + font-weight.
+   같은 토큰이 여러 번 정의될 수 있다. `:root`가 기본값이고, 어드민 화면은 `[data-admin]`이 타이포를,
+   다크 모드는 `.dark`가 색상을 덮어쓴다. 피그마의 `default/*`는 `:root`, `admin/*`는 `[data-admin]`과 비교한다.
 
-| Class | Purpose | Default Size |
-|-------|---------|--------------|
-| `typo-h1` | Heading 1 | 40px / bold |
-| `typo-h2` | Heading 2 | 32px / bold |
-| `typo-h3` | Heading 3 | 24px / semibold |
-| `typo-sub1` | Subheading 1 | 16px / black |
-| `typo-sub2` | Subheading 2 | 18px / semibold |
-| `typo-sub3` | Subheading 3 | 16px / semibold |
-| `typo-body1` | Body text 1 | 16px / 470 |
-| `typo-body2` | Body text 2 | 14px / 450 |
-| `typo-caption1` | Caption 1 | 12px / semibold |
-| `typo-caption2` | Caption 2 | 12px / medium |
-| `typo-button1` | Button text 1 | 16px / semibold |
-| `typo-button2` | Button text 2 | 14px / semibold |
+### 두 값이 다르면
 
-> In the `[data-admin]` context, the typography scale is one step smaller across all levels.
+**피그마가 원본이다.** `globals.css`를 피그마에 맞춘다.
 
-## Color Tokens
+1. 화면에 남은 옛 사본이 아니라 디자인 시스템 라이브러리의 최신 정의가 맞는지 확인한다.
+2. 토큰 이름, 피그마 값, 코드 값을 표로 정리해 사용자에게 알린다. 그 토큰을 쓰는 모든 화면이 바뀌기 때문이다.
+3. 확인받은 뒤 `globals.css`를 고친다. 컴포넌트에서 `font-*`이나 임의 값으로 차이를 메우지 않는다.
 
-### Text
-| Class | Purpose |
+반응형 기준 너비는 예외로 `.claude/rules/responsive.md`를 따른다.
+
+피그마를 볼 수 없으면 `globals.css`만 확인했다고 밝히고, 디자인 시스템과 일치한다고 말하지 않는다.
+
+### 시안 없이 만드는 화면
+
+`/figma-verify`는 비교할 시안이 있어야 쓸 수 있다. 시안이 없으면 토큰을 잘못 골라도 걸러지지 않으므로 다음을 지킨다.
+
+1. 위 순서로 토큰의 값을 확인하고 고른다.
+2. 브라우저에서 실제 글자의 `fontSize`, `lineHeight`, `fontWeight`를 잰다 (`getComputedStyle`).
+3. 문구, 토큰, 크기/줄 높이, 굵기를 표로 정리해 디자이너가 확인할 수 있게 한다.
+   확인받기 전에는 "디자이너 확인 전"이라고 적는다.
+
+## 간격
+
+| 클래스 | 사용하는 단계 |
+| --- | --- |
+| `gap-N`, `w-N`, `h-N` 등 | `--spacing-N` |
+| `p-N`, `px-N`, `py-N` 등 | `--padding-N`, 없으면 `--spacing-N` |
+| `m-N`, `mx-N`, `mt-N` 등 | `--margin-N`, 없으면 `--spacing-N` |
+
+**margin은 padding, gap과 단계가 다르다.** `300`, `400`, `500`, `600`에서는 숫자가 같아도 `m-N`이 `p-N`, `gap-N`보다 크다.
+값을 확인하지 않고 서로 바꿔 쓰지 않는다.
+
+## 모서리
+
+`rounded-xs`, `rounded-sm`, `rounded-md`, `rounded-lg`는 `--radius-*`를 쓴다. Tailwind 기본 크기와 다르다.
+
+## 타이포그래피
+
+`@utility`로 정의한 클래스다. 크기, 줄 높이, 굵기, 자간을 한 번에 정하므로 `text-*` 크기, `leading-*`, `font-*`을
+덧붙여 조정하지 않는다. 맞지 않으면 다른 토큰을 고른다.
+
+| 클래스 | 용도 |
+| --- | --- |
+| `typo-h1` | 가장 큰 글자 (예: 출석 코드) |
+| `typo-h2` | 페이지 제목, 주요 금액 |
+| `typo-h3` | 섹션·모달 제목, 전체 화면 안내 문구 |
+| `typo-sub1` | 카드·목록 제목, 기본 다이얼로그 제목 |
+| `typo-sub2` | 소제목, 표 머리글, 입력칸 이름, 목록의 이름 |
+| `typo-sub3` | `typo-sub2`의 옛 이름. 새 코드에는 쓰지 않는다 (`typo-sub2`로 합칠 예정) |
+| `typo-body1` | 본문, 주요 입력칸 |
+| `typo-body2` | 보조 본문, 설명, 빈 화면·로딩 문구 |
+| `typo-caption1` | 강조하는 작은 글자 (배지, 작은 라벨) |
+| `typo-caption2` | 일반 작은 글자 (날짜, 개수, 입력 오류) |
+| `typo-button1` | 큰 버튼, 중간 버튼 |
+| `typo-button2` | 작은 버튼, 탭, 텍스트 링크 |
+
+`Button`, `DialogHeader`, `TabsTrigger` 같은 공용 컴포넌트에는 타이포가 이미 들어 있으므로 다시 지정하지 않는다.
+
+## 색상
+
+### 글자
+| 클래스 | 용도 |
 |-------|---------|
-| `text-text-strong` | Emphasized text (black) |
-| `text-text-normal` | Default text |
-| `text-text-alternative` | Secondary text (gray) |
-| `text-text-disabled` | Disabled text |
-| `text-text-inverse` | Inverted text (white) |
+| `text-text-strong` | 강조 글자 |
+| `text-text-normal` | 기본 글자 |
+| `text-text-alternative` | 보조 글자 |
+| `text-text-disabled` | 비활성 글자 |
+| `text-text-inverse` | 반전 글자 |
 
-### Container (Background)
-| Class | Purpose |
+### 컨테이너 (배경)
+| 클래스 | 용도 |
 |-------|---------|
-| `bg-container-neutral` | Default container background |
-| `bg-container-neutral-interaction` | Neutral hover / active state |
-| `bg-container-neutral-alternative` | Secondary background |
-| `bg-container-primary` | Primary color background |
-| `bg-container-primary-interaction` | Primary hover / active state |
-| `bg-container-primary-alternative` | Light primary color background |
-| `bg-container-secondary` | Secondary color background |
-| `bg-container-secondary-interaction` | Secondary hover / active state |
-| `bg-container-secondary-alternative` | Light secondary color background |
+| `bg-container-neutral` | 기본 배경 |
+| `bg-container-neutral-interaction` | 기본 배경의 hover·active |
+| `bg-container-neutral-alternative` | 보조 배경 |
+| `bg-container-primary` | Primary 배경 |
+| `bg-container-primary-interaction` | Primary 배경의 hover·active |
+| `bg-container-primary-alternative` | 연한 Primary 배경 |
+| `bg-container-secondary` | Secondary 배경 |
+| `bg-container-secondary-interaction` | Secondary 배경의 hover·active |
+| `bg-container-secondary-alternative` | 연한 Secondary 배경 |
 
-### Button
-| Class | Purpose |
+### 버튼
+| 클래스 | 용도 |
 |-------|---------|
-| `bg-button-primary` | Primary button background |
-| `bg-button-primary-interaction` | Primary button hover / active |
-| `bg-button-neutral` | Neutral button background |
-| `bg-button-neutral-interaction` | Neutral button hover / active |
+| `bg-button-primary` | Primary 버튼 배경 |
+| `bg-button-primary-interaction` | Primary 버튼의 hover·active |
+| `bg-button-neutral` | 기본 버튼 배경 |
+| `bg-button-neutral-interaction` | 기본 버튼의 hover·active |
 
-### Icon
-| Class | Purpose |
+### 아이콘
+| 클래스 | 용도 |
 |-------|---------|
-| `text-icon-normal` | Default icon color |
-| `text-icon-strong` | Emphasized icon |
-| `text-icon-alternative` | Secondary icon |
-| `text-icon-disabled` | Disabled icon |
-| `text-icon-inverse` | Inverted icon |
+| `text-icon-normal` | 기본 아이콘 |
+| `text-icon-strong` | 강조 아이콘 |
+| `text-icon-alternative` | 보조 아이콘 |
+| `text-icon-disabled` | 비활성 아이콘 |
+| `text-icon-inverse` | 반전 아이콘 |
 
-### Brand
-| Class | Color |
+### 브랜드
+| 클래스 | 색상 |
 |-------|-------|
-| `text-brand-primary` / `bg-brand-primary` | Green (#00c8aa) |
-| `text-brand-secondary` / `bg-brand-secondary` | Blue (#508fff) |
-| `text-brand-purple` / `bg-brand-purple` | Purple (#7f5ae9) |
-| `text-brand-pink` / `bg-brand-pink` | Pink (#ed72e7) |
+| `text-brand-primary` / `bg-brand-primary` | 청록 (Weeth 대표색) |
+| `text-brand-secondary` / `bg-brand-secondary` | 파랑 |
+| `text-brand-purple` / `bg-brand-purple` | 보라 |
+| `text-brand-pink` / `bg-brand-pink` | 분홍 |
+| `text-brand-green` / `bg-brand-green` | 녹색 |
+| `text-brand-orange` / `bg-brand-orange` | 주황 |
+| `text-brand-brown` / `bg-brand-brown` | 갈색 |
 
-### State
-| Class | Purpose |
+### 상태
+| 클래스 | 용도 |
 |-------|---------|
-| `bg-state-success` / `text-state-success` | Success (blue) |
-| `bg-state-caution` / `text-state-caution` | Caution (yellow) |
-| `bg-state-error` / `text-state-error` | Error (red) |
+| `bg-state-success` / `text-state-success` | 성공 (파랑) |
+| `bg-state-caution` / `text-state-caution` | 주의 (노랑) |
+| `bg-state-error` / `text-state-error` | 오류 (빨강) |
 
-## z-index Ladder
+## z-index 순서
 
-No central scale existed before this table — that's how `Toast` ended up at `z-[9999]` with nothing documented between it and `z-90`. Place any new overlay by this table instead of picking an arbitrary large number.
+새 오버레이는 임의의 큰 숫자를 쓰지 말고 이 표에 맞춰 배치한다. 예전에는 기준이 없어서 `Toast`가 `z-[9999]`까지 올라갔다.
 
-| Layer | Value | Example |
+| 층 | 값 | 예시 |
 | --- | --- | --- |
-| Page-level overlays | `z-10` – `z-50` | `NoticePopup`, editor floating menus |
-| Popover-family (Radix) | `z-90` | `popover`, `DropdownMenu`, `CalendarPicker`, `alert-dialog`, `TimePicker` |
-| `ui/Tooltip` | `z-[100]` | hover tooltips |
-| Product tour | `z-[110]` | see `.claude/rules/tour.md` |
+| 페이지 안 오버레이 | `z-10` – `z-50` | `NoticePopup`, 에디터 플로팅 메뉴 |
+| Popover 계열 (Radix) | `z-90` | `popover`, `DropdownMenu`, `CalendarPicker`, `alert-dialog`, `TimePicker` |
+| `ui/Tooltip` | `z-[100]` | hover 툴팁 |
+| 제품 투어 | `z-[110]` | `.claude/rules/tour.md` 참고 |
 | Toaster | `z-[9999]` | `Toast` |
 
-## Dark Mode
+## 다크 모드
 
-Adding the `.dark` class to `html` or a parent element automatically applies dark tokens. Using only semantic tokens (without the `dark:` prefix) provides automatic switching.
+`html`이나 부모 요소에 `.dark` 클래스를 붙이면 다크 토큰이 적용된다. `dark:` 없이 용도별 토큰만 쓰면 자동으로 전환된다.
 
-## Adding New Tokens
+## 새 토큰 추가
 
-If existing tokens are insufficient, do not hardcode values arbitrarily. Confirm with the user first, then add the token to `globals.css`.
+기존 토큰으로 부족해도 값을 직접 쓰지 않는다. 피그마 디자인 시스템에 있는지 먼저 확인하고, 사용자에게 확인받은 뒤 `globals.css`에 추가한다.
