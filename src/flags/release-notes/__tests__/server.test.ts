@@ -6,16 +6,16 @@ import {
   isReleaseNotesVisible,
   RELEASE_NOTES_ENABLED_FLAG,
 } from '@/flags/release-notes/server';
-import { getFeatureFlags } from '@/lib/flagsmith';
+import { getAllFeatureFlags } from '@/lib/flagsmith';
 
 jest.mock('server-only', () => ({}));
 jest.mock('next/cache', () => ({
   unstable_cache: <T extends (...args: never[]) => unknown>(fn: T) => fn,
 }));
-jest.mock('@/lib/flagsmith', () => ({ getFeatureFlags: jest.fn() }));
+jest.mock('@/lib/flagsmith', () => ({ getAllFeatureFlags: jest.fn() }));
 jest.mock('@/flags/club-features/server', () => ({ getDevFlagOverrides: jest.fn() }));
 
-const mockGetFeatureFlags = jest.mocked(getFeatureFlags);
+const mockGetAllFeatureFlags = jest.mocked(getAllFeatureFlags);
 const mockGetDevFlagOverrides = jest.mocked(getDevFlagOverrides);
 
 describe('release notes flag', () => {
@@ -28,24 +28,36 @@ describe('release notes flag', () => {
     expect(RELEASE_NOTES_ENABLED_FLAG).toBe('release_notes_enabled');
   });
 
-  it('club identity 없이 서비스 전체 값으로 조회하고 실패 시 기본값은 닫힘(false)이다', async () => {
-    mockGetFeatureFlags.mockResolvedValue({ release_notes_enabled: true });
+  it('club identity 없이 서비스 전체 값으로 조회한다', async () => {
+    mockGetAllFeatureFlags.mockResolvedValue({ release_notes_enabled: true });
 
     await expect(isReleaseNotesEnabled()).resolves.toBe(true);
-    expect(mockGetFeatureFlags).toHaveBeenCalledWith(['release_notes_enabled']);
+    expect(mockGetAllFeatureFlags).toHaveBeenCalledWith();
+  });
+
+  it('조회에 실패하면 기본값으로 숨기지 않고 예외를 던진다', async () => {
+    mockGetAllFeatureFlags.mockRejectedValue(new Error('network'));
+
+    await expect(isReleaseNotesEnabled()).rejects.toThrow('network');
   });
 
   it('Flagsmith 값이 true가 아니면 닫힌 것으로 본다', async () => {
-    mockGetFeatureFlags.mockResolvedValue({ release_notes_enabled: false });
+    mockGetAllFeatureFlags.mockResolvedValue({ release_notes_enabled: false });
 
     await expect(isReleaseNotesEnabled()).resolves.toBe(false);
   });
 
   describe('isReleaseNotesVisible', () => {
     it('덮어쓰기가 없으면 Flagsmith 값을 따른다', async () => {
-      mockGetFeatureFlags.mockResolvedValue({ release_notes_enabled: true });
+      mockGetAllFeatureFlags.mockResolvedValue({ release_notes_enabled: true });
 
       await expect(isReleaseNotesVisible()).resolves.toBe(true);
+    });
+
+    it('조회에 실패하면 이번 요청은 닫힌 것으로 본다', async () => {
+      mockGetAllFeatureFlags.mockRejectedValue(new Error('network'));
+
+      await expect(isReleaseNotesVisible()).resolves.toBe(false);
     });
 
     it.each([true, false])(
@@ -54,7 +66,7 @@ describe('release notes flag', () => {
         mockGetDevFlagOverrides.mockResolvedValue({ release_notes_enabled: value });
 
         await expect(isReleaseNotesVisible()).resolves.toBe(value);
-        expect(mockGetFeatureFlags).not.toHaveBeenCalled();
+        expect(mockGetAllFeatureFlags).not.toHaveBeenCalled();
       },
     );
   });
