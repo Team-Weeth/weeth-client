@@ -8,6 +8,8 @@ import { cn } from '@/lib/cn';
 interface SelectionCheckboxProps {
   checked: boolean;
   partial?: boolean;
+  /** 비활성 표시 전용. 눌렀을 때 이유를 안내할 수 있도록 클릭은 onClick으로 그대로 전달 */
+  disabled?: boolean;
   className?: string;
   ariaLabel: string;
   checkedLabel?: string;
@@ -20,6 +22,7 @@ interface SelectionCheckboxProps {
 function SelectionCheckbox({
   checked,
   partial = false,
+  disabled = false,
   className,
   ariaLabel,
   checkedLabel = '선택됨',
@@ -33,7 +36,11 @@ function SelectionCheckbox({
       aria-pressed={partial ? 'mixed' : checked}
       aria-label={ariaLabel}
       type="button"
-      className={cn('flex cursor-pointer items-center justify-center p-300', className)}
+      aria-disabled={disabled || undefined}
+      className={cn(
+        'flex cursor-pointer items-center justify-center p-300 aria-disabled:cursor-not-allowed',
+        className,
+      )}
       onClick={onClick}
     >
       <span className="flex size-5 items-center justify-center">
@@ -49,7 +56,10 @@ function SelectionCheckbox({
             src={checked ? AdminCheckboxIcon : AdminUncheckboxIcon}
             alt={checked ? checkedLabel : uncheckedLabel}
             size={20}
-            className={cn(checked ? checkedClassName : uncheckedClassName)}
+            className={cn(
+              checked ? checkedClassName : uncheckedClassName,
+              disabled && 'text-icon-disabled',
+            )}
           />
         )}
       </span>

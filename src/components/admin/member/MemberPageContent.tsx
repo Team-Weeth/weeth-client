@@ -30,6 +30,7 @@ import {
   MEMBER_SORT_PARAM,
   sortMembers,
 } from '@/utils/admin/memberPageUtils';
+import { useMemberListScrollRestoration } from './hooks/useMemberListScrollRestoration';
 import { useMemberListState } from './hooks/useMemberListState';
 import { useMemberSelection } from './hooks/useMemberSelection';
 
@@ -60,17 +61,19 @@ function MemberPageContent() {
   const isMobile = useIsMobile();
   const viewModeParam = searchParams.get(MEMBER_VIEW_MODE_QUERY_KEY);
   const mobileViewMode: MemberViewMode = isMemberViewMode(viewModeParam) ? viewModeParam : 'table';
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState<10 | 20 | 50>(10);
   const {
+    page,
+    pageSize,
     selectedCardinal,
     sortBy,
     searchQuery,
+    setPage,
+    handlePageSizeChange,
     handleSelectCardinal,
     handleSearchQueryChange,
     toggleSort,
     resetSearch,
-  } = useMemberListState({ resetPage: () => setPage(1) });
+  } = useMemberListState();
   const keyword = searchQuery.trim();
   const debouncedKeyword = useDebouncedValue(keyword);
   const isSearching = keyword.length > 0;
@@ -87,18 +90,20 @@ function MemberPageContent() {
   const isSearchLoading = isSearching && (isDebouncing || isSearchPending);
   const cardinalFilter = selectedCardinal === 'all' ? undefined : selectedCardinal;
   const sortParam = MEMBER_SORT_PARAM[sortBy];
-  const { data: memberPage = EMPTY_MEMBER_PAGE } = useAdminMembers(
+  const { data: memberPageData } = useAdminMembers(
     page - 1,
     pageSize,
     !isMobile && !isSearching,
     cardinalFilter,
     sortParam,
   );
+  const memberPage = memberPageData ?? EMPTY_MEMBER_PAGE;
   const {
     data: infiniteMembers = [],
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
+    isSuccess: isInfiniteReady,
   } = useAdminMembersInfinite(
     MOBILE_MEMBER_PAGE_SIZE,
     isMobile && !isSearching,
@@ -117,12 +122,18 @@ function MemberPageContent() {
   const sortedMembers = isSearching ? sortMembers(members, sortBy) : members;
   const totalPages = isSearching
     ? Math.max(Math.ceil(sortedMembers.length / pageSize), 1)
-    : Math.max(memberPage.totalPages ?? 1, 1);
+    : // 첫 응답 전에는 전체 페이지 수를 모르므로, 주소에서 복원한 페이지를 그대로 유지
+      Math.max(memberPageData ? (memberPageData.totalPages ?? 1) : page, 1);
   const filteredMembers =
     isSearching && !isMobile
       ? sortedMembers.slice((page - 1) * pageSize, page * pageSize)
       : sortedMembers;
   const mobileTotalPages = 1;
+  const contentRef = useMemberListScrollRestoration(
+    isSearching ? null : `${pathname}?${searchParams.toString()}`,
+    isMobile ? isInfiniteReady : memberPageData !== undefined,
+    members.length,
+  );
   const { ref: sentinelRef, isIntersecting } = useIntersectionObserver({ rootMargin: '160px' });
   const { data: cardinals = [] } = useCardinals();
   const myRole = useUserRole();
@@ -131,6 +142,7 @@ function MemberPageContent() {
     selectedIds,
     selectedMembers,
     selectedCount,
+    selectionBanAction,
     selectedClubMemberIds,
     selectedMemberCardinals,
     clearSelection,
@@ -162,10 +174,10 @@ function MemberPageContent() {
   }, [fetchNextPage, hasNextPage, isFetchingNextPage, isIntersecting, isMobile, isSearching]);
 
   useEffect(() => {
-    if (page <= totalPages) return;
+    if (isMobile || page <= totalPages) return;
     const timeout = window.setTimeout(() => setPage(totalPages), 0);
     return () => window.clearTimeout(timeout);
-  }, [page, totalPages]);
+  }, [isMobile, page, setPage, totalPages]);
 
   useEffect(() => {
     if (isMobile) return;
@@ -194,6 +206,7 @@ function MemberPageContent() {
   };
 
   const handleMobileViewModeChange = (mode: MemberViewMode) => {
+    if (mode === mobileViewMode) return;
     const nextParams = new URLSearchParams(searchParams.toString());
     nextParams.set(MEMBER_VIEW_MODE_QUERY_KEY, mode);
     router.replace(`${pathname}?${nextParams.toString()}`, { scroll: false });
@@ -235,10 +248,7 @@ function MemberPageContent() {
 
           <MemberPageHeader
             pageSize={pageSize}
-            onPageSizeChange={(size) => {
-              setPageSize(size);
-              setPage(1);
-            }}
+            onPageSizeChange={handlePageSizeChange}
             cardinals={cardinals}
             selectedCardinal={selectedCardinal}
             onSelectCardinal={handleSelectCardinal}
@@ -260,8 +270,10 @@ function MemberPageContent() {
           )}
           {/* Main content */}
           <div
+            ref={contentRef}
             className={cn(
-              'max-tablet:min-h-0 max-tablet:flex-1 flex min-h-0 flex-col p-700',
+              // tablet:pb-32: 하단 선택 바(바닥에서 40px + 높이 62px)가 올라와도 목록 끝까지 볼 수 있는 여백
+              'max-tablet:min-h-0 max-tablet:flex-1 tablet:pb-32 flex min-h-0 flex-col p-700',
               // 카드 뷰는 바깥이 세로 스크롤을 맡고, 표 뷰는 표 래퍼가 직접 스크롤한다.
               mobileViewMode === 'card'
                 ? 'max-tablet:overflow-y-auto max-tablet:p-450'
@@ -282,10 +294,11 @@ function MemberPageContent() {
                   isSearching && !isSearchLoading && !isSearchError && searchMembers.length === 0
                 }
                 members={filteredMembers}
-                page={page}
+                page={isMobile ? mobileTotalPages : page}
                 totalPages={isMobile ? mobileTotalPages : totalPages}
                 onPageChange={setPage}
                 selectedIds={selectedIds}
+                selectionBanAction={selectionBanAction}
                 onSelectionChange={handleSelectionChange}
                 onMemberAction={handleMemberAction}
                 listFooter={mobileViewMode === 'table' ? mobileSentinel : null}
@@ -297,12 +310,13 @@ function MemberPageContent() {
                 <MemberCardList
                   className="tablet:hidden"
                   members={filteredMembers}
-                  page={page}
+                  page={mobileTotalPages}
                   totalPages={mobileTotalPages}
                   sortBy={sortBy}
                   onToggleSort={toggleSort}
                   onPageChange={setPage}
                   selectedIds={selectedIds}
+                  selectionBanAction={selectionBanAction}
                   onSelectionChange={handleSelectionChange}
                   onMemberAction={handleMemberAction}
                 />
@@ -321,12 +335,13 @@ function MemberPageContent() {
             onCancel={handleCloseMobileSearch}
             viewMode={mobileViewMode}
             members={filteredMembers}
-            page={page}
+            page={mobileTotalPages}
             totalPages={mobileTotalPages}
             sortBy={sortBy}
             onToggleSort={toggleSort}
             onPageChange={setPage}
             selectedIds={selectedIds}
+            selectionBanAction={selectionBanAction}
             onSelectionChange={handleSelectionChange}
             onMemberAction={handleMemberAction}
             listFooter={!isSearching && <div ref={sentinelRef} className="h-px w-full shrink-0" />}

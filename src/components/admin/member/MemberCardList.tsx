@@ -3,8 +3,13 @@ import { Icon } from '@/components/ui/Icon';
 import { cn } from '@/lib/cn';
 import type { Member } from '@/types/admin/member';
 import type { MemberSortBy } from '@/utils/admin/memberPageUtils';
+import {
+  getSelectAllTargets,
+  isSelectionBlocked,
+  type SelectionBanAction,
+} from '@/utils/admin/memberBulkActions';
 import { MemberCard } from './MemberCard';
-import { SelectionCheckbox } from '@/components/admin/SelectionCheckbox';
+import { MemberSelectionCheckbox } from '@/components/admin/member/MemberSelectionCheckbox';
 import { TablePagination } from '@/components/admin/TablePagination';
 
 interface MemberCardListProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -13,6 +18,8 @@ interface MemberCardListProps extends React.HTMLAttributes<HTMLDivElement> {
   totalPages: number;
   sortBy: MemberSortBy;
   selectedIds: Set<string>;
+  /** 지금 선택이 추방된 멤버인지 여부. 다른 쪽 멤버의 선택 차단용 */
+  selectionBanAction?: SelectionBanAction;
   onPageChange: (page: number) => void;
   onToggleSort: () => void;
   onSelectionChange: (ids: Set<string>) => void;
@@ -27,6 +34,7 @@ function MemberCardList({
   totalPages,
   sortBy,
   selectedIds,
+  selectionBanAction = null,
   onPageChange,
   onToggleSort,
   onSelectionChange,
@@ -35,16 +43,18 @@ function MemberCardList({
   ...props
 }: MemberCardListProps) {
   const currentPage = Math.min(page, Math.max(totalPages, 1));
-  const isAllSelected = members.length > 0 && members.every((member) => selectedIds.has(member.id));
+  const selectAllTargets = getSelectAllTargets(members, selectionBanAction);
+  const isAllSelected =
+    selectAllTargets.length > 0 && selectAllTargets.every((member) => selectedIds.has(member.id));
   const hasAnySelected = members.some((member) => selectedIds.has(member.id));
   const isPartiallySelected = hasAnySelected && !isAllSelected;
 
   const toggleAll = () => {
     const next = new Set(selectedIds);
     if (isAllSelected) {
-      members.forEach((member) => next.delete(member.id));
+      selectAllTargets.forEach((member) => next.delete(member.id));
     } else {
-      members.forEach((member) => next.add(member.id));
+      selectAllTargets.forEach((member) => next.add(member.id));
     }
     onSelectionChange(next);
   };
@@ -63,9 +73,10 @@ function MemberCardList({
     <div className={cn('flex flex-col', className)} {...props}>
       <div className="mb-[12px] flex items-center justify-between">
         <div className="typo-body1 text-text-alternative flex cursor-pointer items-center gap-200">
-          <SelectionCheckbox
+          <MemberSelectionCheckbox
             checked={isAllSelected}
             partial={isPartiallySelected}
+            disabled={members.length > 0 && selectAllTargets.length === 0}
             className="p-0"
             ariaLabel="현재 페이지 멤버 전체 선택"
             checkedLabel="현재 페이지 전체 선택됨"
@@ -97,6 +108,9 @@ function MemberCardList({
             key={member.id}
             member={member}
             selected={selectedIds.has(member.id)}
+            selectionDisabled={
+              !selectedIds.has(member.id) && isSelectionBlocked(member, selectionBanAction)
+            }
             onToggleSelection={toggleOne}
             onMemberAction={onMemberAction}
           />

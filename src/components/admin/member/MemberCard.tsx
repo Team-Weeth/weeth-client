@@ -3,7 +3,7 @@
 import { useClubFeatures } from '@/providers/club-feature-provider';
 
 import { CardinalTagList } from '@/components/admin/CardinalTagList';
-import { SelectionCheckbox } from '@/components/admin/SelectionCheckbox';
+import { MemberSelectionCheckbox } from '@/components/admin/member/MemberSelectionCheckbox';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/cn';
 import { formatEmptyValue } from '@/utils/shared/formatEmptyValue';
@@ -13,6 +13,7 @@ import { MemberStatusBadge } from './MemberStatusBadge';
 interface MemberCardProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onToggle'> {
   member: Member;
   selected: boolean;
+  selectionDisabled?: boolean;
   onToggleSelection: (id: string) => void;
   onMemberAction?: (member: Member) => void;
 }
@@ -27,6 +28,7 @@ function MemberCard({
   className,
   member,
   selected,
+  selectionDisabled = false,
   onToggleSelection,
   onMemberAction,
   ...props
@@ -42,8 +44,9 @@ function MemberCard({
       {...props}
     >
       <div className="flex items-start gap-[10px] px-[14px] pt-[14px] pb-300">
-        <SelectionCheckbox
+        <MemberSelectionCheckbox
           checked={selected}
+          disabled={selectionDisabled}
           className="p-0"
           ariaLabel={`${member.name} ${member.studentId} 선택`}
           onClick={(e) => {

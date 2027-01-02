@@ -57,7 +57,10 @@ const MEMBER: Member = {
   joinedAt: null,
 };
 
-function renderModals({ isMobile = false } = {}) {
+function renderModals({
+  isMobile = false,
+  initialMember = MEMBER,
+}: { isMobile?: boolean; initialMember?: Member } = {}) {
   jest.mocked(useIsMobile).mockReturnValue(isMobile);
   const handlers = {
     onBan: jest.fn(),
@@ -72,7 +75,7 @@ function renderModals({ isMobile = false } = {}) {
   );
 
   function Harness() {
-    const [member, setMember] = useState<Member | null>(MEMBER);
+    const [member, setMember] = useState<Member | null>(initialMember);
     return (
       <TooltipProvider>
         <MemberPageModals
@@ -102,7 +105,7 @@ describe.each([
   ['PC', false],
   ['모바일', true],
 ])('MemberPageModals — %s', (_, isMobile) => {
-  it.each(['사용자로 변경', '유저 추방', '포지션 변경', '기수 변경'])(
+  it.each(['부원으로 변경', '유저 추방', '포지션 변경', '기수 변경'])(
     '%s을 취소하면 멤버 상세로 돌아온다',
     async (name) => {
       const { user, onChangeRole, onBan } = renderModals({ isMobile });
@@ -117,6 +120,33 @@ describe.each([
       expect(onBan).not.toHaveBeenCalled();
     },
   );
+
+  it('유저 추방을 변경 버튼 중 맨 뒤에 두고, 확인 모달에서 복구할 수 있다고 안내한다', async () => {
+    const { user, onBan } = renderModals({ isMobile });
+    await findDetail();
+
+    const labels = screen.getAllByRole('button').map((button) => button.textContent);
+    expect(labels.indexOf('기수 변경')).toBe(labels.indexOf('포지션 변경') + 1);
+    expect(labels.indexOf('유저 추방')).toBe(labels.indexOf('기수 변경') + 1);
+
+    await user.click(screen.getByRole('button', { name: '유저 추방' }));
+    expect(
+      await screen.findByText("추방한 뒤에도 '유저 복구'로 되돌릴 수 있어요."),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '추방' }));
+
+    expect(onBan).toHaveBeenCalledWith([7]);
+  });
+
+  it('추방된 멤버는 유저 복구만 할 수 있다', async () => {
+    renderModals({ isMobile, initialMember: { ...MEMBER, status: 'BANNED' } });
+    await findDetail();
+
+    for (const name of ['부원으로 변경', '포지션 변경', '기수 변경']) {
+      expect(screen.getByRole('button', { name })).toBeDisabled();
+    }
+    expect(screen.getByRole('button', { name: '유저 복구' })).toBeEnabled();
+  });
 
   it('지금 포지션을 선택된 상태로 보여주고, 저장하면 멤버 상세로 돌아온다', async () => {
     const { user } = renderModals({ isMobile });
@@ -148,7 +178,7 @@ describe.each([
 
   it('권한 변경을 확인하면 요청하고 멤버 상세로 돌아온다', async () => {
     const { user, onChangeRole } = renderModals({ isMobile });
-    await user.click(await screen.findByRole('button', { name: '사용자로 변경' }));
+    await user.click(await screen.findByRole('button', { name: '부원으로 변경' }));
     await user.click(await screen.findByRole('button', { name: '확인' }));
 
     expect(onChangeRole).toHaveBeenCalledWith([7], 'USER');

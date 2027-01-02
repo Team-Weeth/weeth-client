@@ -20,6 +20,13 @@ interface TopBarAction {
   disabled: boolean;
 }
 
+/** 유저 추방 확인 모달 설명 */
+export const BAN_CONFIRM_DESCRIPTION = "추방한 뒤에도 '유저 복구'로 되돌릴 수 있어요.";
+
+/** 추방된 멤버가 포함되면 복구 외의 변경은 차단 */
+export const hasBannedTarget = (targetBanAction: TopBarActionParams['targetBanAction']) =>
+  targetBanAction !== 'ban';
+
 export function getTopBarActions({
   selectedCount,
   targetRole,
@@ -30,11 +37,13 @@ export function getTopBarActions({
   onRestore,
   onTransferLead,
 }: TopBarActionParams): TopBarAction[] {
-  const roleLabel = targetRole === 'ADMIN' ? '운영진으로 변경' : '사용자로 변경';
+  const roleLabel = targetRole === 'ADMIN' ? '운영진으로 변경' : '부원으로 변경';
   const roleTitle =
     targetRole === 'ADMIN'
       ? `${selectedCount}명의 멤버 역할을 운영진으로\n변경하시겠습니까?`
-      : `${selectedCount}명의 멤버 역할을 사용자로\n변경하시겠습니까?`;
+      : `${selectedCount}명의 멤버 역할을 부원으로\n변경하시겠습니까?`;
+
+  const isChangeDisabled = hasBannedTarget(targetBanAction);
 
   const actions: TopBarAction[] = [
     {
@@ -42,14 +51,14 @@ export function getTopBarActions({
       label: '가입 승인',
       title: `${selectedCount}명의 멤버 가입을 승인하시겠습니까?`,
       handler: onApprove,
-      disabled: !onApprove,
+      disabled: !onApprove || isChangeDisabled,
     },
     {
       id: 'changeRole',
       label: roleLabel,
       title: roleTitle,
       handler: onChangeRole,
-      disabled: !onChangeRole || targetRole === null,
+      disabled: !onChangeRole || targetRole === null || isChangeDisabled,
     },
     targetBanAction === 'restore'
       ? {
@@ -63,7 +72,7 @@ export function getTopBarActions({
           id: 'ban',
           label: '유저 추방',
           title: '선택한 유저를 추방하시겠어요?',
-          description: '신중히 확인 후 진행해 주세요.',
+          description: BAN_CONFIRM_DESCRIPTION,
           handler: onBan,
           disabled: !onBan || targetBanAction === null,
         },
@@ -76,7 +85,7 @@ export function getTopBarActions({
       title: '해당 멤버에게\n리더 권한을 이양하시겠습니까?',
       description: '리더는 동아리별로\n1명만 지정할 수 있습니다',
       handler: onTransferLead,
-      disabled: false,
+      disabled: isChangeDisabled,
     });
   }
 

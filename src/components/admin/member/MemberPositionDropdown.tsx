@@ -25,6 +25,7 @@ interface MemberPositionDropdownProps {
   /** null이면 지정 해제 */
   onChange: (option: MemberPositionOption | null) => void;
   onAddPosition?: () => void;
+  disabled?: boolean;
   className?: string;
 }
 
@@ -41,6 +42,7 @@ export function MemberPositionDropdown({
   optionsStatus = 'success',
   onChange,
   onAddPosition,
+  disabled = false,
   className,
 }: MemberPositionDropdownProps) {
   const selected = value;
@@ -68,11 +70,12 @@ export function MemberPositionDropdown({
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger
         ref={setTriggerRef}
+        disabled={disabled}
         aria-label={`${memberName} 포지션: ${selected?.name ?? '미지정'}`}
         onClick={(event) => event.stopPropagation()}
         className={cn(
           // 배경은 칠하지 않고 행 색(기본/호버/선택)이 그대로 비치게 둔다.
-          'group typo-body2 text-text-normal border-line focus-visible:outline-brand-primary data-[state=open]:border-text-normal max-tablet:h-[30px] max-tablet:w-[102px] max-tablet:gap-[6px] max-tablet:py-[6px] max-tablet:pr-[6px] max-tablet:pl-[10px] flex w-[140px] cursor-pointer items-center gap-200 rounded-sm border bg-transparent px-300 py-[11px]',
+          'group typo-body2 text-text-normal border-line focus-visible:outline-brand-primary data-[state=open]:border-text-normal max-tablet:h-[30px] max-tablet:w-[102px] max-tablet:gap-[6px] max-tablet:py-[6px] max-tablet:pr-[6px] max-tablet:pl-[10px] flex w-[140px] cursor-pointer items-center gap-200 rounded-sm border bg-transparent px-300 py-[11px] disabled:cursor-not-allowed disabled:opacity-50',
           className,
         )}
       >

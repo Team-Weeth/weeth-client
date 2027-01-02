@@ -15,12 +15,17 @@ import {
 import { cn } from '@/lib/cn';
 import type { Member } from '@/types/admin/member';
 import { MEMBER_TABLE_COLUMNS } from '@/constants/admin/memberTable.constants';
-import { SelectionCheckbox } from '@/components/admin/SelectionCheckbox';
+import { MemberSelectionCheckbox } from '@/components/admin/member/MemberSelectionCheckbox';
 import { TablePagination } from '@/components/admin/TablePagination';
 import { MemberTableRow } from './MemberTableRow';
 import { useAdminPositionOptions } from '@/hooks/queries/admin/useAdminPositionQueries';
 import { useUpdateMemberPosition } from '@/hooks/mutations/admin/useAdminPositionMutations';
 import { useMemberPositionSettingsLink } from './hooks/useMemberPositionSettingsLink';
+import {
+  getSelectAllTargets,
+  isSelectionBlocked,
+  type SelectionBanAction,
+} from '@/utils/admin/memberBulkActions';
 import { findScrollContainer } from '@/utils/shared/findScrollContainer';
 
 /** 표를 감싼 가장 가까운 스크롤 컨테이너. 없으면 표 래퍼 자신을 돌려준다. */
@@ -37,6 +42,8 @@ interface MemberTableProps extends React.HTMLAttributes<HTMLDivElement> {
   totalPages: number;
   onPageChange: (page: number) => void;
   selectedIds?: Set<string>;
+  /** 지금 선택이 추방된 멤버인지 여부. 다른 쪽 멤버의 선택 차단용 */
+  selectionBanAction?: SelectionBanAction;
   onSelectionChange?: (ids: Set<string>) => void;
   onMemberAction?: (member: Member) => void;
   /** 표 안 마지막 행에 붙는 노드. 모바일은 표가 스크롤을 맡으므로 무한 스크롤 센티널이 여기 들어간다. */
@@ -53,6 +60,7 @@ function MemberTable({
   totalPages,
   onPageChange,
   selectedIds: controlledSelectedIds,
+  selectionBanAction = null,
   onSelectionChange,
   onMemberAction,
   listFooter,
@@ -82,16 +90,18 @@ function MemberTable({
   // 체크박스 열 + 뒤쪽 여백 열 2개까지 더한 값이라 전체 너비로 펼칠 때 쓴다.
   const columnCount = visibleColumns.length + 3;
 
-  const isAllSelected = members.length > 0 && members.every((member) => selectedIds.has(member.id));
+  const selectAllTargets = getSelectAllTargets(members, selectionBanAction);
+  const isAllSelected =
+    selectAllTargets.length > 0 && selectAllTargets.every((member) => selectedIds.has(member.id));
   const hasAnySelected = members.some((member) => selectedIds.has(member.id));
   const isPartiallySelected = hasAnySelected && !isAllSelected;
 
   const toggleAll = () => {
     const next = new Set(selectedIds);
     if (isAllSelected) {
-      members.forEach((member) => next.delete(member.id));
+      selectAllTargets.forEach((member) => next.delete(member.id));
     } else {
-      members.forEach((member) => next.add(member.id));
+      selectAllTargets.forEach((member) => next.add(member.id));
     }
     setSelectedIds(next);
   };
@@ -164,9 +174,10 @@ function MemberTable({
                   'max-tablet:left-0 max-tablet:z-40 max-tablet:first:rounded-none max-tablet:h-10 max-tablet:w-12 max-tablet:min-w-12 max-tablet:pl-200 h-11 w-16 min-w-16 p-0 pl-300',
                 )}
               >
-                <SelectionCheckbox
+                <MemberSelectionCheckbox
                   checked={isAllSelected}
                   partial={isPartiallySelected}
+                  disabled={members.length > 0 && selectAllTargets.length === 0}
                   ariaLabel="현재 페이지 멤버 전체 선택"
                   checkedLabel="현재 페이지 전체 선택됨"
                   uncheckedLabel="현재 페이지 전체 선택 안됨"
@@ -226,6 +237,9 @@ function MemberTable({
                 }
                 onAddPosition={goToPositionSettings}
                 selected={selectedIds.has(member.id)}
+                selectionDisabled={
+                  !selectedIds.has(member.id) && isSelectionBlocked(member, selectionBanAction)
+                }
                 onToggle={toggleOne}
                 onMemberAction={onMemberAction}
                 showStickyShadow={showStickyShadow}

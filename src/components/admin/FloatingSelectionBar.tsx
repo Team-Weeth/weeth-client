@@ -70,7 +70,8 @@ function FloatingSelectionBar({
       aria-hidden={!isAnimatedVisible}
       inert={!isAnimatedVisible}
       className={cn(
-        'scrollbar-none bg-container-floating border-floating-border fixed bottom-10 left-1/2 z-30 flex max-w-[calc(100%-32px)] items-center gap-[10px] overflow-x-auto rounded-lg border px-400 py-300 shadow-md will-change-[transform,opacity]',
+        // left-1/2라 폭을 지정하지 않으면 화면 절반까지만 넓어져 내용이 잘리는 문제 방지
+        'bg-container-floating border-floating-border fixed bottom-10 left-1/2 z-30 flex w-max max-w-[calc(100%-32px)] items-center gap-[10px] rounded-lg border px-400 py-300 shadow-md will-change-[transform,opacity]',
         isAnimatedVisible ? 'pointer-events-auto' : 'pointer-events-none',
         className,
       )}
@@ -84,7 +85,8 @@ function FloatingSelectionBar({
     >
       <SelectedCountLabel count={displayedCount} label={countLabel} />
 
-      <div className="flex shrink-0 items-center gap-[10px]">
+      {/* 화면이 좁으면 버튼 영역만 스크롤해 선택 해제 버튼을 항상 노출 */}
+      <div className="scrollbar-none flex min-w-0 items-center gap-[10px] overflow-x-auto">
         {visible ? children : displayedChildren}
       </div>
 
