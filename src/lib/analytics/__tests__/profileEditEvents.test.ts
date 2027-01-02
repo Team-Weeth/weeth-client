@@ -18,6 +18,7 @@ describe('toProfileEditEntryPoint', () => {
   it.each([
     ['mypage_menu', 'mypage_menu'],
     ['home_profile_incomplete', 'home_profile_incomplete'],
+    ['profile_management', 'profile_management'],
     ['unknown', 'direct'],
     [null, 'direct'],
   ] as const)('from=%p 이면 %p', (value, expected) => {

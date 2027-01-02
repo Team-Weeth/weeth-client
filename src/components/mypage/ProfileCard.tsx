@@ -38,7 +38,7 @@ function ProfileCard({
 
   const handleOpenEditProfile = () => {
     if (isBelowTablet) {
-      router.push(`/${clubId}/mypage/profiles/${profile.profileId}/edit`);
+      router.push(`/${clubId}/mypage/profiles/${profile.profileId}/edit?from=profile_management`);
       return;
     }
 
@@ -134,6 +134,7 @@ function ProfileCard({
 
       <EditProfileModal
         open={isEditModalOpen}
+        clubId={clubId}
         profile={profile}
         onOpenChange={setIsEditModalOpen}
       />

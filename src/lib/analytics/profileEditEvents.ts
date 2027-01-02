@@ -1,20 +1,31 @@
 import { trackGA } from '@/lib/analytics/ga';
 
 /**
- * 이벤트가 난 수정 화면. B안('내 정보 수정' 통합 화면)은 my_info_edit 하나다.
- * 기존 프로필 수정 창이 계측되면 여기에 값을 더한다.
+ * 이벤트가 난 수정 화면
+ * - my_info_edit: '내 정보 수정' 통합 화면(B안)
+ * - profile_modal: 프로필 관리의 프로필 수정 창(PC)
+ * - profile_page: 프로필 관리의 프로필 수정 페이지(모바일)
  */
-export type ProfileEditScreen = 'my_info_edit';
+export type ProfileEditScreen = 'my_info_edit' | 'profile_modal' | 'profile_page';
 
 /**
  * 수정 화면에 들어온 경로. 링크의 `?from=` 값으로 넘긴다.
  * - mypage_menu: 마이페이지 더보기 메뉴
  * - home_profile_incomplete: 홈의 '프로필 정보가 없습니다' 안내
+ * - profile_management: 프로필 관리의 프로필 카드
  * - direct: 그 외(주소 직접 입력, 새로고침 등)
  */
-export type ProfileEditEntryPoint = 'mypage_menu' | 'home_profile_incomplete' | 'direct';
+export type ProfileEditEntryPoint =
+  | 'mypage_menu'
+  | 'home_profile_incomplete'
+  | 'profile_management'
+  | 'direct';
 
-const PROFILE_EDIT_ENTRY_POINTS = ['mypage_menu', 'home_profile_incomplete'] as const;
+const PROFILE_EDIT_ENTRY_POINTS = [
+  'mypage_menu',
+  'home_profile_incomplete',
+  'profile_management',
+] as const;
 
 /** `?from=` 값을 진입 경로로 바꾼다. 모르는 값은 direct로 본다. */
 export function toProfileEditEntryPoint(value: string | null): ProfileEditEntryPoint {
@@ -28,8 +39,8 @@ interface ProfileEditEventContext {
 
 interface ProfileEditOpenEvent extends ProfileEditEventContext {
   entryPoint: ProfileEditEntryPoint;
-  /** 개인정보 필수 항목 중 비어 있는 것이 있었는지 */
-  personalInfoIncomplete: boolean;
+  /** 개인정보 필수 항목 중 비어 있는 것이 있었는지. 개인정보를 다루지 않는 화면은 null */
+  personalInfoIncomplete: boolean | null;
   emptyRequiredCount: number;
 }
 

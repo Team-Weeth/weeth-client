@@ -11,17 +11,18 @@ import { EditProfileFormContent } from './EditProfileFormContent';
 
 interface EditProfileModalProps {
   open: boolean;
+  clubId: string;
   profile: MyPageUsingProfile;
   onOpenChange: (open: boolean) => void;
 }
 
-function EditProfileModal({ open, profile, onOpenChange }: EditProfileModalProps) {
+function EditProfileModal({ open, clubId, profile, onOpenChange }: EditProfileModalProps) {
   const {
     control,
     getValues,
     resetToProfile,
     name,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useEditProfileForm(profile, open);
   const {
     isDeleteDialogOpen,
@@ -40,12 +41,23 @@ function EditProfileModal({ open, profile, onOpenChange }: EditProfileModalProps
     profile,
     getValues,
     resetToProfile,
+    clubId,
+    screen: 'profile_modal',
+    entryPoint: 'profile_management',
+    isOpen: open,
+    name,
+    isFormDirty: isDirty,
     onClose: () => onOpenChange(false),
     onBeforeOpenDeleteDialog: () => onOpenChange(false),
   });
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) handleClose();
+      }}
+    >
       <DialogContent
         showCloseButton={false}
         className="bg-background w-[400px] max-w-[calc(100%-2rem)] rounded-xl p-400"
@@ -108,7 +120,13 @@ function EditProfileModal({ open, profile, onOpenChange }: EditProfileModalProps
 
       <DeleteProfileDialog
         open={isDeleteDialogOpen}
-        onOpenChange={setIsDeleteDialogOpen}
+        onOpenChange={(isOpen) => {
+          setIsDeleteDialogOpen(isOpen);
+          if (isOpen) return;
+          // 수정 창은 이미 닫혔으므로 고른 사진이 다음 수정에 남지 않게 비움
+          setProfileImageFile(null);
+          setHeaderImageFile(null);
+        }}
         onDelete={handleDelete}
         isDeleting={isDeleting}
       />

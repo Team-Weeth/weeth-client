@@ -44,7 +44,7 @@ export interface AnalyticsEventParams {
   // 내 정보 수정 (src/lib/analytics/profileEditEvents.ts) — WTH-111 배포 전후 비교 지표
   profile_edit_open: ProfileEditEventParams & {
     entry_point: ProfileEditEntryPoint;
-    personal_info_incomplete: boolean;
+    personal_info_incomplete: boolean | null;
     empty_required_count: number;
   };
   profile_edit_save: ProfileEditEventParams & {
