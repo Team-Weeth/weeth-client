@@ -99,11 +99,10 @@ export function useUpdateProfileMutation() {
         },
       );
 
-      useUserStore.setState(
-        { name: user.name, ...(isReset && { profileImageUrl: null }) },
-        false,
-        'syncProfile',
-      );
+      // 스토어의 name은 동아리 프로필 이름이므로 계정 이름(user.name)으로 덮지 않음
+      if (isReset) {
+        useUserStore.setState({ profileImageUrl: null }, false, 'syncProfile');
+      }
 
       queryClient.setQueryData(
         ['home', 'profile-status', targetClubId],

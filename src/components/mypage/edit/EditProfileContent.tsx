@@ -1,172 +1,141 @@
 'use client';
 
-import { useEffect } from 'react';
-import { isAxiosError } from 'axios';
-import { useParams, useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/Button';
-import { useNavigationGuard } from '@/hooks/useNavigationGuard';
-import { useMyPageQueries } from '@/hooks/queries/mypage/useMyPageQueries';
-import { cn } from '@/lib/cn';
-import { createEditProfileSchema, type EditProfileFormData } from '@/lib/schemas/editProfile';
-import { useUpdateProfileMutation } from '@/hooks/mutations/useUpdateProfileMutation';
-import { trackProfileEdit } from '@/lib/analytics/attendanceEvents';
-import { toastSuccess, toastError } from '@/stores/useToastStore';
-import { formatPhone } from '@/utils/shared';
-import { EditProfileSkeleton } from '@/components/mypage/skeleton';
-import { PersonalInfoFields } from './PersonalInfoFields';
-import { SchoolInfoFields } from './SchoolInfoFields';
 import { MyPageBackButton } from '@/components/mypage/MyPageBackButton';
+import { EditSectionCard } from '@/components/mypage/edit/EditSectionCard';
+import { PersonalInfoFields } from '@/components/mypage/edit/PersonalInfoFields';
+import { ProfileInfoSection } from '@/components/mypage/edit/ProfileInfoSection';
+import { SchoolInfoFields } from '@/components/mypage/edit/SchoolInfoFields';
+import { EditProfileSkeleton } from '@/components/mypage/skeleton/EditProfileSkeleton';
+import { useMyInfoEdit } from '@/hooks/mypage/useMyInfoEdit';
+import { useNavigationGuard } from '@/hooks/useNavigationGuard';
+import { useMyPageQueries, useMyProfilesQuery } from '@/hooks/queries/mypage/useMyPageQueries';
+import { toProfileEditEntryPoint } from '@/lib/analytics/profileEditEvents';
+import { cn } from '@/lib/cn';
 
-const toFormString = (value: string | null | undefined) => value ?? '';
+const FALLBACK_CLUB_NAME = '이 동아리';
 
 interface EditProfileContentProps extends React.HTMLAttributes<HTMLDivElement> {
   schools: string[];
   majors: string[];
 }
 
+/**
+ * '내 정보 수정' 통합 화면(B안, WTH-126).
+ * 이 동아리 프로필(배경·사진·이름·소개글)과 모든 동아리에 적용되는 개인정보를 한 폼에서 고친다.
+ */
 function EditProfileContent({ className, schools, majors, ...props }: EditProfileContentProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { clubId } = useParams<{ clubId: string }>();
-  const { summaryQuery, me, currentProfile } = useMyPageQueries(clubId);
-  const { mutate: updateProfile, isPending } = useUpdateProfileMutation();
-  const selectedFile: File | null = null;
-  const resetToDefault = false;
-  const editProfileSchema = createEditProfileSchema();
+  const { summaryQuery, me, currentProfile, clubs } = useMyPageQueries(clubId);
+  const { data: allProfiles = [] } = useMyProfilesQuery();
+
+  const club = clubs.find((item) => item.id === clubId);
+  const clubName = club?.name ?? FALLBACK_CLUB_NAME;
+  const sharedClubs =
+    allProfiles.find((profile) => profile.profileId === currentProfile?.profileId)?.clubs ?? [];
 
   const {
-    handleSubmit,
     control,
-    reset,
-    trigger,
-    formState: { isDirty, isValid },
-  } = useForm<EditProfileFormData>({
-    resolver: zodResolver(editProfileSchema),
-    mode: 'onChange',
-    reValidateMode: 'onChange',
-    defaultValues: {
-      name: '',
-      bio: '',
-      phone: '',
-      email: '',
-      school: '',
-      department: '',
-      studentId: '',
-      telPublic: true,
-      emailPublic: true,
-      studentInfoPublic: true,
+    submit,
+    isSaving,
+    hasChanges,
+    canSubmit,
+    setProfileImageFile,
+    setHeaderImageFile,
+    resetProfileImage,
+    resetHeaderImage,
+  } = useMyInfoEdit({
+    clubId,
+    me,
+    profile: currentProfile,
+    entryPoint: toProfileEditEntryPoint(searchParams.get('from')),
+    onSaved: () => {
+      allowNavigation();
+      router.push(`/${clubId}/mypage`);
     },
   });
-
-  useEffect(() => {
-    if (!me) return;
-
-    const nextValues = {
-      name: toFormString(me.name),
-      bio: toFormString(currentProfile?.bio),
-      phone: me.tel ? formatPhone(me.tel) : '',
-      email: toFormString(me.email),
-      school: toFormString(me.school),
-      department: toFormString(me.department),
-      studentId: toFormString(me.studentId),
-      telPublic: me.telPublic,
-      emailPublic: me.emailPublic,
-      studentInfoPublic: me.studentInfoPublic,
-    };
-
-    reset(nextValues);
-    void trigger(['phone', 'school', 'department', 'studentId']);
-  }, [currentProfile?.bio, me, reset, trigger]);
-
-  const hasChanges = isDirty || !!selectedFile || resetToDefault;
 
   const { open, onConfirm, onCancel, allowNavigation } = useNavigationGuard({
     enabled: hasChanges,
   });
 
-  const onSubmit = (data: EditProfileFormData) => {
-    updateProfile(
-      {
-        clubId,
-        user: {
-          name: data.name,
-          email: data.email,
-          studentId: data.studentId,
-          tel: data.phone?.replace(/-/g, '') ?? '',
-          school: data.school,
-          department: data.department,
-          telPublic: data.telPublic,
-          emailPublic: data.emailPublic,
-          studentInfoPublic: data.studentInfoPublic,
-        },
-      },
-      {
-        onSuccess: () => {
-          trackProfileEdit({ clubId });
-          toastSuccess('프로필이 수정되었습니다.');
-          allowNavigation();
-          router.push(`/${clubId}/mypage`);
-        },
-        onError: (error) => {
-          const message =
-            isAxiosError(error) && error.response?.data?.message
-              ? error.response.data.message
-              : '프로필 수정에 실패했습니다.';
-          toastError(message);
-        },
-      },
-    );
-  };
-  const submitForm = handleSubmit(onSubmit);
-
   if (summaryQuery.isPending || !me) {
     return <EditProfileSkeleton className={className} {...props} />;
   }
+
+  const submitLabel = isSaving ? '수정 중...' : '수정 완료';
 
   return (
     <>
       <div
         className={cn(
-          'tablet:px-450 tablet:pt-450 tablet:gap-4 tablet:pb-[80px] mx-auto flex w-full max-w-[1088px] flex-col gap-300 pb-[140px]',
+          'tablet:gap-400 tablet:pb-0 flex min-w-0 flex-1 flex-col gap-300 pb-[140px]',
           className,
         )}
         {...props}
       >
-        <div className="tablet:pt-0 tablet:gap-1 flex items-center pt-300">
+        <div className="tablet:gap-1 tablet:py-0 flex items-center py-300">
           <MyPageBackButton onClick={() => router.back()} />
-          <div className="flex flex-col gap-1">
-            <h1 className="tablet:typo-h3 typo-sub1 text-text-normal">개인정보 수정</h1>
-          </div>
+          <h1 className="tablet:typo-h3 typo-sub1 text-text-normal">내 정보 수정</h1>
         </div>
 
-        <form onSubmit={submitForm} className="flex flex-col items-center gap-600 pt-450">
-          <div className="flex w-full max-w-[640px] flex-col gap-600">
-            <div className="flex flex-col gap-500">
+        <form onSubmit={submit} noValidate className="flex flex-col gap-600">
+          {currentProfile && (
+            <ProfileInfoSection
+              control={control}
+              clubId={clubId}
+              clubName={clubName}
+              clubImageUrl={club?.profileImageUrl}
+              profile={currentProfile}
+              sharedClubs={sharedClubs}
+              onProfileImageChange={setProfileImageFile}
+              onProfileImageReset={() => {
+                void resetProfileImage();
+              }}
+              onHeaderImageChange={setHeaderImageFile}
+              onHeaderImageReset={() => {
+                void resetHeaderImage();
+              }}
+            />
+          )}
+
+          <EditSectionCard
+            title="개인정보"
+            scopeLabel="모든 동아리에 적용"
+            description="가입한 모든 동아리에 똑같이 적용돼요."
+            className="gap-600"
+          >
+            <div className="flex flex-col gap-650">
               <PersonalInfoFields control={control} />
               <SchoolInfoFields control={control} schools={schools} majors={majors} />
             </div>
-            <Button
-              type="submit"
-              size="lg"
-              disabled={isPending || !isValid || !hasChanges}
-              className="tablet:flex mt-[30px] hidden w-full"
-            >
-              {isPending ? '수정 중...' : '수정 완료'}
-            </Button>
-          </div>
+          </EditSectionCard>
+
+          <Button
+            type="submit"
+            size="lg"
+            disabled={!canSubmit}
+            className="tablet:flex mt-300 hidden w-full"
+          >
+            {submitLabel}
+          </Button>
         </form>
       </div>
       <div className="tablet:hidden fixed inset-x-0 bottom-12 z-20 px-450">
         <Button
           type="button"
           size="lg"
-          disabled={isPending || !isValid || !hasChanges}
+          disabled={!canSubmit}
           className="w-full"
-          onClick={submitForm}
+          onClick={() => {
+            void submit();
+          }}
         >
-          {isPending ? '수정 중...' : '수정 완료'}
+          {submitLabel}
         </Button>
       </div>
       <AlertDialog

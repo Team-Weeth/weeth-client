@@ -3,7 +3,10 @@
 import type { Control, FieldErrors } from 'react-hook-form';
 import { Controller, useWatch } from 'react-hook-form';
 import { FormFieldWrapper } from '@/components/auth/hub/FormFieldWrapper';
-import { MYPAGE_PROFILE_TEXT_MAX_LENGTH } from '@/constants/mypage/profile';
+import {
+  MYPAGE_PROFILE_BIO_MAX_LENGTH,
+  MYPAGE_PROFILE_NAME_MAX_LENGTH,
+} from '@/constants/mypage/profile';
 import { Input } from '@/components/ui/Input';
 import type { EditProfileFormData } from '@/lib/schemas/editProfile';
 import { CharacterCountRow } from './CharacterCountRow';
@@ -69,7 +72,7 @@ function EditProfileFormContent({
                   clearable
                   value={field.value ?? ''}
                   error={!!errors.name}
-                  maxLength={MYPAGE_PROFILE_TEXT_MAX_LENGTH}
+                  maxLength={MYPAGE_PROFILE_NAME_MAX_LENGTH}
                   placeholder="이름을 입력하세요"
                   className="bg-background border-line typo-body1 text-text-strong placeholder:text-text-alternative rounded-lg p-300"
                   aria-label="이름"
@@ -77,7 +80,7 @@ function EditProfileFormContent({
                 <CharacterCountRow
                   error={errors.name?.message}
                   value={field.value ?? ''}
-                  maxLength={MYPAGE_PROFILE_TEXT_MAX_LENGTH}
+                  maxLength={MYPAGE_PROFILE_NAME_MAX_LENGTH}
                 />
               </div>
             </FormFieldWrapper>
@@ -96,7 +99,7 @@ function EditProfileFormContent({
                   clearable
                   value={field.value ?? ''}
                   error={!!errors.bio}
-                  maxLength={MYPAGE_PROFILE_TEXT_MAX_LENGTH}
+                  maxLength={MYPAGE_PROFILE_BIO_MAX_LENGTH}
                   placeholder="소개글을 입력하세요"
                   className="bg-background border-line typo-body1 text-text-strong placeholder:text-text-alternative rounded-lg p-300"
                   aria-label="소개글"
@@ -104,7 +107,7 @@ function EditProfileFormContent({
                 <CharacterCountRow
                   error={errors.bio?.message}
                   value={field.value ?? ''}
-                  maxLength={MYPAGE_PROFILE_TEXT_MAX_LENGTH}
+                  maxLength={MYPAGE_PROFILE_BIO_MAX_LENGTH}
                 />
               </div>
             </FormFieldWrapper>

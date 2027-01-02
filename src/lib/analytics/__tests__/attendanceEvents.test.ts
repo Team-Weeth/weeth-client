@@ -1,9 +1,5 @@
 import { trackGA } from '@/lib/analytics/ga';
-import {
-  trackAttendanceCheck,
-  trackAttendanceFail,
-  trackProfileEdit,
-} from '@/lib/analytics/attendanceEvents';
+import { trackAttendanceCheck, trackAttendanceFail } from '@/lib/analytics/attendanceEvents';
 import { ATTENDANCE_ERROR_CODE } from '@/constants/attendance/error';
 
 jest.mock('@/lib/analytics/ga', () => ({ trackGA: jest.fn() }));
@@ -37,13 +33,5 @@ describe('attendance events', () => {
       method: 'qr',
       error_code: expected,
     });
-  });
-});
-
-describe('trackProfileEdit', () => {
-  it('동아리만 담고 수정 내용은 보내지 않는다', () => {
-    trackProfileEdit({ clubId: 'club-1' });
-
-    expect(mockTrackGA).toHaveBeenCalledWith('profile_edit', { club_id: 'club-1' });
   });
 });

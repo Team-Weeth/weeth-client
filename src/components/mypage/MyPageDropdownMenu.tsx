@@ -33,7 +33,7 @@ function MyPageDropdownMenu() {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem asChild>
-            <Link href={`/${clubId}/mypage/edit`}>개인정보 수정</Link>
+            <Link href={`/${clubId}/mypage/edit?from=mypage_menu`}>내 정보 수정</Link>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

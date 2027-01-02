@@ -1,6 +1,7 @@
 import type { AttendanceMethod } from '@/lib/analytics/attendanceEvents';
 import type { LoginMethod } from '@/lib/analytics/authEvents';
 import type { FeedbackVariant } from '@/lib/analytics/feedbackEvents';
+import type { ProfileEditEntryPoint, ProfileEditScreen } from '@/lib/analytics/profileEditEvents';
 import type {
   WaxEntry,
   WaxGroupEntry,
@@ -48,7 +49,22 @@ export interface AnalyticsEventParams {
   // 출석·마이페이지 (src/lib/analytics/attendanceEvents.ts)
   attendance_check: AttendanceEventParams;
   attendance_fail: AttendanceEventParams & { error_code: number | null };
-  profile_edit: { club_id: string };
+
+  // 내 정보 수정 (src/lib/analytics/profileEditEvents.ts) — WTH-111 배포 전후 비교 지표
+  profile_edit_open: ProfileEditEventParams & {
+    entry_point: ProfileEditEntryPoint;
+    personal_info_incomplete: boolean | null;
+    empty_required_count: number;
+  };
+  profile_edit_save: ProfileEditEventParams & {
+    profile_changed: boolean;
+    personal_info_changed: boolean;
+    bio_added: boolean;
+  };
+  profile_edit_exit: ProfileEditEventParams & {
+    was_editing: boolean;
+    empty_required_count: number;
+  };
 
   // 왁뿌볼 미니게임 (src/lib/analytics/waxEvents.ts)
   // GA4 맞춤 측정기준은 속성 전체가 공유하므로 다른 기능과 섞이지 않게 wax_를 붙인다.
@@ -94,4 +110,10 @@ interface AttendanceEventParams {
   club_id: string;
   session_id: number;
   method: AttendanceMethod;
+}
+
+/** 내 정보 수정 이벤트 공통 파라미터. 입력값 자체는 개인정보라 보내지 않는다. */
+interface ProfileEditEventParams {
+  club_id: string;
+  screen: ProfileEditScreen;
 }

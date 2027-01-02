@@ -31,6 +31,8 @@ function SchoolInfoFields({ control, schools, majors }: SchoolInfoFieldsProps) {
               onChange={field.onChange}
               options={schools}
               placeholder="학교 선택"
+              inputClassName="bg-container-neutral-alternative typo-body1 h-12 rounded-md"
+              showArrow
             />
           </FormField>
         )}
@@ -46,6 +48,8 @@ function SchoolInfoFields({ control, schools, majors }: SchoolInfoFieldsProps) {
               onChange={field.onChange}
               options={majors}
               placeholder="학과 선택"
+              inputClassName="bg-container-neutral-alternative typo-body1 h-12 rounded-md"
+              showArrow
             />
           </FormField>
         )}
@@ -67,7 +71,7 @@ function SchoolInfoFields({ control, schools, majors }: SchoolInfoFieldsProps) {
                 onChange={(e) =>
                   field.onChange(e.target.value.replace(/\D/g, '').slice(0, STUDENT_ID_MAX_LENGTH))
                 }
-                className="typo-body1 rounded-lg px-400 py-300"
+                className="bg-container-neutral-alternative typo-body1 h-12 rounded-md p-300"
               />
               <div className="flex items-center gap-200">
                 <Controller

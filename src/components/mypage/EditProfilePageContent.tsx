@@ -1,11 +1,12 @@
 'use client';
 
 import { useRef } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { useScrollToTopOnBlur } from '@/hooks/useScrollToTopOnBlur';
 import { useEditProfileActions, useEditProfileForm } from '@/hooks/mypage';
 import { useMyProfileDetailQuery } from '@/hooks/queries/mypage/useMyPageQueries';
+import { toProfileEditEntryPoint } from '@/lib/analytics/profileEditEvents';
 import { DeleteProfileDialog } from './DeleteProfileDialog';
 import { EditProfileFormContent } from './EditProfileFormContent';
 import { ProfileManagementSkeleton } from './skeleton/ProfileManagementSkeleton';
@@ -13,9 +14,10 @@ import { MyPageBackButton } from '@/components/mypage/MyPageBackButton';
 
 function EditProfilePageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const formContainerRef = useRef<HTMLDivElement>(null);
   useScrollToTopOnBlur(formContainerRef);
-  const { profileId } = useParams<{ clubId: string; profileId: string }>();
+  const { clubId, profileId } = useParams<{ clubId: string; profileId: string }>();
   const parsedProfileId = Number(profileId);
   const profileQuery = useMyProfileDetailQuery(
     Number.isNaN(parsedProfileId) ? null : parsedProfileId,
@@ -28,7 +30,7 @@ function EditProfilePageContent() {
     getValues,
     resetToProfile,
     name,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useEditProfileForm(profile ?? null);
 
   const {
@@ -47,6 +49,12 @@ function EditProfilePageContent() {
     profile: profile ?? null,
     getValues,
     resetToProfile,
+    clubId,
+    screen: 'profile_page',
+    entryPoint: toProfileEditEntryPoint(searchParams.get('from')),
+    isOpen: true,
+    name,
+    isFormDirty: isDirty,
     onClose: () => router.back(),
   });
 
