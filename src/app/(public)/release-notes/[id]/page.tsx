@@ -74,6 +74,7 @@ export default async function ReleaseNoteDetailPage({ params }: ReleaseNoteDetai
             date={note.releasedAt ?? note.publishedAt}
             thumbnailUrl={note.thumbnailUrl}
             priority
+            sizes="(min-width: 1440px) 848px, (min-width: 1100px) 1064px, 100vw"
           />
 
           <header className="flex flex-col gap-200">
