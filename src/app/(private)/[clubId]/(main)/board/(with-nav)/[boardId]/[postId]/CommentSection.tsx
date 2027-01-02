@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useCommentEditActions, useActiveEditId } from '@/stores/useCommentEditStore';
 import { Divider } from '@/components/ui/Divider';
 import { CommentInput } from '@/components/board/Comment/CommentInput';
@@ -28,9 +28,14 @@ function CommentSection({
   canComment,
   currentUserId,
 }: CommentSectionProps) {
-  const { createComment, isPending } = useCreateComment(boardId, postId);
+  const { createComment } = useCreateComment(boardId, postId);
   const { updateComment } = useUpdateComment(boardId, postId);
   const { deleteComment } = useDeleteComment(boardId, postId);
+
+  // 처음부터 있던 댓글은 움직이지 않게 하고, 이후 등록한 내 댓글만 등장 애니메이션을 주기 위한 기준
+  const [initialCommentIds] = useState(
+    () => new Set(comments.flatMap((c) => [c.id, ...c.children.map((child) => child.id)])),
+  );
 
   const activeEditId = useActiveEditId();
   const { cancelEdit } = useCommentEditActions();
@@ -60,7 +65,7 @@ function CommentSection({
           placeholder={canComment ? '댓글을 입력하세요.' : '댓글을 작성할 수 없는 게시판입니다.'}
           onSubmit={async (v, files) => createComment(v, undefined, files)}
           onValueChange={(v) => setIsCommentDirty(v.trim().length > 0)}
-          disabled={!canComment || isPending}
+          disabled={!canComment}
         />
       </div>
 
@@ -77,6 +82,7 @@ function CommentSection({
                 <CommentItem
                   key={comment.id}
                   {...mapped}
+                  isNew={mapped.isAuthor && !initialCommentIds.has(comment.id)}
                   replyOpen={activeReplyId === comment.id}
                   onReplyToggle={() => {
                     if (!canComment || activeEditId !== null) return;
@@ -87,6 +93,7 @@ function CommentSection({
                   onReplyDirtyChange={setIsReplyDirty}
                   replies={mapped.replies.map((reply) => ({
                     ...reply,
+                    isNew: reply.isAuthor && !initialCommentIds.has(reply.id),
                     canEdit: activeReplyId === null,
                     onEdit: async (content, files) => updateComment(reply.id, content, files),
                     onDelete: () => deleteComment(reply.id),

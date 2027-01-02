@@ -13,12 +13,11 @@ import { CustomAlertDialog } from '@/components/alert';
 import AdminCloseIcon from '@/assets/icons/admin/ic_admin_close.svg';
 import AdminMeatballIcon from '@/assets/icons/admin/ic_admin_meatball.svg';
 import { ModalIconButton } from '@/components/admin/modal/ModalIconButton';
-import {
-  SessionCardinalField,
-  SessionRecurrenceFields,
-} from '@/components/admin/schedule/general/SessionOptionFields';
+import { CardinalSelectField } from '@/components/admin/schedule/general/CardinalSelectField';
+import { SessionRecurrenceFields } from '@/components/admin/schedule/general/SessionOptionFields';
 import { SESSION_OPTION_EDIT_ENABLED } from '@/constants/admin/session.constants';
 import { useEditSessionForm } from '@/hooks/admin/useEditSessionForm';
+import type { SessionRecurrenceType } from '@/types/admin/session';
 import { SCHEDULE_MODAL_FOOTER_CLASS } from './constants';
 import { DiscardConfirmArea } from './DiscardConfirmArea';
 import { ScheduleFormBody } from './ScheduleFormBody';
@@ -34,6 +33,8 @@ interface EditSessionModalContentProps {
   isChildOfRecurringGroup?: boolean;
   /** 반복 세션일 때만 값이 있음 (그룹 전체 삭제용) */
   groupId: number | null;
+  /** 저장된 반복 주기. 단일 세션이면 NONE */
+  recurrenceType: SessionRecurrenceType;
   /** 반복 주기 변경 가능 여부. 이전 회차가 있는 반복 정기모임은 첫 회차에서만 변경 가능 */
   canChangeRecurrenceType?: boolean;
   onClose: () => void;
@@ -46,6 +47,7 @@ function EditSessionModalContent({
   isRecurring,
   isChildOfRecurringGroup = false,
   groupId,
+  recurrenceType,
   canChangeRecurrenceType = true,
   onClose,
   hasChangesRef,
@@ -59,6 +61,7 @@ function EditSessionModalContent({
     sessionOptions,
     updateSessionOptions,
     isRecurrenceEndValid,
+    dateRangeError,
     isValid,
     isPending,
     submit: handleSubmit,
@@ -73,7 +76,15 @@ function EditSessionModalContent({
     confirmDiscard: handleDiscardConfirm,
     closeDiscardAlert,
     forceConfirmDialog,
-  } = useEditSessionForm({ sessionId, isRecurring, isChildOfRecurringGroup, groupId, onClose });
+    saveAllError,
+  } = useEditSessionForm({
+    sessionId,
+    isRecurring,
+    isChildOfRecurringGroup,
+    groupId,
+    recurrenceType,
+    onClose,
+  });
 
   useEffect(() => {
     hasChangesRef.current = hasChanges;
@@ -132,12 +143,13 @@ function EditSessionModalContent({
           titlePlaceholder="예 : 7기 정기 모임"
           afterTitle={
             SESSION_OPTION_EDIT_ENABLED && (
-              <SessionCardinalField
+              <CardinalSelectField
                 value={sessionOptions.cardinal}
                 onChange={(cardinal) => updateSessionOptions({ cardinal })}
               />
             )
           }
+          dateRangeError={dateRangeError}
           afterDateRange={
             SESSION_OPTION_EDIT_ENABLED && (
               <SessionRecurrenceFields
@@ -170,9 +182,10 @@ function EditSessionModalContent({
           open={saveConfirmOpen}
           onOpenChange={setSaveConfirmOpen}
           title="이 변경사항을 어떻게 저장할까요?"
+          description={saveAllError}
           actionLabel="이 세션 일정만 저장"
           onAction={() => handleSaveConfirm('this')}
-          secondActionLabel="이후 모든 세션 일정에 대해 저장"
+          secondActionLabel={saveAllError ? undefined : '이후 모든 세션 일정에 대해 저장'}
           onSecondAction={() => handleSaveConfirm('all')}
           placement="above-right"
           tone="primary"

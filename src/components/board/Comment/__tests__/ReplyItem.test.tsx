@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ReplyItem } from '@/components/board/Comment/ReplyItem';
 import { useCommentEditStore } from '@/stores/useCommentEditStore';
@@ -98,6 +98,33 @@ describe('ReplyItem', () => {
       await user.click(screen.getByRole('button', { name: '저장' }));
 
       expect(onEdit).toHaveBeenCalledWith('기존 내용', null);
+    });
+
+    it('저장에 성공하면 수정 모드가 닫힌다', async () => {
+      const user = userEvent.setup();
+      const onEdit = jest.fn().mockResolvedValue(true);
+      render(<ReplyItem {...makeProps({ isAuthor: true, onEdit })} />);
+
+      await user.click(screen.getByRole('button', { name: '수정' }));
+      await user.click(screen.getByRole('button', { name: '저장' }));
+
+      expect(screen.queryByPlaceholderText('답글을 수정하세요')).not.toBeInTheDocument();
+    });
+
+    it('이전 저장이 늦게 끝나도 취소 후 다시 연 수정 초안을 유지한다', async () => {
+      const user = userEvent.setup();
+      let finish: (ok: boolean) => void = () => {};
+      const onEdit = jest.fn(() => new Promise<boolean>((resolve) => (finish = resolve)));
+      render(<ReplyItem {...makeProps({ isAuthor: true, onEdit })} />);
+
+      await user.click(screen.getByRole('button', { name: '수정' }));
+      await user.click(screen.getByRole('button', { name: '저장' }));
+      await user.click(screen.getByRole('button', { name: '취소' }));
+      await user.click(screen.getByRole('button', { name: '수정' }));
+      await user.type(screen.getByPlaceholderText('답글을 수정하세요'), ' 새 초안');
+      await act(async () => finish(true));
+
+      expect(screen.getByPlaceholderText('답글을 수정하세요')).toHaveValue('답글 내용 새 초안');
     });
   });
 

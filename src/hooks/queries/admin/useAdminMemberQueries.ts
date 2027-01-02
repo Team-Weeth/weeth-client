@@ -119,14 +119,25 @@ export function adminMemberSearchQueryOptions(
   });
 }
 
-/**
- * 상세를 열어 둔 멤버의 최신 정보. 권한·포지션·기수를 바꾸면 함께 갱신되고, 조회 전에는 받은 값을 그대로 반환.
- * 멤버 단건 조회 API가 없어 이름 검색 결과에서 id로 찾음
- */
-export function useLatestAdminMember(member: Member | null, enabled = true) {
-  const { data } = useAdminMemberSearch(member?.name ?? '', undefined, member !== null && enabled);
+export function adminMemberDetailQueryOptions(clubId: string | null, clubMemberId: number | null) {
+  return queryOptions({
+    queryKey: [...adminQueryKeys.members(clubId), 'detail', clubMemberId],
+    queryFn: async ({ signal }) => {
+      const res = await adminMemberApi.getMember(clubId!, clubMemberId!, signal);
+      return toMember(res.data.data);
+    },
+  });
+}
 
-  return data?.find(({ clubMemberId }) => clubMemberId === member?.clubMemberId) ?? member;
+/** 상세를 열어 둔 멤버의 최신 정보. 권한·포지션·기수를 바꾸면 함께 갱신되고, 조회 전에는 받은 값을 그대로 반환 */
+export function useLatestAdminMember(member: Member | null, enabled = true) {
+  const clubId = useClubId();
+  const { data } = useQuery({
+    ...adminMemberDetailQueryOptions(clubId, member?.clubMemberId ?? null),
+    enabled: !!clubId && member !== null && enabled,
+  });
+
+  return member && (data ?? member);
 }
 
 export function useAdminMemberSearch(keyword: string, cardinalNumber?: number, enabled = true) {

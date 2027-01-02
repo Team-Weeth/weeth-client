@@ -136,6 +136,20 @@ describe('MonthGrid', () => {
     expect(within(day).getAllByTestId('schedule-dot')).toHaveLength(3);
   });
 
+  it.each([
+    [5, 5],
+    [6, 5],
+    [15, 5],
+  ])('showDotPerSchedule이어도 일정 %i개의 점은 %i개만 표시한다', (count, dotCount) => {
+    renderGrid({
+      schedules: Array.from({ length: count }, (_, i) => createSchedule({ id: i + 1 })),
+      showDotPerSchedule: true,
+    });
+
+    const day = screen.getByRole('button', { name: `2026-06-10, 일반 일정 ${count}개 있음` });
+    expect(within(day).getAllByTestId('schedule-dot')).toHaveLength(dotCount);
+  });
+
   it('showDotPerSchedule이면 기간 일정을 해당하는 날짜마다 센다', () => {
     renderGrid({
       schedules: [createSchedule({ end: '2026-06-12T12:00:00' })],

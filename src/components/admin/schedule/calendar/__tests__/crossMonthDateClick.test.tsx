@@ -31,7 +31,33 @@ function MiniHarness() {
   );
 }
 
+const FAKE_TIMERS_KEEP_REAL = [
+  'nextTick',
+  'queueMicrotask',
+  'setImmediate',
+  'clearImmediate',
+  'setTimeout',
+  'clearTimeout',
+  'setInterval',
+  'clearInterval',
+  'requestAnimationFrame',
+  'cancelAnimationFrame',
+  'performance',
+] as const;
+
 describe('앞뒤 달 날짜 선택', () => {
+  beforeEach(() => {
+    // 달력이 오늘 날짜를 따로 표시하므로 실행일과 겹치지 않게 날짜만 고정
+    jest.useFakeTimers({
+      now: new Date('2026-12-15T03:00:00Z'),
+      doNotFake: [...FAKE_TIMERS_KEEP_REAL],
+    });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   beforeAll(() => {
     global.ResizeObserver ??= class {
       observe() {}

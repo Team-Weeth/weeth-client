@@ -16,6 +16,7 @@ import {
 } from '@/components/wax-event/WaxEventTopBanner';
 import { USER_FEATURES, ADMIN_FEATURES } from '@/constants/landing/landing';
 import { WAX_GAME_PATH } from '@/constants/waxEvent';
+import { isReleaseNotesVisible } from '@/flags/release-notes/server';
 import { isWaxEventEnabled } from '@/flags/wax/server';
 
 // 이벤트 플래그를 바꾸면 1분 안에 랜딩에 반영된다.
@@ -26,13 +27,17 @@ export const metadata: Metadata = {
 };
 
 export default async function LandingPage() {
-  const waxEventEnabled = await isWaxEventEnabled();
+  const [waxEventEnabled, releaseNotesEnabled] = await Promise.all([
+    isWaxEventEnabled(),
+    isReleaseNotesVisible(),
+  ]);
 
   return (
     <>
       <PublicHeader
         topBanner={waxEventEnabled && <WaxEventTopBanner href={WAX_GAME_PATH} />}
         showEventTab={waxEventEnabled}
+        showReleaseNotes={releaseNotesEnabled}
       />
       <main className="flex min-h-screen w-full flex-col">
         {/* 고정 헤더에 붙은 배너만큼 본문을 내린다. */}
@@ -59,7 +64,7 @@ export default async function LandingPage() {
           <ClubTypesSection />
         </div>
         <CTASection />
-        <LandingFooter />
+        <LandingFooter showReleaseNotes={releaseNotesEnabled} />
       </main>
     </>
   );

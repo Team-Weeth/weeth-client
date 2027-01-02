@@ -126,7 +126,10 @@ export const usePostStore = create(
               contentType: f.contentType,
               uploaded: true,
               isExisting: true,
-              wasInlined: isFileReferencedInContent(f, post.content),
+              // 이미지(<img>)든 첨부 노드든 본문에 있던 파일은 노드를 지우면 함께 지운다
+              wasInlined:
+                isFileReferencedInContent(f, post.content) ||
+                isAttachmentNodeInContent(f, post.content),
             })),
             _snapshot: { title: post.title, content: post.content, fileIds },
           },

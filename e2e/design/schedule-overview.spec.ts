@@ -913,8 +913,8 @@ test.describe('일정 모아보기 — 모바일 수정 페이지', () => {
     await expect(page.getByRole('heading', { name: '세션 수정' })).toBeVisible();
 
     // 서버가 기수·반복 변경을 받기 전까지 두 칸은 숨김 (SESSION_OPTION_EDIT_ENABLED)
-    await expect(page.getByRole('button', { name: '7기', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: '매주', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: '기수 7기', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: '반복 설정 매주', exact: true })).toHaveCount(0);
     await design.check('세션 저장', page.getByRole('button', { name: '저장' }), {
       width: 339,
       height: 48,

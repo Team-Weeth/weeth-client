@@ -2,13 +2,15 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { cn } from '@/lib/cn';
 import FooterLogoIcon from '@/assets/icons/logo/logo_full_Footer.svg';
-import { FOOTER_MENUS } from '@/constants/landing/landing';
+import { FOOTER_MENUS, RELEASE_NOTES_PATH } from '@/constants/landing/landing';
 
 interface LandingFooterProps {
   className?: string;
+  /** 업데이트 소식(릴리즈 노트) 링크를 보일지 */
+  showReleaseNotes?: boolean;
 }
 
-function LandingFooter({ className }: LandingFooterProps) {
+function LandingFooter({ className, showReleaseNotes = false }: LandingFooterProps) {
   return (
     <footer
       className={cn(
@@ -21,22 +23,24 @@ function LandingFooter({ className }: LandingFooterProps) {
           {FOOTER_MENUS.map(({ title, items }) => (
             <div key={title} className="flex w-[160px] flex-col gap-200">
               <p className="typo-caption1 text-[#1E2021]">{title}</p>
-              {items.map((item) =>
-                item.href.startsWith('mailto:') ? (
-                  <a
-                    key={item.label}
-                    href={item.href}
-                    className="typo-body2 text-[#909599]"
-                    suppressHydrationWarning
-                  >
-                    {item.label}
-                  </a>
-                ) : (
-                  <Link key={item.label} href={item.href} className="typo-body2 text-[#909599]">
-                    {item.label}
-                  </Link>
-                ),
-              )}
+              {items
+                .filter((item) => showReleaseNotes || item.href !== RELEASE_NOTES_PATH)
+                .map((item) =>
+                  item.href.startsWith('mailto:') ? (
+                    <a
+                      key={item.label}
+                      href={item.href}
+                      className="typo-body2 text-[#909599]"
+                      suppressHydrationWarning
+                    >
+                      {item.label}
+                    </a>
+                  ) : (
+                    <Link key={item.label} href={item.href} className="typo-body2 text-[#909599]">
+                      {item.label}
+                    </Link>
+                  ),
+                )}
             </div>
           ))}
         </div>

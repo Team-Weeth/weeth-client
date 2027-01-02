@@ -4,8 +4,8 @@ import DeleteIcon from '@/assets/icons/delete.svg';
 import DownloadIcon from '@/assets/icons/download.svg';
 import FolderIcon from '@/assets/icons/folder.svg';
 import { Icon } from '@/components/ui/Icon';
-import { stripUuidPrefix } from '@/lib/board';
 import { cn } from '@/lib/cn';
+import { buildDownloadUrl, openOriginalInNativeApp } from '@/lib/download';
 import type { DisplayFile } from '@/types/board';
 
 type FileListProps = {
@@ -62,10 +62,9 @@ function FileList({ files, editable, onRemove }: FileListProps) {
         ) : (
           <a
             key={item.id}
-            href={item.fileUrl}
-            download={stripUuidPrefix(item.fileName)}
-            target="_blank"
-            rel="noopener noreferrer"
+            href={buildDownloadUrl(item.fileUrl, item.fileName)}
+            download={item.fileName}
+            onClick={(e) => openOriginalInNativeApp(e, item.fileUrl)}
             className={cn(
               rowStyles,
               'cursor-pointer',

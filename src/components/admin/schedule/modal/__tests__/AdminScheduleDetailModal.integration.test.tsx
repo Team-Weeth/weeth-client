@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
@@ -47,16 +47,45 @@ function createClubMember(clubMemberId: number, name: string, department: string
   };
 }
 
-function mockMemberSearch(members: ReturnType<typeof createClubMember>[]) {
+function mockMembers(members: ReturnType<typeof createClubMember>[]) {
   server.use(
-    http.get('/api/proxy/admin/clubs/:clubId/members/search', ({ request }) => {
-      const keyword = new URL(request.url).searchParams.get('keyword') ?? '';
-      return HttpResponse.json({
+    http.get('/api/proxy/admin/clubs/:clubId/members/:clubMemberId', ({ params }) => {
+      const member = members.find(
+        ({ clubMemberId }) => clubMemberId === Number(params.clubMemberId),
+      );
+      return member
+        ? HttpResponse.json({ code: 200, message: '성공', data: member })
+        : HttpResponse.json({ code: 404, message: '멤버 없음' }, { status: 404 });
+    }),
+  );
+}
+
+function mockScheduleDetail(creatorClubMemberId: number | null, attendeeIds: (number | null)[]) {
+  server.use(
+    http.get('/api/proxy/admin/clubs/:clubId/schedules/:id', ({ params }) =>
+      HttpResponse.json({
         code: 200,
         message: '성공',
-        data: members.filter((member) => member.name.includes(keyword)),
-      });
-    }),
+        data: {
+          id: Number(params.id),
+          type: 'EVENT',
+          title: '정기 회의',
+          start: SCHEDULE.start,
+          end: SCHEDULE.end,
+          creatorName: '홍길동',
+          creatorClubMemberId,
+          creatorProfileImageUrl: null,
+          totalAttendees: attendeeIds.length,
+          attendees: attendeeIds.map((clubMemberId) => ({
+            clubMemberId,
+            name: '김철수',
+            department: '컴퓨터공학과',
+            profileImageUrl: null,
+            role: 'USER',
+          })),
+        },
+      }),
+    ),
   );
 }
 
@@ -87,30 +116,13 @@ beforeEach(() => {
     http.get('/api/proxy/clubs/:clubId/cardinals', () =>
       HttpResponse.json({ code: 200, message: '성공', data: [] }),
     ),
-    http.get('/api/proxy/admin/clubs/:clubId/schedules/:id', ({ params }) =>
-      HttpResponse.json({
-        code: 200,
-        message: '성공',
-        data: {
-          id: Number(params.id),
-          type: 'EVENT',
-          title: '정기 회의',
-          start: SCHEDULE.start,
-          end: SCHEDULE.end,
-          creatorName: '홍길동',
-          totalAttendees: 1,
-          attendees: [
-            { name: '김철수', department: '컴퓨터공학과', profileImageUrl: null, role: 'USER' },
-          ],
-        },
-      }),
-    ),
   );
+  mockScheduleDetail(1, [2]);
 });
 
 describe('AdminScheduleDetailModal — 멤버 상세', () => {
   it('주최자를 누르면 멤버 상세가 열리고, 닫으면 일정 상세로 돌아온다', async () => {
-    mockMemberSearch([createClubMember(1, '홍길동', '경영학과')]);
+    mockMembers([createClubMember(1, '홍길동', '경영학과')]);
     const { user, onOpenChange } = await renderModal();
 
     await user.click(screen.getByRole('button', { name: '홍길동 멤버 상세 보기' }));
@@ -130,30 +142,124 @@ describe('AdminScheduleDetailModal — 멤버 상세', () => {
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
-  it('참석자 목록에서 학과가 같은 멤버의 상세를 연다', async () => {
-    mockMemberSearch([
-      createClubMember(1, '김철수', '경영학과'),
-      createClubMember(2, '김철수', '컴퓨터공학과'),
-    ]);
+  it.each([
+    [0, 'member2@weeth.kr'],
+    [1, 'member3@weeth.kr'],
+  ])(
+    '이름·학과가 같은 참석자가 여러 명이어도 누른 사람의 상세를 연다 (%i번째)',
+    async (index, email) => {
+      mockScheduleDetail(1, [2, 3]);
+      mockMembers([
+        createClubMember(2, '김철수', '컴퓨터공학과'),
+        createClubMember(3, '김철수', '컴퓨터공학과'),
+      ]);
+      const { user } = await renderModal();
+
+      await user.click(screen.getByRole('button', { name: '참석자 2명 목록 보기' }));
+      await user.click(screen.getAllByRole('button', { name: '김철수 멤버 상세 보기' })[index]);
+
+      expect(await screen.findByText(email)).toBeInTheDocument();
+    },
+  );
+
+  it('멤버 id가 없으면 주최자·참석자를 누를 수 없다', async () => {
+    mockScheduleDetail(null, [null]);
     const { user } = await renderModal();
 
-    await user.click(screen.getByRole('button', { name: '참석자 1명 목록 보기' }));
-    await user.click(screen.getByRole('button', { name: '김철수 멤버 상세 보기' }));
+    expect(screen.queryByRole('button', { name: '홍길동 멤버 상세 보기' })).not.toBeInTheDocument();
 
-    expect(await screen.findByText('member2@weeth.kr')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '참석자 1명 목록 보기' }));
+
+    expect(screen.getByText('김철수')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '김철수 멤버 상세 보기' })).not.toBeInTheDocument();
   });
 
-  it.each([
-    ['동명이인', [1, 2], '이름이 같은 멤버가 여러 명이라 상세 정보를 열 수 없습니다.'],
-    ['없는 멤버', [], '멤버 정보를 찾을 수 없습니다.'],
-  ])('%s이면 멤버 상세 대신 안내를 띄운다', async (_, ids, message) => {
-    mockMemberSearch(ids.map((id) => createClubMember(id, '홍길동', '경영학과')));
+  it('멤버 조회에 실패하면 멤버 상세 대신 안내를 띄운다', async () => {
+    mockMembers([]);
     const { user } = await renderModal();
 
     await user.click(screen.getByRole('button', { name: '홍길동 멤버 상세 보기' }));
 
-    await waitFor(() => expect(toastError).toHaveBeenCalledWith(message));
+    await waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith('멤버 정보를 불러오지 못했습니다.'),
+    );
     expect(screen.queryByRole('heading', { name: '멤버 상세' })).not.toBeInTheDocument();
+  });
+
+  it('멤버 상세에서 권한을 바꾸면 열린 상세에 바뀐 정보를 보여준다', async () => {
+    const member = createClubMember(1, '홍길동', '경영학과');
+    mockMembers([member]);
+    server.use(
+      http.patch('/api/proxy/admin/clubs/:clubId/members/:clubMemberId/role', () => {
+        member.memberRole = 'ADMIN';
+        return HttpResponse.json({ code: 200, message: '성공', data: null });
+      }),
+    );
+    const { user } = await renderModal();
+    await user.click(screen.getByRole('button', { name: '홍길동 멤버 상세 보기' }));
+
+    await user.click(await screen.findByRole('button', { name: '운영진으로 변경' }));
+    const confirm = await screen.findByText(/역할을 운영진으로/);
+    await user.click(
+      within(confirm.closest<HTMLElement>('[role="alertdialog"], [role="dialog"]')!).getByRole(
+        'button',
+        { name: /변경|확인/ },
+      ),
+    );
+
+    expect(await screen.findByRole('button', { name: '사용자로 변경' })).toBeInTheDocument();
+  });
+});
+
+describe('AdminScheduleDetailModal — 상세 조회 중', () => {
+  it('목록 데이터와 수정·삭제 버튼은 유지하고, 나머지는 스켈레톤을 표시했다가 채운다', async () => {
+    let respond = () => {};
+    const gate = new Promise<void>((resolve) => {
+      respond = resolve;
+    });
+    server.use(
+      http.get('/api/proxy/admin/clubs/:clubId/schedules/:id', async () => {
+        await gate;
+        return HttpResponse.json({
+          code: 200,
+          message: '성공',
+          data: {
+            id: SCHEDULE.id,
+            type: 'EVENT',
+            title: '정기 회의',
+            start: SCHEDULE.start,
+            end: SCHEDULE.end,
+            creatorName: '홍길동',
+            totalAttendees: 0,
+            attendees: [],
+          },
+        });
+      }),
+    );
+    render(
+      <TooltipProvider>
+        <AdminScheduleDetailModal
+          open
+          onOpenChange={jest.fn()}
+          schedule={SCHEDULE}
+          onEdit={jest.fn()}
+          onDelete={jest.fn()}
+        />
+      </TooltipProvider>,
+      { wrapper: createWrapper(createQueryClient()) },
+    );
+
+    expect(screen.getByRole('status', { name: '상세 정보를 불러오는 중' })).toBeInTheDocument();
+    expect(screen.getAllByText('회의실 A').length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: /수정/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /삭제/ })).toBeInTheDocument();
+
+    respond();
+
+    expect(await screen.findByText('홍길동')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('status', { name: '상세 정보를 불러오는 중' }),
+    ).not.toBeInTheDocument();
   });
 });
 

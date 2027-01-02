@@ -15,6 +15,8 @@ interface ScheduleFormBodyProps {
   variant?: 'default' | 'page';
   /** 제목 아래에 넣을 필드 (세션 수정의 기수) */
   afterTitle?: React.ReactNode;
+  /** 시작·종료 일자 선택란 아래에 표시할 오류 */
+  dateRangeError?: string;
   /** 시작·종료 일자 아래에 넣을 필드 (세션 수정의 반복 설정) */
   afterDateRange?: React.ReactNode;
 }
@@ -27,6 +29,7 @@ function ScheduleFormBody({
   className,
   variant = 'default',
   afterTitle,
+  dateRangeError,
   afterDateRange,
 }: ScheduleFormBodyProps) {
   return (
@@ -41,7 +44,12 @@ function ScheduleFormBody({
       />
       {afterTitle}
 
-      <ScheduleDateRangeFields form={form} onFormChange={onFormChange} variant={variant} />
+      <ScheduleDateRangeFields
+        form={form}
+        onFormChange={onFormChange}
+        errorMessage={dateRangeError}
+        variant={variant}
+      />
       {afterDateRange}
 
       <ScheduleTextField

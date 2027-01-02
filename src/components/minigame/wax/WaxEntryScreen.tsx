@@ -33,6 +33,12 @@ const LAYOUT = {
   centerOffset: 'clamp(0px, calc(100dvh - 812px), 90px)',
 };
 
+/**
+ * 버튼 위치는 그대로 두고 위 문구와 아래 랭킹 링크만 버튼 쪽으로 당기는 거리
+ * 간격이 좁은 낮은 화면에서는 버튼과 겹치지 않을 만큼만 이동
+ */
+const CTA_PULL = `min(10px, calc(${LAYOUT.ctaGap} - 8px))`;
+
 /** 대기·로딩 구분 없이 진입 화면이 떠 있는 동안 계속 돈다. */
 function LoadingMessage() {
   const [index, setIndex] = useState(0);
@@ -84,13 +90,18 @@ export function WaxEntryScreen({
   actionLabel,
   onAction,
   onRanking,
+  onGroup,
+  groupLabel,
   error,
 }: {
   loading: boolean;
   actionLabel: string;
   onAction: () => void;
   /** 있으면 CTA 아래에 랭킹 보기 링크를 둔다. */
-  onRanking?: () => void;
+  onRanking?: (trigger: HTMLElement) => void;
+  /** 있으면 랭킹 보기 옆에 그룹 랭킹 링크 표시 */
+  onGroup?: (trigger: HTMLElement) => void;
+  groupLabel?: string;
   error?: string;
 }) {
   return (
@@ -152,6 +163,7 @@ export function WaxEntryScreen({
           {/* 문구는 진입 화면이 떠 있는 동안 계속 순서대로 바뀐다. 오류가 있으면 오류 문구를 대신 보여준다. */}
           <p
             role="status"
+            style={{ translate: `0 ${CTA_PULL}` }}
             className={
               error
                 ? 'typo-caption2 text-state-error h-[16px] text-center'
@@ -180,14 +192,30 @@ export function WaxEntryScreen({
               actionLabel
             )}
           </Button>
-          {onRanking && (
-            <button
-              type="button"
-              className="typo-button2 -mt-[4px] text-[#aaa] underline-offset-2 hover:underline"
-              onClick={onRanking}
+          {(onRanking || onGroup) && (
+            <div
+              className="typo-button2 -mt-[4px] flex max-w-full items-center gap-400 text-[#aaa]"
+              style={{ translate: `0 calc(-1 * ${CTA_PULL})` }}
             >
-              랭킹 보기
-            </button>
+              {onRanking && (
+                <button
+                  type="button"
+                  className="shrink-0 cursor-pointer underline-offset-2 hover:underline"
+                  onClick={(event) => onRanking(event.currentTarget)}
+                >
+                  랭킹 보기
+                </button>
+              )}
+              {onGroup && (
+                <button
+                  type="button"
+                  className="min-w-0 cursor-pointer truncate text-[#00fac8] underline-offset-2 hover:underline"
+                  onClick={(event) => onGroup(event.currentTarget)}
+                >
+                  {groupLabel}
+                </button>
+              )}
+            </div>
           )}
         </div>
       </div>

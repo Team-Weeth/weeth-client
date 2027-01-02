@@ -2,21 +2,21 @@
 
 import { CustomAlertDialog } from '@/components/alert';
 import {
+  MobileEditPageError,
   MobileEditPageLayout,
   MobileEditPageLoading,
   MobileEditSaveButton,
 } from '@/components/admin/schedule/general/MobileEditPageLayout';
 import { ScheduleDateRangeFields } from '@/components/admin/schedule/general/ScheduleDateRangeFields';
-import {
-  SessionCardinalField,
-  SessionRecurrenceFields,
-} from '@/components/admin/schedule/general/SessionOptionFields';
+import { CardinalSelectField } from '@/components/admin/schedule/general/CardinalSelectField';
+import { SessionRecurrenceFields } from '@/components/admin/schedule/general/SessionOptionFields';
 import { ScheduleTextField } from '@/components/admin/schedule/general/ScheduleTextField';
 import { ScheduleTextareaField } from '@/components/admin/schedule/general/ScheduleTextareaField';
 import { ScheduleEditBoundary } from '@/components/admin/schedule/modal/ScheduleEditBoundary';
 import { SESSION_OPTION_EDIT_ENABLED } from '@/constants/admin/session.constants';
 import { useEditSessionForm } from '@/hooks/admin/useEditSessionForm';
 import { SCHEDULE_FIELD_LIMITS } from '@/utils/admin/scheduleFormUtils';
+import type { SessionRecurrenceType } from '@/types/admin/session';
 
 const TITLE = '세션 수정';
 
@@ -25,6 +25,8 @@ interface MobileSessionEditPageProps {
   isRecurring: boolean;
   isChildOfRecurringGroup: boolean;
   groupId: number | null;
+  /** 저장된 반복 주기. 단일 세션이면 NONE */
+  recurrenceType: SessionRecurrenceType;
   /** 반복 주기 변경 가능 여부. 이전 회차가 있는 반복 정기모임은 첫 회차에서만 변경 가능 */
   canChangeRecurrenceType: boolean;
   onClose: () => void;
@@ -38,6 +40,11 @@ function MobileSessionEditPage({ onClose, ...props }: MobileSessionEditPageProps
       scheduleId={props.sessionId}
       scheduleType="SESSION"
       fallback={<MobileEditPageLoading title={TITLE} onBack={onClose} />}
+      renderError={(notice) => (
+        <MobileEditPageError title={TITLE} onBack={onClose}>
+          {notice}
+        </MobileEditPageError>
+      )}
     >
       <MobileSessionEditPageContent onClose={onClose} {...props} />
     </ScheduleEditBoundary>
@@ -53,6 +60,7 @@ function MobileSessionEditPageContent({
   isRecurring,
   isChildOfRecurringGroup,
   groupId,
+  recurrenceType,
   canChangeRecurrenceType,
   onClose,
   className,
@@ -64,6 +72,7 @@ function MobileSessionEditPageContent({
     sessionOptions,
     updateSessionOptions,
     isRecurrenceEndValid,
+    dateRangeError,
     isValid,
     isPending,
     submit,
@@ -78,7 +87,15 @@ function MobileSessionEditPageContent({
     confirmDiscard,
     closeDiscardAlert,
     forceConfirmDialog,
-  } = useEditSessionForm({ sessionId, isRecurring, isChildOfRecurringGroup, groupId, onClose });
+    saveAllError,
+  } = useEditSessionForm({
+    sessionId,
+    isRecurring,
+    isChildOfRecurringGroup,
+    groupId,
+    recurrenceType,
+    onClose,
+  });
 
   return (
     <>
@@ -105,9 +122,10 @@ function MobileSessionEditPageContent({
             open={saveConfirmOpen}
             onOpenChange={setSaveConfirmOpen}
             title="이 변경사항을 어떻게 저장할까요?"
+            description={saveAllError}
             actionLabel="이 세션 일정만 저장"
             onAction={() => confirmSave('this')}
-            secondActionLabel="이후 모든 세션 일정에 대해 저장"
+            secondActionLabel={saveAllError ? undefined : '이후 모든 세션 일정에 대해 저장'}
             onSecondAction={() => confirmSave('all')}
             placement="above-right"
             tone="primary"
@@ -127,12 +145,17 @@ function MobileSessionEditPageContent({
             variant="page"
           />
           {SESSION_OPTION_EDIT_ENABLED && (
-            <SessionCardinalField
+            <CardinalSelectField
               value={sessionOptions.cardinal}
               onChange={(cardinal) => updateSessionOptions({ cardinal })}
             />
           )}
-          <ScheduleDateRangeFields form={form} onFormChange={updateForm} variant="page" />
+          <ScheduleDateRangeFields
+            form={form}
+            onFormChange={updateForm}
+            errorMessage={dateRangeError}
+            variant="page"
+          />
           {SESSION_OPTION_EDIT_ENABLED && (
             <SessionRecurrenceFields
               form={form}

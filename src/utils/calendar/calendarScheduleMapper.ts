@@ -27,9 +27,10 @@ function toBaseUiSchedule(item: ApiScheduleItem): ScheduleDetail {
 
 function toUiAttendees(attendees: ApiScheduleDetail['attendees'] | null | undefined) {
   return attendees?.map((a) => ({
+    clubMemberId: a.clubMemberId ?? undefined,
     name: a.name,
     department: a.department,
-    imageUrl: a.profileImageUrl,
+    imageUrl: a.profileImageUrl ?? undefined,
     position: ROLE_LABEL[a.role] ?? a.role,
   }));
 }
@@ -46,7 +47,13 @@ function toUiScheduleDetail(api: ApiScheduleDetail, clubId: string | null): Sche
     description: api.description,
     dDay: computeDDay(api.start),
     clubId,
-    host: api.creatorName ? { name: api.creatorName } : undefined,
+    host: api.creatorName
+      ? {
+          clubMemberId: api.creatorClubMemberId ?? undefined,
+          name: api.creatorName,
+          imageUrl: api.creatorProfileImageUrl ?? undefined,
+        }
+      : undefined,
     attendees: toUiAttendees(api.attendees),
     attendeeCount: api.totalAttendees,
     hasAttendanceCheck: api.type === 'SESSION' && api.myAttendanceStatus != null,
@@ -70,7 +77,13 @@ function toUiAdminScheduleDetail(api: AdminScheduleDetail, clubId: string | null
     description: api.description ?? undefined,
     dDay: computeDDay(api.start),
     clubId,
-    host: api.creatorName ? { name: api.creatorName } : undefined,
+    host: api.creatorName
+      ? {
+          clubMemberId: api.creatorClubMemberId ?? undefined,
+          name: api.creatorName,
+          imageUrl: api.creatorProfileImageUrl ?? undefined,
+        }
+      : undefined,
     attendees: toUiAttendees(api.attendees),
     attendeeCount: api.totalAttendees ?? undefined,
     hasAttendanceCheck: false,

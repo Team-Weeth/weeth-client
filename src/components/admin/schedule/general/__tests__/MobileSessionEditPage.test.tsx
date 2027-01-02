@@ -80,6 +80,7 @@ function renderPage(
       isRecurring
       isChildOfRecurringGroup={false}
       groupId={1}
+      recurrenceType="WEEKLY"
       canChangeRecurrenceType
       onClose={jest.fn()}
       {...props}
@@ -122,7 +123,7 @@ describe('MobileSessionEditPage', () => {
       const user = userEvent.setup();
       const state = renderPage();
 
-      await user.click(screen.getByRole('button', { name: '7기' }));
+      await user.click(screen.getByRole('button', { name: '기수 7기' }));
       await user.click(await screen.findByRole('menuitem', { name: '8기' }));
 
       expect(state.updateSessionOptions).toHaveBeenCalledWith({ cardinal: 8 });
@@ -132,7 +133,7 @@ describe('MobileSessionEditPage', () => {
       const user = userEvent.setup();
       const state = renderPage();
 
-      await user.click(screen.getByRole('button', { name: '매주' }));
+      await user.click(screen.getByRole('button', { name: '반복 설정 매주' }));
       await user.click(await screen.findByRole('menuitem', { name: '매월' }));
 
       expect(state.updateSessionOptions).toHaveBeenCalledWith({ recurrenceType: 'MONTHLY' });
@@ -142,7 +143,7 @@ describe('MobileSessionEditPage', () => {
       const user = userEvent.setup();
       renderPage({}, { canChangeRecurrenceType: false });
 
-      await user.click(screen.getByRole('button', { name: '매주' }));
+      await user.click(screen.getByRole('button', { name: '반복 설정 매주' }));
 
       expect(await screen.findByRole('menuitem', { name: '매월' })).toHaveAttribute(
         'aria-disabled',
@@ -211,5 +212,15 @@ describe('MobileSessionEditPage', () => {
     await user.click(await screen.findByRole('menuitem', { name: '삭제하기' }));
 
     expect(state.setDeleteConfirmOpen).toHaveBeenCalledWith(true);
+  });
+
+  it('이후 모두에 저장할 수 없으면 저장 범위 선택에 이유를 보여주고 해당 선택지를 뺀다', () => {
+    renderPage({ saveConfirmOpen: true, saveAllError: '7일보다 짧아야 합니다.' });
+
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('7일보다 짧아야 합니다.');
+    expect(screen.getByRole('button', { name: '이 세션 일정만 저장' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: '이후 모든 세션 일정에 대해 저장' }),
+    ).not.toBeInTheDocument();
   });
 });

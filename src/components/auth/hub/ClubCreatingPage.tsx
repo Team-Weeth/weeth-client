@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { getHomeTutorialPendingKey } from '@/constants/home/tutorial';
 import { createClubAction } from '@/lib/actions/club';
+import { trackClubCreate } from '@/lib/analytics/authEvents';
 import { useProgressAnimation } from '@/hooks/useProgressAnimation';
 import { useClubActions, useCreateClubDraftStore } from '@/stores';
 import { toastError } from '@/stores/useToastStore';
@@ -69,6 +70,7 @@ function ClubCreatingPage({ onCancel }: ClubCreatingPageProps) {
           return;
         }
 
+        trackClubCreate(result.clubId);
         clubIdRef.current = result.clubId;
         setClub(result.clubId, name);
         setStatus('api-done');

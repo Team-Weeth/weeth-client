@@ -2,6 +2,7 @@ import {
   extractReleaseNoteAttachments,
   extractReleaseNoteHeadings,
   formatReleaseNoteHeading,
+  formatReleaseNoteThumbnailDate,
   toExistingThumbnailBody,
 } from '@/lib/releaseNote';
 
@@ -66,6 +67,13 @@ describe('extractReleaseNoteAttachments', () => {
     ]);
   });
 
+  it('data-file-name이 없으면 주소에서 디코딩하고 UUID 접두사를 뗀 파일명을 쓴다', () => {
+    const html =
+      '<div data-file-attachment="" data-src="https://cdn.weeth.kr/POST/00000000-0000-4000-8000-000000000001_%ED%9A%8C%EC%9D%98%EB%A1%9D%201.pdf"></div>';
+
+    expect(extractReleaseNoteAttachments(html)[0].fileName).toBe('회의록 1.pdf');
+  });
+
   it('첨부가 없으면 빈 배열을 반환한다', () => {
     expect(
       extractReleaseNoteAttachments('<p>본문</p><img src="https://cdn.weeth.kr/x.png">'),
@@ -80,5 +88,17 @@ describe('formatReleaseNoteHeading', () => {
 
   it('날짜가 없으면 "업데이트"만 반환한다', () => {
     expect(formatReleaseNoteHeading(null)).toBe('업데이트');
+  });
+});
+
+describe('formatReleaseNoteThumbnailDate', () => {
+  it('날짜를 "YYYY년 M월 D일 업데이트 소식" 형식으로 만든다', () => {
+    expect(formatReleaseNoteThumbnailDate('2026-08-01T00:00:00')).toBe(
+      '2026년 8월 1일 업데이트 소식',
+    );
+  });
+
+  it('날짜가 없으면 "업데이트 소식"만 반환한다', () => {
+    expect(formatReleaseNoteThumbnailDate(null)).toBe('업데이트 소식');
   });
 });

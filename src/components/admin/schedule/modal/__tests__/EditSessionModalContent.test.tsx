@@ -16,6 +16,7 @@ jest.mock('@/hooks/admin/useSessionMutations', () => ({
   }),
 }));
 
+let mockEnd = '2026-06-10T12:00:00';
 jest.mock('@/hooks/queries/admin/useAdminScheduleQueries', () => ({
   useAdminSessionDetail: () => ({
     data: {
@@ -24,7 +25,7 @@ jest.mock('@/hooks/queries/admin/useAdminScheduleQueries', () => ({
       description: '내용',
       location: '장소',
       start: '2026-06-10T10:00:00',
-      end: '2026-06-10T12:00:00',
+      end: mockEnd,
       type: 'SESSION',
       cardinal: 7,
       creatorName: '',
@@ -99,6 +100,7 @@ function renderComponent(props: {
       isRecurring={props.isRecurring ?? false}
       isChildOfRecurringGroup={props.isChildOfRecurringGroup}
       groupId={props.groupId ?? null}
+      recurrenceType={props.isRecurring ? 'WEEKLY' : 'NONE'}
       onClose={onClose}
       hasChangesRef={hasChangesRef}
       requestCloseRef={requestCloseRef}
@@ -111,6 +113,7 @@ function renderComponent(props: {
 describe('EditSessionModalContent', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockEnd = '2026-06-10T12:00:00';
   });
 
   it('세션 수정 헤더와 저장/취소 버튼을 렌더링한다', () => {
@@ -183,7 +186,7 @@ describe('EditSessionModalContent', () => {
       const user = userEvent.setup();
       renderComponent({ isRecurring: false });
 
-      await user.click(screen.getByRole('button', { name: '7기' }));
+      await user.click(screen.getByRole('button', { name: '기수 7기' }));
       await user.click(await screen.findByRole('menuitem', { name: '8기' }));
       await user.click(screen.getByRole('button', { name: '저장' }));
 
@@ -200,7 +203,7 @@ describe('EditSessionModalContent', () => {
       const user = userEvent.setup();
       renderComponent({ isRecurring: false });
 
-      await user.click(screen.getByRole('button', { name: '안 함' }));
+      await user.click(screen.getByRole('button', { name: '반복 설정 안 함' }));
       await user.click(await screen.findByRole('menuitem', { name: '매주' }));
       expect(screen.getByText('반복 종료')).toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: '저장' }));
@@ -215,9 +218,25 @@ describe('EditSessionModalContent', () => {
     });
   });
 
-  it('반복 세션 저장 시 범위 선택 다이얼로그를 표시한다', async () => {
+  it('반복 묶음을 저장하면 범위 선택 없이 전체 회차에 저장한다', async () => {
     const user = userEvent.setup();
-    renderComponent({ isRecurring: true });
+    renderComponent({ isRecurring: true, isChildOfRecurringGroup: false, groupId: 10 });
+
+    await user.click(screen.getByRole('button', { name: '저장' }));
+
+    expect(screen.queryByText('이 변경사항을 어떻게 저장할까요?')).not.toBeInTheDocument();
+    expect(mockSubmitUpdate).toHaveBeenCalledWith(
+      1,
+      expect.anything(),
+      'THIS_AND_FUTURE',
+      false,
+      expect.anything(),
+    );
+  });
+
+  it('반복 세션의 회차를 저장하면 범위 선택 다이얼로그를 표시한다', async () => {
+    const user = userEvent.setup();
+    renderComponent({ isRecurring: true, isChildOfRecurringGroup: true });
 
     await user.click(screen.getByRole('button', { name: '저장' }));
 
@@ -265,5 +284,23 @@ describe('EditSessionModalContent', () => {
       false,
       expect.objectContaining({ onSuccess: onClose }),
     );
+  });
+
+  it('회차의 기간이 반복 주기 이상이면 이 세션만 저장할 수 있다', async () => {
+    const user = userEvent.setup();
+    mockEnd = '2026-07-08T12:00:00';
+    renderComponent({ isRecurring: true, isChildOfRecurringGroup: true });
+
+    await user.click(screen.getByRole('button', { name: '저장' }));
+
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(
+      '매주 반복하려면 시작부터 종료까지 7일보다 짧아야 합니다.',
+    );
+    expect(
+      screen.queryByRole('button', { name: '이후 모든 세션 일정에 대해 저장' }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '이 세션 일정만 저장' }));
+    expect(mockSubmitUpdate.mock.calls[0][2]).toBe('THIS_ONLY');
   });
 });

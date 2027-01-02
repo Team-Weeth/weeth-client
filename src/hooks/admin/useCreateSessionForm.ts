@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
 import { isDateRangeValid } from '@/components/admin/schedule/modal/types';
+import { useScheduleFormDraftState } from '@/hooks/admin/useScheduleFormDraft';
 import { useCardinals } from '@/hooks/queries/useCardinalsQuery';
 import { useCreateSession } from '@/hooks/queries/admin/useAdminScheduleQueries';
 import {
   createEmptyScheduleForm,
+  getRecurrencePeriodError,
   isFormChanged,
   isScheduleTitleValid,
 } from '@/utils/admin/scheduleFormUtils';
@@ -19,16 +20,20 @@ interface UseCreateSessionFormOptions {
 
 /** 세션 생성의 폼 상태·검증·저장. PC 생성 모달과 모바일 생성 페이지 공용 */
 function useCreateSessionForm({ onClose }: UseCreateSessionFormOptions) {
-  const [initialForm] = useState<ScheduleFormState>(createEmptyScheduleForm);
-  const [form, setForm] = useState<ScheduleFormState>(initialForm);
-  const [session, setSession] = useState<SessionFormState>(() => ({
+  const [initialForm] = useScheduleFormDraftState<ScheduleFormState>(
+    'initialForm',
+    createEmptyScheduleForm,
+  );
+  const [form, setForm] = useScheduleFormDraftState<ScheduleFormState>('form', () => initialForm);
+  const [session, setSession] = useScheduleFormDraftState<SessionFormState>('session', () => ({
     selectedCardinalId: null,
     recurrenceType: 'NONE',
     recurrenceEndDate: initialForm.endDate,
   }));
   const { mutate, isPending } = useCreateSession();
 
-  const { data: cardinals = [] } = useCardinals();
+  const { data: loadedCardinals } = useCardinals();
+  const cardinals = loadedCardinals ?? [];
   const selectedCardinal =
     session.selectedCardinalId !== null
       ? cardinals.find((c) => c.id === session.selectedCardinalId)
@@ -40,7 +45,9 @@ function useCreateSessionForm({ onClose }: UseCreateSessionFormOptions) {
   // recurrenceEndDate를 [endDate, startDate+1년] 범위 안으로 clamp
   const clampRecurrenceEndDate = (startDate: string, endDate: string) => {
     const minDate = endDate;
-    const maxDate = addYearsToDateInput(startDate, 1);
+    const oneYearLater = addYearsToDateInput(startDate, 1);
+    // 종료 일자가 1년을 넘으면 범위가 없으므로 종료 일자에 맞추고, 오류는 일자 선택란에만 표시
+    const maxDate = oneYearLater < minDate ? minDate : oneYearLater;
     setSession((prev) => {
       if (prev.recurrenceEndDate < minDate) {
         return { ...prev, recurrenceEndDate: minDate };
@@ -74,6 +81,7 @@ function useCreateSessionForm({ onClose }: UseCreateSessionFormOptions) {
     isScheduleTitleValid(form.title) &&
     selectedCardinal != null &&
     isDateRangeValid(form) &&
+    getRecurrencePeriodError(form, session.recurrenceType) === undefined &&
     isRecurrenceEndValid;
 
   const submit = () => {
@@ -100,6 +108,8 @@ function useCreateSessionForm({ onClose }: UseCreateSessionFormOptions) {
     updateSession,
     cardinals,
     selectedCardinal,
+    // 조회 중이거나 실패하면 undefined라 기수가 없는 것으로 보지 않음
+    hasNoCardinal: loadedCardinals?.length === 0,
     isRecurrenceEndValid,
     // 반복 종료일은 반복을 켰을 때만 의미가 있고 자동 보정되므로 반복 설정 변경으로 판단
     hasChanges:

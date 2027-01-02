@@ -57,7 +57,13 @@ describe('AdminScheduleMobileDetailView (integration)', () => {
             creatorName: '홍길동',
             totalAttendees: 1,
             attendees: [
-              { name: '김철수', department: '컴퓨터공학과', profileImageUrl: null, role: 'USER' },
+              {
+                clubMemberId: 1,
+                name: '김철수',
+                department: '컴퓨터공학과',
+                profileImageUrl: null,
+                role: 'USER',
+              },
             ],
           },
         }),
@@ -148,22 +154,20 @@ describe('AdminScheduleMobileDetailView (integration)', () => {
 
   it('참석자 이름을 누르면 멤버 상세 시트를 연다', async () => {
     server.use(
-      http.get('/api/proxy/admin/clubs/:clubId/members/search', () =>
+      http.get('/api/proxy/admin/clubs/:clubId/members/:clubMemberId', () =>
         HttpResponse.json({
           code: 200,
           message: '성공',
-          data: [
-            {
-              userId: 1,
-              clubMemberId: 1,
-              name: '김철수',
-              email: 'member@weeth.kr',
-              department: '컴퓨터공학과',
-              cardinals: [7],
-              memberStatus: 'ACTIVE',
-              memberRole: 'USER',
-            },
-          ],
+          data: {
+            userId: 1,
+            clubMemberId: 1,
+            name: '김철수',
+            email: 'member@weeth.kr',
+            department: '컴퓨터공학과',
+            cardinals: [7],
+            memberStatus: 'ACTIVE',
+            memberRole: 'USER',
+          },
         }),
       ),
     );

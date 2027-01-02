@@ -5,6 +5,8 @@ import dynamic from 'next/dynamic';
 import { preloadWaxCharacters } from '@/components/minigame/wax/WaxCharacter';
 import { WaxEntryScreen } from '@/components/minigame/wax/WaxEntryScreen';
 import { WaxExitDialog } from '@/components/minigame/wax/WaxExitDialog';
+import { WaxGroupCreatedNotice } from '@/components/minigame/wax/WaxGroupCreatedNotice';
+import { WaxGroupSwitchDialog } from '@/components/minigame/wax/WaxGroupSwitchDialog';
 import { WaxHelpDialog } from '@/components/minigame/wax/WaxHelpDialog';
 import { WaxNicknameDialog } from '@/components/minigame/wax/WaxNicknameDialog';
 import { WaxRankingDialog } from '@/components/minigame/wax/WaxRankingDialog';
@@ -20,14 +22,26 @@ import {
   RoomControls,
 } from '@/components/minigame/wax/WaxHud';
 import { useWaxConnection } from '@/hooks/useWaxConnection';
+import { useWaxGroup } from '@/hooks/useWaxGroup';
+import { toastWarning } from '@/stores/useToastStore';
+import {
+  trackWaxGroupCreate,
+  trackWaxJoin,
+  trackWaxRankingView,
+  trackWaxWeethClick,
+} from '@/lib/analytics/waxEvents';
+import { createWaxGroup } from '@/lib/apis/waxGroup';
 import { lockPointer } from '@/lib/minigame/pointerLock';
 import { WaxAudio } from '@/lib/minigame/waxAudio';
 import { WAX_EMOTES } from '@/constants/wax';
 import { cn } from '@/lib/cn';
+import type { WaxWeethPlacement } from '@/lib/analytics/waxEvents';
 import type { CSSProperties, PointerEvent, RefObject } from 'react';
 import type { WaxControls, WaxNearSeat, WaxView } from '@/components/minigame/wax/WaxScene';
+import type { WaxRankingTab } from '@/components/minigame/wax/WaxRankingDialog';
 import type { WaxHeldBallInput } from '@/components/minigame/wax/WaxHeldBall';
-import type { WaxState } from '@/types/wax';
+import type { WaxRankingView } from '@/lib/analytics/waxEvents';
+import type { WaxGroup, WaxState } from '@/types/wax';
 
 const Scene = dynamic(() => import('@/components/minigame/wax/WaxScene').then((m) => m.WaxScene), {
   ssr: false,
@@ -40,10 +54,16 @@ const Scene = dynamic(() => import('@/components/minigame/wax/WaxScene').then((m
 
 const WEETH_URL =
   'https://www.weeth.kr/landing?utm_source=wax&utm_medium=minigame&utm_campaign=professor';
-/** 나가기 모달에서 들어온 방문을 따로 셀 수 있게 utm_content를 붙인다. */
-const WEETH_EXIT_URL = `${WEETH_URL}&utm_content=exit`;
+/** 어느 링크에서 들어온 방문인지 따로 셀 수 있게 utm_content를 붙인다. */
+const weethUrl = (placement: WaxWeethPlacement) => `${WEETH_URL}&utm_content=${placement}`;
 /** 이전 페이지 없이 바로 들어온 경우(새 탭·공유 링크) 나가기를 누르면 이동할 곳 */
 const EXIT_FALLBACK = '/';
+
+const RANKING_VIEW: Record<WaxRankingTab, WaxRankingView> = {
+  DAILY: 'daily',
+  WEEKLY: 'weekly',
+  GROUP: 'group',
+};
 
 const glass = 'rounded-lg border border-line bg-container-neutral/85 shadow-lg backdrop-blur-md';
 
@@ -146,7 +166,9 @@ const NOISE_BAR_BALL_HEIGHT: CSSProperties = {
 };
 
 export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
-  const game = useWaxConnection();
+  const [notice, setNotice] = useState('');
+  const { group, invite, answerInvite, startCreation, selectCreated } = useWaxGroup();
+  const game = useWaxConnection(group?.id ?? null);
   const { state, layout, myId, status, pressing } = game;
   const [started, setStarted] = useState(false);
   const [assetsReady, setAssetsReady] = useState(false);
@@ -155,7 +177,6 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
   const [muted, setMuted] = useState(false);
   const [view, setView] = useState<WaxView>('third');
   const [near, setNear] = useState<WaxNearSeat | null>(null);
-  const [notice, setNotice] = useState('');
   const [touch, setTouch] = useState(false);
   const [caught, setCaught] = useState(false);
   const [pop, setPop] = useState<{ text: string; key: number; big: boolean } | null>(null);
@@ -165,7 +186,23 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
   /** 닉네임 결정 모달. 입장 버튼을 누르면 열리고, 이름을 고르거나 닫으면 닫힌다. 서버가 이름을 거절하면 다시 연다. */
   const [choosing, setChoosing] = useState(false);
   const [rankingOpen, setRankingOpen] = useState(false);
+  /** 한 판은 처음 정한 그룹에만 기록되므로 입장하기 전에만 팀 변경 가능 */
+  const canSwitch = !started || choosing;
+  /**
+   * 팀을 바꿀지 묻는 중. 겹쳐 띄우면 터치에서 뒤의 창까지 닫히므로 닉네임 창은 그동안 숨기고,
+   * 새 팀 이름을 적고 있을 수 있는 랭킹 창은 닫힌 뒤에 물음
+   */
+  const askingSwitch = invite !== null && canSwitch && !rankingOpen;
+  const missedInvite = invite !== null && !canSwitch;
+  /** 닉네임 모달에서 방금 만든 그룹. 게임 화면에 공유 안내를 한 번 띄우는 데 사용 */
+  const [justCreated, setJustCreated] = useState<WaxGroup | null>(null);
+  /** 랭킹 창을 닫으면 포커스를 돌려보낼 버튼 */
+  const rankingTrigger = useRef<HTMLElement | null>(null);
+  const [rankingTab, setRankingTab] = useState<WaxRankingTab>('DAILY');
   const leaving = useRef(false);
+  const joinTracked = useRef(false);
+  /** 닉네임 모달을 닫은 뒤 늦게 끝난 그룹 생성이 게임에 입장시키지 않게 구분하는 번호 */
+  const namingAttempt = useRef(0);
   const sound = useRef<WaxAudio | null>(null);
   const controls = useRef<WaxControls>({
     joystick: { x: 0, y: 0 },
@@ -200,6 +237,13 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
   }, []);
 
   useEffect(() => () => sound.current?.close(), []);
+
+  // myId는 재접속해도 다시 생기므로 화면을 연 뒤 첫 입장만 센다.
+  useEffect(() => {
+    if (!myId || joinTracked.current) return;
+    joinTracked.current = true;
+    trackWaxJoin({ entry: embedded ? 'club' : 'public', group: group?.source ?? 'none' });
+  }, [myId, embedded, group]);
 
   // 서버 스냅샷 변화를 소리·연출로 바꾼다. 소리는 본인에게만 들린다.
   useEffect(() => {
@@ -395,12 +439,53 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
     game.prepare();
   }
 
+  function openRanking(tab: WaxRankingTab, trigger: HTMLElement | null) {
+    rankingTrigger.current = trigger;
+    setRankingTab(tab);
+    setRankingOpen(true);
+    trackWaxRankingView({ view: RANKING_VIEW[tab], trigger: 'open' });
+  }
+
+  function changeRankingTab(tab: WaxRankingTab) {
+    setRankingTab(tab);
+    trackWaxRankingView({ view: RANKING_VIEW[tab], trigger: 'tab' });
+  }
+
+  /** 그룹을 만들어 선택. 기다리는 사이 취소했거나 더 나중에 만든 그룹이 있으면 지금 그룹 유지 */
+  async function createGroup(groupName: string, isCancelled = () => false) {
+    const request = startCreation();
+    const result = await createWaxGroup(groupName);
+    if (result.group) {
+      trackWaxGroupCreate({ entry: embedded ? 'club' : 'public' });
+      if (!isCancelled()) selectCreated(result.group, request);
+    }
+    return result;
+  }
+
+  async function createGroupAndEnter(name: string, groupName: string) {
+    const attempt = namingAttempt.current;
+    const { group: created, error } = await createGroup(groupName);
+    if (!created) return error;
+    if (attempt === namingAttempt.current) {
+      setJustCreated(created);
+      setChoosing(false);
+      game.enter(name, created.id);
+    }
+    return null;
+  }
+
+  // 초대받은 팀을 확인하기 전에 입장을 마친 경우. 묻지 않고 넘어가면 어느 팀에 기록되는지 알 수 없어 안내
+  useEffect(() => {
+    if (missedInvite) toastWarning('이번 판은 지금 팀으로 기록돼요.');
+  }, [missedInvite]);
+
   function enter(name: string) {
     setChoosing(false);
     game.enter(name);
   }
 
   function cancelNaming() {
+    namingAttempt.current += 1;
     // 입장 시도 때 쌓은 뒤로가기 기록을 뺀다. 남기면 진입 화면에서 뒤로가기를 한 번 더 눌러야 이전 페이지로 간다.
     // 빼면서 생기는 popstate를 나가기 시도로 보지 않도록 leaving을 켠다(다음 start에서 끈다).
     if (window.history.state?.waxExitGuard) {
@@ -482,12 +567,15 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
             <ClassroomBadge
               label={room ? `${room.name} ${room.subject}` : '복도'}
               shortLabel={room ? room.name : '복도'}
-              href={WEETH_URL}
+              href={weethUrl('badge')}
+              onLinkClick={() => trackWaxWeethClick({ placement: 'badge' })}
             />
             {sceneReady && layout && you && (
               <WaxRankingHud
                 brokenNow={you.bigCracks}
                 className={cn(topNotice && 'max-[1023px]:hidden')}
+                hasGroup={Boolean(group)}
+                onGroupRanking={(trigger) => openRanking('GROUP', trigger)}
               />
             )}
           </div>
@@ -527,6 +615,20 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
           ))}
         </div>
       )}
+
+      {/* 랭킹 배지 아래. 자리에 앉아 있거나 쫓겨남 안내가 여러 줄일 때는 겹치지 않게 숨김 */}
+      {started &&
+        sceneReady &&
+        layout &&
+        justCreated &&
+        seatedVariant === null &&
+        recentEjections.length < 2 && (
+          <WaxGroupCreatedNotice
+            group={justCreated}
+            className="absolute top-[122px] left-1/2 -translate-x-1/2"
+            onClose={() => setJustCreated(null)}
+          />
+        )}
 
       {/*
         앉기. 모바일: 조이스틱 오른쪽, 조이스틱 바닥보다 21px 위. 좁은 화면에서는 조이스틱(왼쪽 24px + 105px)과 12px 띄운다.
@@ -669,7 +771,9 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
             loading={!assetsReady || starting || (started && !sceneReady)}
             actionLabel="소리 켜고 입장하기"
             onAction={() => void start()}
-            onRanking={started ? undefined : () => setRankingOpen(true)}
+            onRanking={started ? undefined : (trigger) => openRanking('DAILY', trigger)}
+            onGroup={started || !group ? undefined : (trigger) => openRanking('GROUP', trigger)}
+            groupLabel={`${group?.name ?? '우리 팀'} 랭킹`}
             error={game.error || undefined}
           />
         ))}
@@ -710,17 +814,40 @@ export function WaxGame({ embedded = false, onLeave }: WaxGameProps = {}) {
         )}
 
       <WaxNicknameDialog
-        open={choosing}
+        open={choosing && !askingSwitch}
         suggestion={game.suggestion}
         serverError={game.nameError || undefined}
+        group={group}
         onEnter={enter}
+        onCreateGroup={createGroupAndEnter}
         onCancel={cancelNaming}
       />
-      <WaxRankingDialog open={rankingOpen} onClose={() => setRankingOpen(false)} />
-      <WaxHelpDialog ref={help} weethUrl={WEETH_URL} />
+      <WaxGroupSwitchDialog
+        open={askingSwitch}
+        currentName={group?.name ?? null}
+        invitedName={invite?.name ?? ''}
+        onSwitch={() => answerInvite(true)}
+        onKeep={() => answerInvite(false)}
+      />
+      <WaxRankingDialog
+        open={rankingOpen}
+        tab={rankingTab}
+        groupId={group?.id ?? null}
+        canCreateAnotherGroup={!started}
+        onTabChange={changeRankingTab}
+        onCreateGroup={async (name, isCancelled) => (await createGroup(name, isCancelled)).error}
+        returnFocusRef={rankingTrigger}
+        onClose={() => setRankingOpen(false)}
+      />
+      <WaxHelpDialog
+        ref={help}
+        weethUrl={weethUrl('help')}
+        onWeethClick={() => trackWaxWeethClick({ placement: 'help' })}
+      />
       <WaxExitDialog
         open={exitOpen}
-        weethUrl={WEETH_EXIT_URL}
+        weethUrl={weethUrl('exit')}
+        onWeethClick={() => trackWaxWeethClick({ placement: 'exit' })}
         onStay={() => setExitOpen(false)}
         onLeave={leave}
       />
