@@ -11,7 +11,7 @@ import { buttonVariants } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { Sheet, SheetClose, SheetContent, SheetTrigger } from '@/components/ui/Sheet';
 import { cn } from '@/lib/cn';
-import { NAV_ITEMS } from '@/constants/landing/landing';
+import { NAV_ITEMS, RELEASE_NOTES_PATH } from '@/constants/landing/landing';
 import { InquiryDialog } from '@/components/landing/InquiryDialog';
 import { WAX_EVENT_COPY, WAX_GAME_PATH } from '@/constants/waxEvent';
 
@@ -22,14 +22,18 @@ interface PublicHeaderProps {
   topBanner?: ReactNode;
   /** 왁뿌볼 이벤트 탭을 메뉴에 보일지 */
   showEventTab?: boolean;
+  /** 업데이트 소식(릴리즈 노트) 메뉴를 보일지 */
+  showReleaseNotes?: boolean;
 }
 
 function PublicMobileMenu({
   showAuthButtons,
   showEventTab,
+  showReleaseNotes,
 }: {
   showAuthButtons: boolean;
   showEventTab: boolean;
+  showReleaseNotes: boolean;
 }) {
   const [inquiryOpen, setInquiryOpen] = useState(false);
 
@@ -84,14 +88,16 @@ function PublicMobileMenu({
                 가입문의
               </button>
             </SheetClose>
-            <SheetClose asChild>
-              <Link
-                href="/release-notes"
-                className="cursor-pointer py-300 text-[24px] leading-[30px] font-bold tracking-[-0.005em]"
-              >
-                업데이트 소식
-              </Link>
-            </SheetClose>
+            {showReleaseNotes && (
+              <SheetClose asChild>
+                <Link
+                  href={RELEASE_NOTES_PATH}
+                  className="cursor-pointer py-300 text-[24px] leading-[30px] font-bold tracking-[-0.005em]"
+                >
+                  업데이트 소식
+                </Link>
+              </SheetClose>
+            )}
 
             {showEventTab && (
               <SheetClose asChild>
@@ -136,6 +142,7 @@ export default function PublicHeader({
   showAuthButtons = true,
   topBanner,
   showEventTab = false,
+  showReleaseNotes = false,
 }: PublicHeaderProps) {
   const [visible, setVisible] = useState(true);
   const lastScrollY = useRef(0);
@@ -182,7 +189,11 @@ export default function PublicHeader({
             }}
           />
         </Link>
-        <PublicMobileMenu showAuthButtons={showAuthButtons} showEventTab={showEventTab} />
+        <PublicMobileMenu
+          showAuthButtons={showAuthButtons}
+          showEventTab={showEventTab}
+          showReleaseNotes={showReleaseNotes}
+        />
       </div>
 
       <div className="tablet:flex hidden w-full items-center justify-between px-450 py-300">
@@ -200,25 +211,26 @@ export default function PublicHeader({
             />
           </Link>
           <nav className="flex items-center gap-300">
-            {NAV_ITEMS.map(({ id, label, href }) =>
-              id === 'contact' ? (
-                <InquiryDialog key={id}>
-                  <button
-                    type="button"
-                    className="typo-button1 cursor-pointer whitespace-nowrap text-[#909599] transition-colors hover:text-black"
+            {NAV_ITEMS.filter(({ href }) => showReleaseNotes || href !== RELEASE_NOTES_PATH).map(
+              ({ id, label, href }) =>
+                id === 'contact' ? (
+                  <InquiryDialog key={id}>
+                    <button
+                      type="button"
+                      className="typo-button1 cursor-pointer whitespace-nowrap text-[#909599] transition-colors hover:text-black"
+                    >
+                      {label}
+                    </button>
+                  </InquiryDialog>
+                ) : (
+                  <Link
+                    key={id}
+                    href={href}
+                    className="typo-button1 whitespace-nowrap text-[#909599] transition-colors hover:text-black"
                   >
                     {label}
-                  </button>
-                </InquiryDialog>
-              ) : (
-                <Link
-                  key={id}
-                  href={href}
-                  className="typo-button1 whitespace-nowrap text-[#909599] transition-colors hover:text-black"
-                >
-                  {label}
-                </Link>
-              ),
+                  </Link>
+                ),
             )}
             {showEventTab && (
               <Link

@@ -96,13 +96,16 @@ export const SETUP_GUIDE_STEPS = [
   },
 ];
 
+/** 릴리즈 노트 공개 페이지 경로. 서비스 스위치(`release_notes_enabled`)가 꺼지면 메뉴에서도 숨긴다 */
+export const RELEASE_NOTES_PATH = '/release-notes';
+
 export const FOOTER_MENUS = [
   {
     title: 'Weeth 서비스',
     items: [
       { label: '서비스 소개', href: '/landing#service' },
       { label: '운영진 서비스', href: '/landing#admin-service' },
-      { label: '업데이트 소식', href: '/release-notes' },
+      { label: '업데이트 소식', href: RELEASE_NOTES_PATH },
       { label: '문의 메일', href: 'mailto:contact@weeth.kr' },
     ],
   },
@@ -111,5 +114,5 @@ export const FOOTER_MENUS = [
 export const NAV_ITEMS = [
   // { id: 'service', label: '서비스 소개', href: '#service' },
   { id: 'contact', label: '가입문의', href: '#contact' },
-  { id: 'updates', label: '업데이트 소식', href: '/release-notes' },
+  { id: 'updates', label: '업데이트 소식', href: RELEASE_NOTES_PATH },
 ];

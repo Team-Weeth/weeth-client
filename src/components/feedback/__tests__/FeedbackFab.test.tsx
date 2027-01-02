@@ -21,12 +21,18 @@ jest.mock('@/components/home/HomeProfileSetupModal', () => ({
   HomeProfileSetupModal: () => null,
 }));
 
-function renderFab({ enabled = true, role = 'LEAD' }: { enabled?: boolean; role?: Role } = {}) {
+function renderFab({
+  enabled = true,
+  role = 'LEAD',
+  releaseNotesEnabled = false,
+}: { enabled?: boolean; role?: Role; releaseNotesEnabled?: boolean } = {}) {
   mockRole = role;
   const QueryWrapper = createWrapper(createQueryClient());
   return render(
     <QueryWrapper>
-      <ClubFeatureProvider features={{ ...DEFAULT_CLUB_FEATURES, feedbackFabEnabled: enabled }}>
+      <ClubFeatureProvider
+        features={{ ...DEFAULT_CLUB_FEATURES, feedbackFabEnabled: enabled, releaseNotesEnabled }}
+      >
         <FeedbackFab />
       </ClubFeatureProvider>
     </QueryWrapper>,
@@ -63,6 +69,18 @@ describe('FeedbackFab', () => {
       '서비스 안내',
       '서비스 피드백',
     ]);
+  });
+
+  it('릴리즈 노트 플래그가 켜져 있으면 업데이트 노트 항목이 릴리즈 노트 페이지로 연결된다', async () => {
+    const user = userEvent.setup();
+    renderFab({ releaseNotesEnabled: true });
+
+    await user.click(screen.getByRole('button', { name: 'Weeth 메뉴' }));
+
+    expect(screen.getByRole('menuitem', { name: '업데이트 노트' })).toHaveAttribute(
+      'href',
+      '/release-notes',
+    );
   });
 
   it.each([

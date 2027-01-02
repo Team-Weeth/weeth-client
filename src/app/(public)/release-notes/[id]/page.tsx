@@ -44,7 +44,7 @@ export default async function ReleaseNoteDetailPage({ params }: ReleaseNoteDetai
     .slice(0, OTHER_NOTES_COUNT);
 
   return (
-    <main className="mx-auto flex w-full max-w-[1100px] flex-1 flex-col gap-[80px] px-450 pt-600 pb-[80px]">
+    <main className="mx-auto flex w-full max-w-[1100px] flex-1 flex-col gap-[80px] bg-white px-450 pt-600 pb-[80px]">
       <div
         className={cn(
           'grid gap-700',
@@ -63,16 +63,23 @@ export default async function ReleaseNoteDetailPage({ params }: ReleaseNoteDetai
               </BreadcrumbItem>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
-                <BreadcrumbPage>{heading}</BreadcrumbPage>
+                <BreadcrumbPage>{note.title}</BreadcrumbPage>
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
 
-          <ReleaseNoteThumbnail title={note.title} thumbnailUrl={note.thumbnailUrl} priority />
+          <ReleaseNoteThumbnail
+            noteId={note.id}
+            title={note.title}
+            date={note.releasedAt ?? note.publishedAt}
+            thumbnailUrl={note.thumbnailUrl}
+            priority
+            sizes="(min-width: 1440px) 848px, (min-width: 1100px) 1064px, 100vw"
+          />
 
           <header className="flex flex-col gap-200">
-            <h1 className="typo-h2 text-text-strong">{heading}</h1>
-            <p className="typo-sub2 text-text-alternative">{note.title}</p>
+            <h1 className="typo-h2 text-text-strong">{note.title}</h1>
+            <p className="typo-sub3 text-text-alternative">{heading}</p>
           </header>
 
           <Divider />

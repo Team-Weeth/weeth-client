@@ -28,7 +28,9 @@ function ReleaseNoteAdminRow({ className, note }: ReleaseNoteAdminRowProps) {
       <Link href={editHref} className="tablet:w-[200px] shrink-0" tabIndex={-1} aria-hidden>
         <ReleaseNoteThumbnail
           compact
+          noteId={note.id}
           title={note.title}
+          date={note.releasedAt}
           thumbnailUrl={note.thumbnailUrl}
           sizes="200px"
           className="rounded-md"

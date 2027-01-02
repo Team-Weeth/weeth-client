@@ -13,7 +13,11 @@ const THUMBNAIL_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif';
 
 interface ReleaseNoteThumbnailFieldProps {
   className?: string;
+  /** 기본 이미지 선택용. 새 노트는 아직 id 가 없다 */
+  noteId?: number;
   title: string;
+  /** 기본 이미지에 얹을 날짜 (ISO) */
+  releasedAt: string | null;
   previewUrl: string | null;
   onSelect: (file: File) => void;
   onRemove: () => void;
@@ -21,7 +25,9 @@ interface ReleaseNoteThumbnailFieldProps {
 
 function ReleaseNoteThumbnailField({
   className,
+  noteId,
   title,
+  releasedAt,
   previewUrl,
   onSelect,
   onRemove,
@@ -48,7 +54,12 @@ function ReleaseNoteThumbnailField({
   return (
     <div className={cn('flex flex-col gap-300', className)}>
       <span className="typo-sub3 text-text-normal">썸네일</span>
-      <ReleaseNoteThumbnail title={title || '제목을 입력해주세요'} thumbnailUrl={previewUrl} />
+      <ReleaseNoteThumbnail
+        noteId={noteId}
+        title={title || '제목을 입력해주세요'}
+        date={releasedAt}
+        thumbnailUrl={previewUrl}
+      />
       <div className="flex items-center gap-200">
         <Button variant="secondary" size="sm" onClick={() => inputRef.current?.click()}>
           {previewUrl ? '이미지 변경' : '이미지 선택'}
