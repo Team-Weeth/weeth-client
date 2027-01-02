@@ -22,13 +22,36 @@ jest.mock('@/components/admin/schedule/general/AdminScheduleMobileScreen', () =>
 
 const CALENDAR_NOTICE = '이 달에는 검색 결과가 없어요';
 const UPCOMING_NOTICE = '검색 결과가 없어요';
+// 앱은 다가오는 일정을 KST 기준으로 거르므로, 실행 환경의 시간대와 무관하게 같은 날짜가 되도록 KST 정오로 고정
+const TODAY = '2026-12-15';
+const FAKE_TIMERS_KEEP_REAL = [
+  'nextTick',
+  'queueMicrotask',
+  'setImmediate',
+  'clearImmediate',
+  'setTimeout',
+  'clearTimeout',
+  'setInterval',
+  'clearInterval',
+  'requestAnimationFrame',
+  'cancelAnimationFrame',
+  'performance',
+] as const;
 
 describe('일정 관리 달력 검색', () => {
+  beforeEach(() => {
+    jest.useFakeTimers({
+      now: new Date(`${TODAY}T12:00:00+09:00`),
+      doNotFake: [...FAKE_TIMERS_KEEP_REAL],
+    });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   async function renderContent() {
-    const date = new Date();
-    const day = [date.getFullYear(), date.getMonth() + 1, date.getDate()]
-      .map((n) => String(n).padStart(2, '0'))
-      .join('-');
+    const day = TODAY;
     server.use(
       http.get('/api/proxy/admin/clubs/:clubId/schedules', () =>
         HttpResponse.json({
