@@ -5,6 +5,7 @@ import { ScheduleManagementContent } from '@/components/admin/schedule/general/S
 import { TooltipProvider } from '@/components/ui/Tooltip';
 import { server } from '@/mocks/server';
 import { createQueryClient, createWrapper } from '@/test-utils/query';
+import { toDateInputValue } from '@/utils/shared/date';
 
 jest.mock('@/stores', () => ({ useClubId: () => 'club-1', useUserRole: () => 'ADMIN' }));
 jest.mock('@/hooks/useIsTablet', () => ({ useIsTablet: () => true }));
@@ -22,36 +23,12 @@ jest.mock('@/components/admin/schedule/general/AdminScheduleMobileScreen', () =>
 
 const CALENDAR_NOTICE = '이 달에는 검색 결과가 없어요';
 const UPCOMING_NOTICE = '검색 결과가 없어요';
-// 앱은 다가오는 일정을 KST 기준으로 거르므로, 실행 환경의 시간대와 무관하게 같은 날짜가 되도록 KST 정오로 고정
-const TODAY = '2026-12-15';
-const FAKE_TIMERS_KEEP_REAL = [
-  'nextTick',
-  'queueMicrotask',
-  'setImmediate',
-  'clearImmediate',
-  'setTimeout',
-  'clearTimeout',
-  'setInterval',
-  'clearInterval',
-  'requestAnimationFrame',
-  'cancelAnimationFrame',
-  'performance',
-] as const;
 
 describe('일정 관리 달력 검색', () => {
-  beforeEach(() => {
-    jest.useFakeTimers({
-      now: new Date(`${TODAY}T12:00:00+09:00`),
-      doNotFake: [...FAKE_TIMERS_KEEP_REAL],
-    });
-  });
-
-  afterEach(() => {
-    jest.useRealTimers();
-  });
-
   async function renderContent() {
-    const day = TODAY;
+    const today = new Date();
+    // 화면은 KST로 종료 여부를 판정하므로, 실행 환경이 UTC여도 끝난 일정이 되지 않도록 다음 날까지로 설정
+    const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
     server.use(
       http.get('/api/proxy/admin/clubs/:clubId/schedules', () =>
         HttpResponse.json({
@@ -67,8 +44,8 @@ describe('일정 관리 달력 검색', () => {
                 title: '팀 회의',
                 location: '회의실',
                 cardinal: 7,
-                start: `${day}T00:00:00`,
-                end: `${day}T23:59:59`,
+                start: `${toDateInputValue(today)}T00:00:00`,
+                end: `${toDateInputValue(tomorrow)}T23:59:59`,
               },
             ],
           },

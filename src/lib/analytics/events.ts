@@ -1,7 +1,14 @@
 import type { AttendanceMethod } from '@/lib/analytics/attendanceEvents';
 import type { LoginMethod } from '@/lib/analytics/authEvents';
 import type { FeedbackVariant } from '@/lib/analytics/feedbackEvents';
-import type { WaxEntry, WaxWeethPlacement } from '@/lib/analytics/waxEvents';
+import type {
+  WaxEntry,
+  WaxGroupEntry,
+  WaxRankingTrigger,
+  WaxRankingView,
+  WaxShareMethod,
+  WaxWeethPlacement,
+} from '@/lib/analytics/waxEvents';
 import type { TourScope } from '@/tours/types';
 import type { BoardType } from '@/types/board';
 import type { FeedbackChannel } from '@/types/feedback';
@@ -30,6 +37,7 @@ export interface AnalyticsEventParams {
   sign_up_submit: SignUpEventParams;
   sign_up_complete: SignUpEventParams;
   login: { method: LoginMethod };
+  club_create: { club_id: string };
 
   // 게시판 (src/lib/analytics/boardEvents.ts)
   post_write_start: Omit<PostEventParams, 'post_id'>;
@@ -44,7 +52,10 @@ export interface AnalyticsEventParams {
 
   // 왁뿌볼 미니게임 (src/lib/analytics/waxEvents.ts)
   // GA4 맞춤 측정기준은 속성 전체가 공유하므로 다른 기능과 섞이지 않게 wax_를 붙인다.
-  wax_join: { wax_entry: WaxEntry };
+  wax_join: { wax_entry: WaxEntry; wax_group: WaxGroupEntry };
+  wax_group_create: { wax_entry: WaxEntry };
+  wax_group_share: { wax_share_method: WaxShareMethod };
+  wax_ranking_view: { wax_ranking_tab: WaxRankingView; wax_ranking_trigger: WaxRankingTrigger };
   wax_weeth_click: { wax_placement: WaxWeethPlacement };
 }
 

@@ -6,8 +6,8 @@ import { useCardinals } from '@/hooks/queries/useCardinalsQuery';
 import { useCreateSession } from '@/hooks/queries/admin/useAdminScheduleQueries';
 import {
   createEmptyScheduleForm,
+  getRecurrencePeriodError,
   isFormChanged,
-  isRecurrencePeriodValid,
   isScheduleTitleValid,
 } from '@/utils/admin/scheduleFormUtils';
 import { addYearsToDateInput } from '@/utils/shared/date';
@@ -81,7 +81,7 @@ function useCreateSessionForm({ onClose }: UseCreateSessionFormOptions) {
     isScheduleTitleValid(form.title) &&
     selectedCardinal != null &&
     isDateRangeValid(form) &&
-    (!hasRecurrence || isRecurrencePeriodValid(form)) &&
+    getRecurrencePeriodError(form, session.recurrenceType) === undefined &&
     isRecurrenceEndValid;
 
   const submit = () => {

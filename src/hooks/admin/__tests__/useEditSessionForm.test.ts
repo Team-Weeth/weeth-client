@@ -1,5 +1,4 @@
 import { act, renderHook } from '@testing-library/react';
-import { RECURRENCE_PERIOD_MESSAGE } from '@/constants/admin/schedule.constants';
 import { useEditSessionForm } from '@/hooks/admin/useEditSessionForm';
 import type { AdminScheduleDetail } from '@/types/admin/schedule';
 
@@ -30,6 +29,8 @@ function createDetail(overrides: Partial<AdminScheduleDetail> = {}): AdminSchedu
     start: '2026-06-04T19:00:00',
     end: '2026-06-04T21:00:00',
     creatorName: '홍길동',
+    creatorClubMemberId: 1,
+    creatorProfileImageUrl: null,
     sessionGroupId: 1,
     recurrenceType: 'WEEKLY',
     recurrenceEndDate: '2026-06-25',
@@ -44,6 +45,7 @@ function renderForm(isRecurring = true, isChildOfRecurringGroup = isRecurring) {
       isRecurring,
       isChildOfRecurringGroup,
       groupId: 1,
+      recurrenceType: isRecurring ? 'WEEKLY' : 'NONE',
       onClose: jest.fn(),
     }),
   );
@@ -243,18 +245,63 @@ describe('useEditSessionForm', () => {
     expect(result.current.isValid).toBe(false);
   });
 
-  it('반복 설정을 바꾸면서 종료 일자가 1년을 넘으면 이유를 알리고 저장을 막는다', () => {
+  it('반복 설정을 바꾸면서 기간이 주기 이상이면 이유를 알리고 저장을 막는다', () => {
     const { result } = renderForm();
 
     act(() => result.current.updateForm({ endDate: '2027-06-05' }));
     expect(result.current.isValid).toBe(true);
 
     act(() => result.current.updateSessionOptions({ recurrenceType: 'DAILY' }));
-    expect(result.current.dateRangeError).toBe(RECURRENCE_PERIOD_MESSAGE);
+    expect(result.current.dateRangeError).toBe(
+      '매일 반복하려면 시작부터 종료까지 24시간보다 짧아야 합니다.',
+    );
     expect(result.current.isValid).toBe(false);
 
     act(() => result.current.updateSessionOptions({ recurrenceType: 'NONE' }));
     expect(result.current.dateRangeError).toBeUndefined();
     expect(result.current.isValid).toBe(true);
+  });
+
+  describe('회차 기간 오류', () => {
+    const LONG_END = { endDate: '2026-07-02' };
+
+    // 상세 응답에 반복 주기가 없어도 목록의 그룹 값으로 판정해야 함
+    beforeEach(() => {
+      mockDetail = createDetail({ recurrenceType: undefined, recurrenceEndDate: undefined });
+    });
+
+    it('반복 묶음을 수정하면 이유를 알리고 저장을 막는다', () => {
+      const { result } = renderForm(true, false);
+      act(() => result.current.updateForm(LONG_END));
+      act(() => result.current.submit());
+
+      expect(mockSubmitUpdate).not.toHaveBeenCalled();
+      expect(result.current.isValid).toBe(false);
+      expect(result.current.dateRangeError).toBe(
+        '매주 반복하려면 시작부터 종료까지 7일보다 짧아야 합니다.',
+      );
+    });
+
+    it('한 회차 수정은 막지 않고, 이후 모두 저장할 수 없는 이유를 저장 범위 선택에 넘긴다', () => {
+      const { result } = renderForm();
+      act(() => result.current.updateForm(LONG_END));
+      act(() => result.current.submit());
+
+      expect(result.current.dateRangeError).toBeUndefined();
+      expect(result.current.saveConfirmOpen).toBe(true);
+      expect(result.current.saveAllError).toContain('7일보다 짧아야');
+    });
+
+    it('주기보다 짧은 1박 2일과 단일 세션은 그대로 저장된다', () => {
+      const recurring = renderForm(true, false).result;
+      act(() => recurring.current.updateForm({ endDate: '2026-06-05' }));
+      act(() => recurring.current.submit());
+
+      const single = renderForm(false).result;
+      act(() => single.current.updateForm(LONG_END));
+      act(() => single.current.submit());
+
+      expect(mockSubmitUpdate).toHaveBeenCalledTimes(2);
+    });
   });
 });

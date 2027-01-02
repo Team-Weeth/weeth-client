@@ -17,8 +17,8 @@ import { adminQueryKeys } from '@/hooks/queries/admin/adminQueryKeys';
 
 type MemberPageCache = PageResponse<Member>;
 type MemberInfinitePageCache = InfiniteData<MemberPageCache>;
-// 검색 결과는 같은 members prefix에 Member[] 형태로 캐시
-type MemberListCache = MemberPageCache | Member[];
+// 같은 members prefix에 검색 결과는 Member[], 단건 상세는 Member 형태로 캐시
+type MemberListCache = MemberPageCache | Member[] | Member;
 
 function getMemberPageQueryFilters(queryKey: readonly unknown[]) {
   return {
@@ -221,6 +221,7 @@ function updateMemberPage(
 
   // 검색 결과 캐시는 PageResponse가 아니라 Member[]이므로 content가 없음
   if (Array.isArray(page)) return page.map(updateMember);
+  if ('clubMemberId' in page) return updateMember(page);
 
   return {
     ...page,

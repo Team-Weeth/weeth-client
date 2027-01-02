@@ -243,6 +243,7 @@ function MobileScheduleOverview({
       isRecurring={sessionEditContext.isRecurring}
       isChildOfRecurringGroup={sessionEditContext.isChildOfRecurringGroup}
       groupId={sessionEditContext.groupId}
+      recurrenceType={sessionEditContext.recurrenceType}
       canChangeRecurrenceType={sessionEditContext.canChangeRecurrenceType}
       onClose={onCloseEdit}
     />

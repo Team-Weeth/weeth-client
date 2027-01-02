@@ -120,7 +120,8 @@ export interface WaxWelcome {
 }
 
 export type WaxCommand =
-  | { type: 'join'; worldId?: string; name?: string; token?: string }
+  | { type: 'join'; worldId?: string; name?: string; token?: string; groupId?: string }
+  | { type: 'group'; groupId: string }
   | { type: 'move'; x: number; z: number; yaw: number }
   | { type: 'sit'; room: number; seat: number }
   | { type: 'stand' }
@@ -151,4 +152,36 @@ export interface WaxRanking {
   resetAt: string;
   rankings: WaxRankingEntry[];
   me: WaxRankingEntry | null;
+}
+
+/** 링크로 모이는 자유 그룹. id가 곧 초대 권한이라 GA 이벤트 값에 담지 않음 */
+export interface WaxGroup {
+  id: string;
+  name: string;
+}
+
+/** 서버 `GET /minigame/wax/groups/members/rankings` 응답. `brokenWaxes`는 한 판 최고가 아니라 이번 주 합계 */
+export interface WaxGroupRanking {
+  group: WaxGroup;
+  startDate: string;
+  resetAt: string;
+  memberCount: number;
+  /** 팀이 지금까지 깬 전체 개수. 매주 초기화되지 않음 */
+  totalBrokenWaxes: number;
+  rankings: WaxRankingEntry[];
+  me: WaxRankingEntry | null;
+}
+
+/** 그룹 간 랭킹 한 줄. `brokenWaxes`는 구성원 전체의 이번 주 합계 */
+export interface WaxGroupsRankingEntry extends WaxRankingEntry {
+  memberCount: number;
+}
+
+/** 서버 `GET /minigame/wax/groups/rankings` 응답. 2명 이상 기록한 그룹만 포함 */
+export interface WaxGroupsRanking {
+  startDate: string;
+  resetAt: string;
+  rankings: WaxGroupsRankingEntry[];
+  /** 내 그룹이 없거나 아직 랭킹에 오르지 못했으면 null */
+  mine: WaxGroupsRankingEntry | null;
 }
