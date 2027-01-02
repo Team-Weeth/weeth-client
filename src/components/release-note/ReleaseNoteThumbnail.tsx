@@ -69,9 +69,10 @@ function ReleaseNoteThumbnail({
           {!compact && (
             // 여백·간격은 피그마 프레임(1650×864) 기준 px 를 썸네일 폭 비율(cqw)로 환산한 값
             // 제목은 카드 본문에도 있으므로 보조기기에는 한 번만 읽히게 숨긴다
+            // 글자색은 배경 이미지가 고정이라 다크 모드와 무관하게 흰색으로 고정
             <div
               aria-hidden
-              className="text-text-inverse relative flex max-w-[60cqw] flex-col gap-[1.94cqw] pt-[3.64cqw] pl-[6.06cqw]"
+              className="relative flex max-w-[60cqw] flex-col gap-[1.94cqw] pt-[3.64cqw] pl-[6.06cqw] text-white"
             >
               <p className="typo-release-date">{formatReleaseNoteThumbnailDate(date)}</p>
               <p className="typo-release-title line-clamp-2 break-keep">{title}</p>
