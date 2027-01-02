@@ -45,6 +45,7 @@ function BoardContent({
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
+    isFetchNextPageError,
   } = useBoardPosts(boardId);
   const { ref: sentinelRef, isIntersecting } = useIntersectionObserver({
     rootMargin: '200px',
@@ -55,12 +56,12 @@ function BoardContent({
       : posts;
 
   const { pendingTarget, clearPendingTarget } = useScrollRestoration(
-    boardId !== null ? `board:${boardId}` : null,
+    `board:${clubId}:${boardId ?? 'all'}${onlyCurrentUser ? ':mine' : ''}`,
     !isPending && !isError,
   );
 
   useEffect(() => {
-    if (pendingTarget === null || isFetchingNextPage) return;
+    if (pendingTarget === null || isFetchingNextPage || isFetchNextPageError) return;
 
     const reachable = document.body.scrollHeight >= pendingTarget + window.innerHeight;
 
@@ -72,7 +73,14 @@ function BoardContent({
     } else {
       fetchNextPage();
     }
-  }, [pendingTarget, isFetchingNextPage, hasNextPage, fetchNextPage, clearPendingTarget]);
+  }, [
+    pendingTarget,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    hasNextPage,
+    fetchNextPage,
+    clearPendingTarget,
+  ]);
 
   useEffect(() => {
     if (!isError || !error) return;
@@ -85,10 +93,10 @@ function BoardContent({
   }, [isError, error, router, clubId]);
 
   useEffect(() => {
-    if (isIntersecting && hasNextPage && !isFetchingNextPage) {
+    if (isIntersecting && hasNextPage && !isFetchingNextPage && !isFetchNextPageError) {
       fetchNextPage();
     }
-  }, [isIntersecting, hasNextPage, isFetchingNextPage, fetchNextPage]);
+  }, [isIntersecting, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
 
   if (isPending) return <BoardContentSkeleton />;
 
